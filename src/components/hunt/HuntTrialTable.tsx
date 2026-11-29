@@ -9,7 +9,7 @@ import table from '../../ui/table.module.css';
 import { ModelLabel } from '../model/ModelBadge';
 import styles from './HuntTrialTable.module.css';
 
-/** The trajectories a hunt marked or read, one row each; a row opens its run on this hunt's findings, and its first mark opens the trajectory. */
+/** The trajectories a hunt marked or read, one row each; a row opens its run on this hunt's findings, and its first mark opens the trajectory, the run keeping to the hunt. */
 export function HuntTrialTable({ benchmarkId, hunt, trials }: { benchmarkId: string; hunt: Hunt; trials: HuntTrial[] }) {
   const { t } = useTranslation();
   return (
@@ -52,7 +52,7 @@ export function HuntTrialRow({ benchmarkId, hunt, trial }: { benchmarkId: string
       </span>
       <span role="cell" className="t-numeric c-muted">{trial.marks}</span>
       <span role="cell">
-        {trial.firstStep !== undefined && <TextLink className="t-micro" to={consoleRunPath(benchmarkId, run.id, { tab: 'trajectory', step: trial.firstStep })}>{t('console.analysis.step', { step: trial.firstStep })}</TextLink>}
+        {trial.firstStep !== undefined && <TextLink className="t-micro" to={consoleRunPath(benchmarkId, run.id, { tab: 'trajectory', step: trial.firstStep, hunt: hunt.id })}>{t('console.analysis.step', { step: trial.firstStep })}</TextLink>}
       </span>
     </div>
   );
