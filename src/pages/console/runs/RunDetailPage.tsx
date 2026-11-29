@@ -39,6 +39,8 @@ export function RunDetailPage() {
   const view = parseConsoleRunView(params, defaultRunTab(run));
   // Opening a view starts at its own step or check; the events' filter, the hunt and the other parts of the address stay.
   const onView = (next: Partial<ConsoleRunView>) => setParams(searchOf(RUN_VIEW_PARAMS, { ...view, step: undefined, check: undefined, ...next }), { replace: true, preventScrollReset: true });
+  // The task opens kept to this run's combination; the comparison sets the run beside every combination's on purpose.
+  const combination = { model: run.model.id, harness: run.harness.id };
   return (
     <div className={styles.page} data-half={benchmark.stage.half}>
       <ConsoleHeader
@@ -47,7 +49,7 @@ export function RunDetailPage() {
         lead={t('console.run.label', { model: run.model.name, harness: run.harness.name, attempt: run.attempt })}
         actions={(
           <>
-            <ButtonLink to={consoleTaskPath(benchmark.id, run.task.id)} variant="quiet">{t('console.run.toTask')}</ButtonLink>
+            <ButtonLink to={consoleTaskPath(benchmark.id, run.task.id, combination)} variant="quiet">{t('console.run.toTask')}</ButtonLink>
             {benchmark.replayable && <ButtonLink to={consoleRunReplayPath(benchmark.id, run.id, { step: view.step })} variant="quiet">{t('console.replay.open')}</ButtonLink>}
             <ButtonLink to={consoleTaskPath(benchmark.id, run.task.id, { tab: 'compare', compared: [run.id] })} variant="line">{t('console.run.compare')}</ButtonLink>
           </>
@@ -89,7 +91,7 @@ export function RunTabContent({ benchmark, run, view, onView }: { benchmark: Con
     return (
       <RunViewTab
         run={run} tab={tab} view={view} legend={benchmark.timelineLegend} source={source} onView={onView}
-        filePath={path => consoleTaskPath(benchmark.id, run.task.id, { tab: 'files', file: path })}
+        filePath={path => consoleTaskPath(benchmark.id, run.task.id, { tab: 'files', file: path, model: run.model.id, harness: run.harness.id })}
       />
     );
   }
