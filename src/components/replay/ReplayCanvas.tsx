@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { Touch, TouchKind, WorldLayer, WorldNode } from '../../api/types';
 import { ChevronIcon, FitIcon, IconButton, ZoomIcon } from '../../ui/controls';
 import { Hint } from '../../ui/hint';
+import { PlusIcon } from '../../ui/icons';
 import { REDUCED_MOTION_QUERY, useMediaQuery } from '../../ui/media';
 import { ChangeBadge } from './ChangeBadge';
 import { focusOf, type ReplayFrame } from './frame';
@@ -291,7 +292,7 @@ export function WorldNodeBox({ entry, frame, status, parent, folded, hidden, tou
           type="button" className={styles.fold} aria-expanded={!folded} onClick={() => onFold(node.id)}
           aria-label={t(folded ? 'console.replay.unfold' : 'console.replay.fold', { node: node.label })}
         >
-          {folded && hidden !== undefined ? <span className="t-mono">+{hidden}</span> : <ChevronIcon />}
+          {folded && hidden !== undefined ? <span className={clsx(styles.hiddenCount, 't-mono')}><PlusIcon />{hidden}</span> : <ChevronIcon />}
         </button>
       )}
       {change && <ChangeBadge change={change} className={styles.badge} />}

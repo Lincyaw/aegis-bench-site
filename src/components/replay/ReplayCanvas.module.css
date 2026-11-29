@@ -119,6 +119,13 @@
 .fold:hover { background: var(--bg-muted); }
 .fold svg { transition: transform var(--duration-base) var(--ease-out); }
 .fold[aria-expanded="true"] svg { transform: rotate(180deg); }
+/*
+ * A folded parent's toggle counts the nodes it holds out of view in the box the chevron takes, so the node's head stays
+ * put. The plus is drawn 3.5 of its 16 units in from each side of its box, so the count takes up that room and two
+ * digits still fit the toggle.
+ */
+.hiddenCount { display: inline-flex; align-items: center; }
+.hiddenCount svg { width: var(--icon-small); height: var(--icon-small); margin-inline: calc(var(--icon-small) * -3.5 / 16); }
 
 .badge { position: absolute; top: calc(-1 * var(--space-2)); right: calc(-1 * var(--space-2)); }
 
