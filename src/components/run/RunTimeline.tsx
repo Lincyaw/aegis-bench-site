@@ -30,14 +30,6 @@ export function RunScrubber({ timeline, current, onSelect }: { timeline: Timelin
   );
 }
 
-export function TimelineLegendRow({ legend }: { legend: TimelineLegend }) {
-  return (
-    <ul className={clsx(styles.legend, 't-micro c-faint')}>
-      {timelineMarkValues.map(mark => <li key={mark}><span className={clsx(styles.mark, styles[mark])} />{legend[mark]}</li>)}
-    </ul>
-  );
-}
-
 /**
  * What each mark of a run's timeline means on its benchmark, as a group of a legend, each mark drawn as the timeline
  * draws it; `children` adds rows, such as the one for the step a scrubber shows being viewed.

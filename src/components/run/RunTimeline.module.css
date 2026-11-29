@@ -11,7 +11,3 @@
 button.mark:hover { outline: var(--size-hairline) solid var(--text-muted); outline-offset: var(--size-hairline); }
 /* A legend draws the step being viewed with a mark of the same look. */
 .timeline [aria-current="step"], .currentStep { flex-basis: var(--space-px); height: var(--space-5); background: var(--text-main); opacity: 1; }
-
-.legend { display: flex; flex-wrap: wrap; gap: var(--space-5); }
-.legend li { display: inline-flex; align-items: center; gap: var(--space-2); }
-.legend .mark { height: var(--space-3); }
