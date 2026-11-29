@@ -9,7 +9,7 @@ import { NodePanel } from '../../../components/replay/NodePanel';
 import { editAt, firstLineOf, nodeSignalsOf, seenViewOf, stepClockOf } from '../../../components/replay/panel';
 import { useWidth } from '../../../components/replay/useWidth';
 import { ReplayCanvas } from '../../../components/replay/ReplayCanvas';
-import { ReplayLegend } from '../../../components/replay/ReplayLegend';
+import { REPLAY_LEGEND_KEY, ReplayLegend } from '../../../components/replay/ReplayLegend';
 import { STEP_BEAT_MS, type ReplaySpeed } from '../../../components/replay/playback';
 import { ReplayPlayback } from '../../../components/replay/ReplayPlayback';
 import { ReplayTrajectory } from '../../../components/replay/ReplayTrajectory';
@@ -19,7 +19,6 @@ import { REPLAY_VIEWS, parseReplayView, replaySearch, type ReplayView } from '..
 import { consoleRunPath, consoleRunsPath } from '../../../routes/consoleRuns';
 import { FullscreenIcon, IconButton, SegmentedControl, ToggleChip } from '../../../ui/controls';
 import { useFullscreen } from '../../../ui/fullscreen';
-import { InfoHint } from '../../../ui/hint';
 import { Breadcrumbs } from '../../../ui/navigation';
 import { ResizeHandle } from '../../../ui/resizer';
 import { useStoredSize } from '../../../ui/storedSize';
@@ -156,7 +155,7 @@ export function RunReplayPage() {
               );
             })}
           </div>
-          <InfoHint label={t('console.replay.legend.label')}><ReplayLegend /></InfoHint>
+          <ReplayLegend storageKey={REPLAY_LEGEND_KEY} />
           <IconButton label={t(fullscreen ? 'console.replay.leaveFullscreen' : 'console.replay.fullscreen')} onClick={() => setFullscreen(!fullscreen)}>
             <FullscreenIcon leave={fullscreen} />
           </IconButton>
