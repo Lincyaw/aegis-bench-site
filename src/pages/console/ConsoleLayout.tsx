@@ -21,35 +21,41 @@ import hint from '../../ui/hint.module.css';
 import { LinkArrowIcon, MenuIcon, ThemeIcon } from '../../ui/icons';
 import { toggleTheme } from '../../ui/theme';
 import { BENCHMARK_NAV, WORKSPACE_CHOICE, WORKSPACE_NAV } from './consoleNav';
+import { PublicCounterpartContext, type NamedCounterpart } from './publicSiteLink';
 import styles from './ConsoleLayout.module.css';
 
 /**
  * Every console page but the sign-in page: the bar along the top, the sidebar of the benchmark being read and the page.
- * A browser that has signed out goes to the sign-in page, which brings it back here.
+ * A browser that has signed out goes to the sign-in page, which brings it back here. The link to the public site
+ * leads where the page names, or else where its address tells.
  */
 export function ConsoleLayout() {
   const session = useConsoleSession();
   const locale = useLocale();
   const { pathname, search } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [named, setNamed] = useState<NamedCounterpart>();
   const matches = useMatches();
   const benchmarkId = matches.at(-1)?.params.benchmarkId;
   const wide = fillsWindow(matches);
   if (!session.user) {
     return <LocaleNavigate replace to={signInPath(`${sitePath(locale, pathname)}${search}`)} />;
   }
+  const publicSite = named?.page === pathname ? named.to : publicCounterpartOf(sitePath(locale, pathname));
   return (
-    <div className={styles.console} data-fills-window={wide ? '' : undefined}>
-      <ConsoleBar user={session.user} menuOpen={menuOpen} onMenu={() => setMenuOpen(!menuOpen)} />
-      <ConsoleSidebar benchmarkId={benchmarkId} open={menuOpen} onNavigate={() => setMenuOpen(false)} />
-      <main className={styles.main}>
-        <Suspense fallback={<Loading />}><Outlet /></Suspense>
-      </main>
-    </div>
+    <PublicCounterpartContext.Provider value={setNamed}>
+      <div className={styles.console} data-fills-window={wide ? '' : undefined}>
+        <ConsoleBar user={session.user} publicSite={publicSite} menuOpen={menuOpen} onMenu={() => setMenuOpen(!menuOpen)} />
+        <ConsoleSidebar benchmarkId={benchmarkId} publicSite={publicSite} open={menuOpen} onNavigate={() => setMenuOpen(false)} />
+        <main className={styles.main}>
+          <Suspense fallback={<Loading />}><Outlet /></Suspense>
+        </main>
+      </div>
+    </PublicCounterpartContext.Provider>
   );
 }
 
-export function ConsoleBar({ user, menuOpen, onMenu }: { user: ConsoleUser; menuOpen: boolean; onMenu: () => void }) {
+export function ConsoleBar({ user, publicSite, menuOpen, onMenu }: { user: ConsoleUser; publicSite: string; menuOpen: boolean; onMenu: () => void }) {
   const { t } = useTranslation();
   const locale = useLocale();
   const { pathname, search } = useLocation();
@@ -62,7 +68,7 @@ export function ConsoleBar({ user, menuOpen, onMenu }: { user: ConsoleUser; menu
         <span className="t-small c-muted">{t('console.name')}</span>
       </LocaleLink>
       <div className={styles.end}>
-        <ButtonLink variant="quiet" size="medium" className={styles.publicSite} to={publicCounterpartOf(path)}>{t('console.publicSite')}</ButtonLink>
+        <ButtonLink variant="quiet" size="medium" className={styles.publicSite} to={publicSite}>{t('console.publicSite')}</ButtonLink>
         <LanguageSwitch path={path} search={search} />
         <IconButton label={t('site.toggleTheme')} onClick={toggleTheme} variant="quiet"><ThemeIcon /></IconButton>
         <AccountMenu user={user} />
@@ -99,7 +105,7 @@ export function AccountMenu({ user }: { user: ConsoleUser }) {
  * filter means the same there, and its pages. On a narrow screen it is a drawer, which any choice closes. Where the bar
  * has no room for the link to the public site, the sidebar ends with it.
  */
-export function ConsoleSidebar({ benchmarkId, open, onNavigate }: { benchmarkId: string | undefined; open: boolean; onNavigate: () => void }) {
+export function ConsoleSidebar({ benchmarkId, publicSite, open, onNavigate }: { benchmarkId: string | undefined; publicSite: string; open: boolean; onNavigate: () => void }) {
   const { t } = useTranslation();
   const benchmarks = useConsoleBenchmarks();
   const { workspace } = useSettings();
@@ -155,7 +161,7 @@ export function ConsoleSidebar({ benchmarkId, open, onNavigate }: { benchmarkId:
       )}
       <ul className={clsx(styles.items, styles.publicSiteEntry)}>
         <li>
-          <LocaleLink className={styles.item} to={publicCounterpartOf(path)} onClick={onNavigate}>
+          <LocaleLink className={styles.item} to={publicSite} onClick={onNavigate}>
             <LinkArrowIcon />
             <span className="t-label">{t('console.publicSite')}</span>
           </LocaleLink>

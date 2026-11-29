@@ -15,9 +15,11 @@ import { groupedNumber } from '../../../i18n/locales';
 import { EVERY_CHOICE, searchOf } from '../../../routes/address';
 import { consoleBenchmarkPath } from '../../../routes/console';
 import { MODEL_TASK_PAGE_SIZE, MODEL_TASK_PARAMS, consoleModelPath, consoleModelsPath, parseModelTaskQuery } from '../../../routes/consoleModels';
+import { publicModelCounterpartOf } from '../../../routes/publicCounterpart';
 import { HintedHeading, StatTile, StatTiles } from '../../../ui/content';
 import { ScopeChip, SegmentedControl } from '../../../ui/controls';
 import { Pager } from '../../../ui/navigation';
+import { useNamePublicCounterpart } from '../publicSiteLink';
 import styles from './ModelPages.module.css';
 
 /**
@@ -34,6 +36,7 @@ export function ModelDetailPage() {
   // The results in view stay until the next ones arrive.
   const shown = parseModelTaskQuery(new URLSearchParams(useDeferredValue(params.toString())));
   const detail = useConsoleModel(benchmark.id, modelId, shown);
+  useNamePublicCounterpart(publicModelCounterpartOf(detail));
   const page = useModelTaskPage(benchmark.id, modelId, shown, MODEL_TASK_PAGE_SIZE);
   const update = (next: Partial<ModelTaskQuery>) => setParams(searchOf(MODEL_TASK_PARAMS, { ...query, offset: 0, ...next }), { replace: true, preventScrollReset: true });
   const shownResult = query.harness ? detail.byHarness.find(entry => entry.harness.id === query.harness)?.result : detail.result;

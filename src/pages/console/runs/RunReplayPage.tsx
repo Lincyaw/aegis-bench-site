@@ -17,11 +17,13 @@ import { OutcomeBadge } from '../../../components/run/Outcome';
 import { consoleBenchmarkPath } from '../../../routes/console';
 import { REPLAY_VIEWS, parseReplayView, replaySearch, type ReplayView } from '../../../routes/consoleReplay';
 import { consoleRunPath, consoleRunsPath } from '../../../routes/consoleRuns';
+import { publicRunCounterpartOf } from '../../../routes/publicCounterpart';
 import { FullscreenIcon, IconButton, SegmentedControl, ToggleChip } from '../../../ui/controls';
 import { useFullscreen } from '../../../ui/fullscreen';
 import { Breadcrumbs } from '../../../ui/navigation';
 import { ResizeHandle } from '../../../ui/resizer';
 import { useStoredSize } from '../../../ui/storedSize';
+import { useNamePublicCounterpart } from '../publicSiteLink';
 import styles from './RunReplayPage.module.css';
 
 /** Where the browser keeps the widths the reader gives the trajectory and the side panel, and the widths they start at. */
@@ -47,6 +49,7 @@ export function RunReplayPage() {
   const [params, setParams] = useSearchParams();
   const benchmark = useConsoleBenchmark(benchmarkId);
   const run = useConsoleRun(runId);
+  useNamePublicCounterpart(publicRunCounterpartOf(run));
   const [trajectory] = useConsoleTrajectories([runId]);
   const { layers, panel, world, footprint, signals } = useConsoleRunReplay(runId);
   const [playing, setPlaying] = useState(false);

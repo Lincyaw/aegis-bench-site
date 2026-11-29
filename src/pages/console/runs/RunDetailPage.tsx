@@ -19,9 +19,11 @@ import { consoleBenchmarkPath } from '../../../routes/console';
 import { consoleRunReplayPath } from '../../../routes/consoleReplay';
 import { CONSOLE_RUN_TABS, RUN_VIEW_PARAMS, consoleRunsPath, parseConsoleRunView, type ConsoleRunTab, type ConsoleRunView } from '../../../routes/consoleRuns';
 import { consoleTaskPath } from '../../../routes/consoleTasks';
+import { publicRunCounterpartOf } from '../../../routes/publicCounterpart';
 import { defaultRunTab, isRunTab } from '../../../routes/runRecords';
 import { FactList, Loading } from '../../../ui/content';
 import { ButtonLink } from '../../../ui/controls';
+import { useNamePublicCounterpart } from '../publicSiteLink';
 import { RunEventsTab } from './RunEventsTab';
 import { RunHuntsTab } from './RunHuntsTab';
 import styles from './RunDetailPage.module.css';
@@ -37,6 +39,7 @@ export function RunDetailPage() {
   const [params, setParams] = useSearchParams();
   const benchmark = useConsoleBenchmark(benchmarkId);
   const run = useConsoleRun(runId);
+  useNamePublicCounterpart(publicRunCounterpartOf(run));
   const view = parseConsoleRunView(params, defaultRunTab(run));
   // Opening a view starts at its own step or check; the events' filter, the hunt and the other parts of the address stay.
   const onView = (next: Partial<ConsoleRunView>) => setParams(searchOf(RUN_VIEW_PARAMS, { ...view, step: undefined, check: undefined, ...next }), { replace: true, preventScrollReset: true });
