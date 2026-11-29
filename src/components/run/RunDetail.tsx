@@ -1,21 +1,21 @@
 import { clsx } from 'clsx';
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { RunDetail } from '../../api/types';
 import { useLocale } from '../../i18n/localeContext';
 import { groupedNumber } from '../../i18n/locales';
 import { INSTRUCTION_PATH } from '../../routes/site';
-import { FactList, HintedHeading } from '../../ui/content';
+import { FactList } from '../../ui/content';
 import content from '../../ui/content.module.css';
 import { TextLink } from '../../ui/controls';
 import { InfoHint } from '../../ui/hint';
-import { ArrowIcon } from '../../ui/icons';
 import table from '../../ui/table.module.css';
 import { VendorBadge } from '../model/ModelBadge';
 import { combinationName, formatCost } from '../result/presentation';
-import { ChangeSize, Diff } from './Diff';
+import { RUN_OUTPUT_BLOCKS } from './blocks';
+import { DetailSection } from './DetailSection';
 import { HuggingFaceLink } from './HuggingFace';
 import { OutcomeBadge, OutcomeText } from './Outcome';
+import type { OutputBlockProps } from './OutputBlocks';
 import styles from './RunDetail.module.css';
 
 export function RunHeader({ run }: { run: RunDetail }) {
@@ -54,16 +54,6 @@ export function RunMetrics({ run, inputTokens }: { run: RunDetail; inputTokens?:
   );
 }
 
-/** A part of a run's tab: its title with the ⓘ that explains it, a fact about it at the end, and what it shows. */
-export function DetailSection({ title, about, aside, children }: { title: string; about?: ReactNode; aside?: string; children: ReactNode }) {
-  return (
-    <section className={styles.section}>
-      <header className={styles.sectionHead}><HintedHeading rank="h3" className="t-label" title={title} about={about} />{aside && <span className="t-micro c-faint">{aside}</span>}</header>
-      {children}
-    </section>
-  );
-}
-
 /** A run's tabs link the task's files where the reader can open them: the public task page, or the console's. */
 type TaskFilePath = (path: string) => string;
 
@@ -89,54 +79,14 @@ export function InputTab({ run, filePath }: { run: RunDetail; filePath: TaskFile
   );
 }
 
-/** The files the last submission changed, each opening in place to its diff, and the patch to download. */
-export function SubmittedFiles({ run }: { run: RunDetail }) {
-  const { t } = useTranslation();
-  const { submission, patchUrl } = run.output;
-  return (
-    <DetailSection title={t('runs.output.submission')} about={t('runs.output.note')} aside={t('runs.output.submissionAside', { attempt: submission.attempt, step: submission.step, count: submission.files.length })}>
-      <ul className={styles.files}>
-        {submission.files.map(file => (
-          <li key={file.path}>
-            {/* A file shows its size until opened to its diff, as a pull request lists it. */}
-            <details>
-              <summary>
-                <span className={styles.chevron}><ArrowIcon direction="right" /></span>
-                <span className="t-mono">{file.path}</span>
-                <ChangeSize additions={file.additions} deletions={file.deletions} />
-              </summary>
-              {file.patch ? <Diff lines={file.patch} /> : <p className="t-micro c-faint">{t('runs.output.fullPatch')}</p>}
-            </details>
-          </li>
-        ))}
-      </ul>
-      <TextLink className="t-micro" href={patchUrl}>{t('runs.output.downloadPatch')}</TextLink>
-    </DetailSection>
-  );
-}
-
-/** The agent's final reply, with the step of the trajectory it was said in. */
-export function FinalReply({ run, onStep }: { run: RunDetail; onStep: (step: number) => void }) {
-  const { t } = useTranslation();
-  const { finalReply } = run.output;
-  return (
-    <DetailSection title={t('runs.output.finalReply')} aside={t('runs.step', { step: finalReply.step })}>
-      <div className={content.panel}><p className="t-body">{finalReply.text}</p></div>
-      <TextLink className="t-micro" onClick={() => onStep(finalReply.step)}>{t('runs.output.inTrajectory')}</TextLink>
-    </DetailSection>
-  );
-}
-
 /** What the model produced: the parts the run's benchmark shows, in its order, then the files the task asks for. */
-export function OutputTab({ run, onStep }: { run: RunDetail; onStep: (step: number) => void }) {
+export function OutputTab({ run, onStep }: OutputBlockProps) {
   const { t } = useTranslation();
   return (
     <>
       {run.outputBlocks.map(block => {
-        switch (block) {
-          case 'fileChanges': return <SubmittedFiles key={block} run={run} />;
-          case 'reply': return <FinalReply key={block} run={run} onStep={onStep} />;
-        }
+        const Block = RUN_OUTPUT_BLOCKS[block];
+        return <Block key={block} run={run} onStep={onStep} />;
       })}
       <div className={styles.links}>
         {run.output.artifacts.map(artifact => <TextLink key={artifact.name} className="t-micro" href={artifact.url}>{t('runs.output.artifact', { name: artifact.name })}</TextLink>)}

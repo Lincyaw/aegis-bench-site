@@ -1,0 +1,2 @@
+.section { display: grid; gap: var(--space-3); }
+.sectionHead { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding-bottom: var(--space-2); border-bottom: var(--rule-hairline); }
