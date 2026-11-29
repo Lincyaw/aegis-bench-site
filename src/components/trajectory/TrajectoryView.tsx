@@ -6,7 +6,8 @@ import { TRAJECTORY_PAGE_SIZE, trajectoryPageStartOf } from '../../routes/runRec
 import { ArrowIcon, IconButton } from '../../ui/controls';
 import { InfoHint } from '../../ui/hint';
 import { Pager } from '../../ui/navigation';
-import { RunScrubber, TimelineLegendRow } from '../run/RunTimeline';
+import { OutcomeLegend } from '../run/OutcomeLegend';
+import { CurrentStepLegendRow, RunScrubber, TimelineLegendGroup } from '../run/RunTimeline';
 import { AtifFields, AtifStepSummary } from './AtifStep';
 import styles from './TrajectoryView.module.css';
 
@@ -19,13 +20,16 @@ export interface TrajectorySource {
  * The ATIF trajectory as the run's timeline of marks and a list of its steps a page at a time; selecting either opens
  * that step, every field as the trajectory records it, turning the list to its page.
  */
-export function TrajectoryView({ source, timeline, legend, evidence, selected, onSelect }: {
+export function TrajectoryView({ source, timeline, legend, legendKey, evidence, selected, onSelect }: {
   source: TrajectorySource;
 
   /** The run's agent steps as the server marked them */
   timeline: TimelineStep[];
 
   legend: TimelineLegend;
+
+  /** Where the browser keeps that the reader has seen the legend of the timeline's marks */
+  legendKey: string;
 
   /** Step ids the failure review relies on; they are marked in the list */
   evidence: number[];
@@ -67,10 +71,12 @@ export function TrajectoryView({ source, timeline, legend, evidence, selected, o
           <IconButton label={t('runs.previousStep')} onClick={() => go(-1)}><ArrowIcon direction="left" /></IconButton>
           <IconButton label={t('runs.nextStep')} onClick={() => go(1)}><ArrowIcon direction="right" /></IconButton>
           <RunScrubber timeline={timeline} current={selected} onSelect={onSelect} />
-          <span className="t-micro c-muted">{selected === undefined ? t('runs.stepCount', { count: page.total }) : t('runs.stepOf', { step: selected, count: page.total })}</span>
+          <span className={clsx(styles.position, 't-micro c-muted')}>{selected === undefined ? t('runs.stepCount', { count: page.total }) : t('runs.stepOf', { step: selected, count: page.total })}</span>
+          <OutcomeLegend storageKey={legendKey}>
+            <TimelineLegendGroup legend={legend}><CurrentStepLegendRow /></TimelineLegendGroup>
+          </OutcomeLegend>
         </div>
       )}
-      <TimelineLegendRow legend={legend} />
       <ol className={styles.steps}>
         {page.items.map(step => {
           const open = step.step_id === selected;

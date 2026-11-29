@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRun, useTrajectoryPage, type TimelineLegend } from '../../../api/client';
 import { HuggingFaceBoundary } from '../../../components/run/HuggingFace';
+import { OUTCOME_LEGEND_KEY } from '../../../components/run/OutcomeLegend';
 import { RunHeader } from '../../../components/run/RunDetail';
 import { RunTabRow, RunViewTab } from '../../../components/run/RunTabs';
 import type { TrajectorySource } from '../../../components/trajectory/TrajectoryView';
@@ -27,7 +28,7 @@ export function RunDetailPanel({ runId, legend, view, onView }: { runId: string;
         <HuggingFaceBoundary resetKey={runId}>
           <Suspense fallback={<Loading />}>
             <RunViewTab
-              run={run} tab={tab} view={view} legend={legend} source={source} onView={onView}
+              run={run} tab={tab} view={view} legend={legend} legendKey={OUTCOME_LEGEND_KEY} source={source} onView={onView}
               filePath={path => taskFilesPath(run.benchmark.id, run.task.id, path)}
             />
           </Suspense>

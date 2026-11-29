@@ -2,7 +2,7 @@
 .view { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 .controls { display: flex; align-items: center; gap: var(--space-3); }
 .controls > :nth-child(3) { flex: 1; overflow-x: auto; scrollbar-width: none; }
-.controls > :last-child { flex: none; }
+.position { flex: none; }
 
 .steps { display: grid; border-top: var(--rule-hairline); }
 /* Clears the run detail tabs that stay at the top of the pane. */

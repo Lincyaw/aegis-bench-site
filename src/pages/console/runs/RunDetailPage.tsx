@@ -6,6 +6,7 @@ import type { ConsoleBenchmark, ConsoleRunDetail } from '../../../api/types';
 import { FailureClassTag } from '../../../components/result/FailureClassTag';
 import { HuggingFaceBoundary } from '../../../components/run/HuggingFace';
 import { OutcomeBadge } from '../../../components/run/Outcome';
+import { OUTCOME_LEGEND_KEY } from '../../../components/run/OutcomeLegend';
 import { RunMetrics } from '../../../components/run/RunDetail';
 import { RunTabRow, RunViewTab } from '../../../components/run/RunTabs';
 import { RunUsageTab } from '../../../components/run/RunUsage';
@@ -90,7 +91,7 @@ export function RunTabContent({ benchmark, run, view, onView }: { benchmark: Con
   if (isRunTab(tab)) {
     return (
       <RunViewTab
-        run={run} tab={tab} view={view} legend={benchmark.timelineLegend} source={source} onView={onView}
+        run={run} tab={tab} view={view} legend={benchmark.timelineLegend} legendKey={OUTCOME_LEGEND_KEY} source={source} onView={onView}
         filePath={path => consoleTaskPath(benchmark.id, run.task.id, { tab: 'files', file: path, model: run.model.id, harness: run.harness.id })}
       />
     );
