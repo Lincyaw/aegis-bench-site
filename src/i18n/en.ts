@@ -71,7 +71,7 @@ export const en: Messages = {
     citeTitle: 'Cite this work',
     citeBody: 'If you use this benchmark in your research, please cite the paper below.',
     bibtex: '@inproceedings{benchmark2027,\n  title     = {Paper title},\n  author    = {Authors},\n  booktitle = {Conference},\n  year      = {2027}\n}',
-    contactBody: 'To have a model evaluated, or to learn more about the benchmarks, write to us.',
+    contactBody: 'To have a model evaluated, or to learn more about the benchmarks, please contact us by email.',
     copyEmail: 'Copy email address',
     mark: 'Site mark',
     scene: { request: 'Request', tasks: 'Verifiable tasks', build: 'Build', test: 'Test', package: 'Package', deploy: 'Deploy', alert: 'Alert' },
@@ -223,7 +223,7 @@ export const en: Messages = {
       finalReply: 'Final reply',
       artifact: 'View {{name}}',
       downloadPatch: 'Download the full change (.patch)',
-      inTrajectory: 'See it in the trajectory',
+      inTrajectory: 'View in the trajectory',
       note: 'The output is published as it is: the last submission’s changes, the agent’s final reply and the files the task asks for. For a file whose diff is not listed here, the downloadable patch has the full change.',
     },
     grading: {
@@ -296,7 +296,7 @@ export const en: Messages = {
     blocks: {
       fileChanges: { title: 'Changes', hint: 'The files the last submission changed. A dot marks a file the runs changed differently; "Same as Ⅰ" means exactly the change run Ⅰ made.' },
       checks: { title: 'Checks', hint: 'The verdicts on the last submission. Only the checks the runs disagree on are listed at first; open a check to see what each run produced.' },
-      reply: { title: 'Final reply', hint: 'What the agent said when the run ended, as it said it.' },
+      reply: { title: 'Final reply', hint: 'The agent’s reply at the end of the run, as recorded.' },
       trajectory: { title: 'Trajectory', hint: 'One cell per step: taller for a change, green and red for a passed and a failed submission. The colour bars beneath show the steps that carry annotations, which an annotating model gives; open the trajectory in the side panel for each annotation\'s reason.' },
     },
     openTrajectory: 'Read this run\'s trajectory in the side panel',
