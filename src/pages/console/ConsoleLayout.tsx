@@ -14,12 +14,13 @@ import { groupedNumber, sitePath } from '../../i18n/locales';
 import { fillsWindow } from '../../routes/address';
 import { benchmarkSwitchPath } from '../../routes/benchmarkSwitch';
 import { CONSOLE_PATH, benchmarkSectionOf, benchmarkSectionPath, signInPath } from '../../routes/console';
+import { publicCounterpartOf } from '../../routes/publicCounterpart';
 import { Loading } from '../../ui/content';
 import { Button, ButtonLink, IconButton, Select } from '../../ui/controls';
 import hint from '../../ui/hint.module.css';
 import { LinkArrowIcon, MenuIcon, ThemeIcon } from '../../ui/icons';
 import { toggleTheme } from '../../ui/theme';
-import { BENCHMARK_NAV, WORKSPACE_CHOICE, WORKSPACE_NAV, publicSitePathOf } from './consoleNav';
+import { BENCHMARK_NAV, WORKSPACE_CHOICE, WORKSPACE_NAV } from './consoleNav';
 import styles from './ConsoleLayout.module.css';
 
 /**
@@ -39,7 +40,7 @@ export function ConsoleLayout() {
   }
   return (
     <div className={styles.console} data-fills-window={wide ? '' : undefined}>
-      <ConsoleBar user={session.user} benchmarkId={benchmarkId} menuOpen={menuOpen} onMenu={() => setMenuOpen(!menuOpen)} />
+      <ConsoleBar user={session.user} menuOpen={menuOpen} onMenu={() => setMenuOpen(!menuOpen)} />
       <ConsoleSidebar benchmarkId={benchmarkId} open={menuOpen} onNavigate={() => setMenuOpen(false)} />
       <main className={styles.main}>
         <Suspense fallback={<Loading />}><Outlet /></Suspense>
@@ -48,10 +49,11 @@ export function ConsoleLayout() {
   );
 }
 
-export function ConsoleBar({ user, benchmarkId, menuOpen, onMenu }: { user: ConsoleUser; benchmarkId: string | undefined; menuOpen: boolean; onMenu: () => void }) {
+export function ConsoleBar({ user, menuOpen, onMenu }: { user: ConsoleUser; menuOpen: boolean; onMenu: () => void }) {
   const { t } = useTranslation();
   const locale = useLocale();
   const { pathname, search } = useLocation();
+  const path = sitePath(locale, pathname);
   return (
     <header className={styles.bar}>
       <span className={styles.menuButton}><IconButton label={t('console.openMenu')} expanded={menuOpen} onClick={onMenu}><MenuIcon /></IconButton></span>
@@ -60,8 +62,8 @@ export function ConsoleBar({ user, benchmarkId, menuOpen, onMenu }: { user: Cons
         <span className="t-small c-muted">{t('console.name')}</span>
       </LocaleLink>
       <div className={styles.end}>
-        <ButtonLink variant="quiet" size="medium" className={styles.publicSite} to={publicSitePathOf(benchmarkId)}>{t('console.publicSite')}</ButtonLink>
-        <LanguageSwitch path={sitePath(locale, pathname)} search={search} />
+        <ButtonLink variant="quiet" size="medium" className={styles.publicSite} to={publicCounterpartOf(path)}>{t('console.publicSite')}</ButtonLink>
+        <LanguageSwitch path={path} search={search} />
         <IconButton label={t('site.toggleTheme')} onClick={toggleTheme} variant="quiet"><ThemeIcon /></IconButton>
         <AccountMenu user={user} />
       </div>
@@ -153,7 +155,7 @@ export function ConsoleSidebar({ benchmarkId, open, onNavigate }: { benchmarkId:
       )}
       <ul className={clsx(styles.items, styles.publicSiteEntry)}>
         <li>
-          <LocaleLink className={styles.item} to={publicSitePathOf(benchmarkId)} onClick={onNavigate}>
+          <LocaleLink className={styles.item} to={publicCounterpartOf(path)} onClick={onNavigate}>
             <LinkArrowIcon />
             <span className="t-label">{t('console.publicSite')}</span>
           </LocaleLink>
