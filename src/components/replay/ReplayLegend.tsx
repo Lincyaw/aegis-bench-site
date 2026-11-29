@@ -50,7 +50,7 @@ export function ReplayLegend({ storageKey }: { storageKey: string }) {
       </LegendGroup>
       <LegendGroup caption={t('console.replay.legend.counts')}>
         {LEGEND_COUNTS.map(count => (
-          <LegendRow key={count} mark={<span className="t-micro">{t(`console.replay.legend.count.${count}.term`)}</span>}>{t(`console.replay.legend.count.${count}.meaning`)}</LegendRow>
+          <LegendRow key={count} mark={t(`console.replay.legend.count.${count}.term`)}>{t(`console.replay.legend.count.${count}.meaning`)}</LegendRow>
         ))}
       </LegendGroup>
     </Legend>
