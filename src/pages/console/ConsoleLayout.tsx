@@ -12,6 +12,7 @@ import { LocaleLink, LocaleNavigate } from '../../i18n/LocaleRouting';
 import { useLocale, useLocalizedNavigate } from '../../i18n/localeContext';
 import { groupedNumber, sitePath } from '../../i18n/locales';
 import { fillsWindow } from '../../routes/address';
+import { benchmarkSwitchPath } from '../../routes/benchmarkSwitch';
 import { CONSOLE_PATH, benchmarkSectionOf, benchmarkSectionPath, signInPath } from '../../routes/console';
 import { Loading } from '../../ui/content';
 import { Button, ButtonLink, IconButton, Select } from '../../ui/controls';
@@ -92,9 +93,9 @@ export function AccountMenu({ user }: { user: ConsoleUser }) {
 }
 
 /**
- * The workspace or the benchmark being read, which another can replace in the same section, and its pages. On a narrow
- * screen it is a drawer, which any choice closes. Where the bar has no room for the link to the public site, the
- * sidebar ends with it.
+ * The workspace or the benchmark being read, which another can replace in the same section, filtered alike where the
+ * filter means the same there, and its pages. On a narrow screen it is a drawer, which any choice closes. Where the bar
+ * has no room for the link to the public site, the sidebar ends with it.
  */
 export function ConsoleSidebar({ benchmarkId, open, onNavigate }: { benchmarkId: string | undefined; open: boolean; onNavigate: () => void }) {
   const { t } = useTranslation();
@@ -102,7 +103,8 @@ export function ConsoleSidebar({ benchmarkId, open, onNavigate }: { benchmarkId:
   const { workspace } = useSettings();
   const locale = useLocale();
   const navigate = useLocalizedNavigate();
-  const path = sitePath(locale, useLocation().pathname);
+  const { pathname, search } = useLocation();
+  const path = sitePath(locale, pathname);
   const current = benchmarkSectionOf(path);
   const benchmark = benchmarks.find(candidate => candidate.id === benchmarkId);
   return (
@@ -112,7 +114,7 @@ export function ConsoleSidebar({ benchmarkId, open, onNavigate }: { benchmarkId:
         className={styles.context}
         choices={[{ value: WORKSPACE_CHOICE, label: workspace.name }, ...benchmarks.map(entry => ({ value: entry.id, label: `${entry.name} · ${entry.stage.name}` }))]}
         value={benchmarkId ?? WORKSPACE_CHOICE}
-        onChange={next => { navigate(next === WORKSPACE_CHOICE ? CONSOLE_PATH : benchmarkSectionPath(next, current ?? 'overview')); onNavigate(); }}
+        onChange={next => { navigate(next === WORKSPACE_CHOICE ? CONSOLE_PATH : benchmarkSwitchPath(next, path, new URLSearchParams(search))); onNavigate(); }}
       />
       {!benchmarkId && WORKSPACE_NAV.map(group => (
         <div key={group.label ?? ''} className={styles.group}>
