@@ -66,7 +66,8 @@
     color var(--duration-base) var(--ease-out), box-shadow var(--duration-slow) var(--ease-out), opacity var(--duration-base) var(--ease-out);
   animation: fade-in var(--beat-move) var(--ease-out) var(--beat-out) backwards;
 }
-.node:has(> [aria-pressed="true"]) { outline: var(--size-border-thick) solid var(--accent-brand); outline-offset: var(--space-px); }
+/* The node open in the panel is outlined in the text colour, as the lifecycle map marks its current node, so it never looks like the focus ring. */
+.node:has(> [aria-pressed="true"]) { outline: var(--size-border-thick) solid var(--text-main); outline-offset: var(--space-px); }
 .canvas .leaving { pointer-events: none; animation: fade-out var(--beat-out) var(--ease-out) forwards; }
 
 /* The cursor glides from node to node with the nodes' beat as the run's attention moves; it dims while the step touches nothing drawn. */
