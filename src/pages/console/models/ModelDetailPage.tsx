@@ -7,6 +7,7 @@ import { VendorBadge } from '../../../components/model/ModelBadge';
 import { HarnessTable, ModelTaskTable } from '../../../components/model/ModelResults';
 import { FailureLegend } from '../../../components/result/FailureBar';
 import { NO_VALUE, formatCost, formatRate } from '../../../components/result/presentation';
+import { OUTCOME_LEGEND_KEY, OutcomeLegend } from '../../../components/run/OutcomeLegend';
 import { ConsoleHeader } from '../../../components/shell/ConsoleHeader';
 import { TaskFilters } from '../../../components/task/TaskTable';
 import { useLocale } from '../../../i18n/localeContext';
@@ -67,7 +68,10 @@ export function ModelDetailPage() {
       </section>
       <section className={styles.section}>
         <HintedHeading rank="h2" className="t-heading" title={t('console.model.tasks')} about={t('console.model.tasksNote')} />
-        <TaskFilters query={query} onChange={update} />
+        <div className={styles.toolbar}>
+          <TaskFilters query={query} onChange={update} />
+          <OutcomeLegend storageKey={OUTCOME_LEGEND_KEY} />
+        </div>
         {page.items.length === 0 ? <p className="t-small c-muted">{t('console.tasks.empty')}</p> : <ModelTaskTable benchmarkId={benchmark.id} modelId={detail.model.id} harness={query.harness} rows={page.items} />}
         <footer className={styles.footer}>
           <FailureLegend />
