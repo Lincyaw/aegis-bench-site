@@ -2,13 +2,14 @@ import { clsx } from 'clsx';
 import { Suspense, type ReactNode } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { useTranslation } from 'react-i18next';
-import { useBenchmarks, useRun } from '../api/client';
+import { useBenchmark, useRun } from '../api/client';
 import { ApiError, HuggingFaceUnreachableError } from '../api/errors';
 import type { RunDetail } from '../api/types';
 import { ModelLabel } from '../components/model/ModelBadge';
 import { formatCost } from '../components/result/presentation';
 import { OutcomeBadge } from '../components/run/Outcome';
-import { RunTimeline } from '../components/run/RunTimeline';
+import { OUTCOME_LEGEND_KEY, OutcomeLegend } from '../components/run/OutcomeLegend';
+import { RunTimeline, TimelineLegendGroup } from '../components/run/RunTimeline';
 import { LocaleLink } from '../i18n/LocaleRouting';
 import { useLocale } from '../i18n/localeContext';
 import { groupedNumber } from '../i18n/locales';
@@ -63,18 +64,19 @@ export function RunOf({ run, children }: { run: string; children: (detail: RunDe
   return children(useRun(run));
 }
 
+/** A run as a report cites it, with the legend of its outcome and its timeline's marks in the benchmark's words. */
 export function RunSummary({ detail }: { detail: RunDetail }) {
   const { t } = useTranslation();
-  const benchmark = useBenchmarks().find(candidate => candidate.id === detail.benchmark.id);
-  if (!benchmark) {
-    throw new Error(`run ${detail.id} names benchmark ${detail.benchmark.id}, which the site does not list`);
-  }
+  const benchmark = useBenchmark(detail.benchmark.id);
   return (
     <span className={clsx(content.panel, styles.card)} data-half={benchmark.stage.half}>
       <span className={styles.head}>
         <ModelLabel model={detail.model} />
         <span className="t-small c-muted">{detail.harness.name}</span>
-        <OutcomeBadge outcome={detail.outcome} />
+        <span className={styles.outcome}>
+          <OutcomeBadge outcome={detail.outcome} />
+          <OutcomeLegend storageKey={OUTCOME_LEGEND_KEY} size="small"><TimelineLegendGroup legend={benchmark.timelineLegend} /></OutcomeLegend>
+        </span>
       </span>
       <RunTimeline timeline={detail.timeline} />
       <span className={styles.foot}>
