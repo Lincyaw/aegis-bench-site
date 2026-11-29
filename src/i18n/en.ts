@@ -74,7 +74,7 @@ export const en: Messages = {
     contactBody: 'To have a model evaluated, or to learn more about the benchmarks, write to us.',
     copyEmail: 'Copy email address',
     mark: 'Site mark',
-    scene: { request: 'Request', tasks: 'Acceptable tasks', build: 'Build', test: 'Test', package: 'Package', deploy: 'Deploy', alert: 'Alert' },
+    scene: { request: 'Request', tasks: 'Verifiable tasks', build: 'Build', test: 'Test', package: 'Package', deploy: 'Deploy', alert: 'Alert' },
   },
   articles: {
     sample: 'Public sample',
@@ -326,7 +326,7 @@ export const en: Messages = {
     format: 'Harbor task format',
     file: 'File content',
     harbor: 'The directory follows the Harbor task format: instruction.md is the task text the agent receives, task.toml the run configuration, environment/ builds the execution environment and tests/ holds the grading code. The reference solution and reference answers are not published.',
-    withheld: { solution: 'Solution · withheld', referenceAnswer: 'Answer · withheld' },
+    withheld: { solution: 'Reference solution · withheld', referenceAnswer: 'Reference answer · withheld' },
     loadMore: 'Showing {{shown}} of {{total}} · load more',
     truncated: 'The file is over 256 KB; only its beginning is shown.',
     binary: 'Binary file; no preview.',

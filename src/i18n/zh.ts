@@ -149,7 +149,7 @@ export const zh = {
       about: '取该模型在每个评测基准上成绩最佳的组合。点击一行进入对应的排行榜。',
       stage: '环节',
       benchmark: '评测基准',
-      best: '最佳组合',
+      best: '最佳框架',
       rank: '名次',
       score: '成绩',
       open: '排行榜',
@@ -213,7 +213,7 @@ export const zh = {
       harness: '框架',
       harnessNote: '框架的系统提示词与工具定义原样公开，与其他任务相同。',
       toolDefinitions: '查看系统提示词与工具定义',
-      note: '同一任务的所有运行收到相同的输入。',
+      note: '同一任务的所有运行收到相同的输入。记录以产生时的语言显示。',
     },
     output: {
       submission: '最终提交',
