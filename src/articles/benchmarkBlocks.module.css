@@ -1,9 +1,11 @@
 .block { display: grid; gap: var(--space-6); margin-bottom: var(--space-10); }
 
+/* The recent runs' head holds the legend of their marks at its end, just above the table. */
+.runsArea { display: grid; gap: var(--space-2); }
+.head { display: flex; justify-content: flex-end; }
 .runs { --columns: 12.5rem 16.25rem minmax(10rem, 1fr) 8.75rem 4.5rem 5rem 3.75rem; }
 .cell { display: inline-flex; align-items: center; gap: var(--space-3); min-width: 0; }
 .cell > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.foot { display: flex; justify-content: space-between; align-items: center; gap: var(--space-6); }
 
 @media (max-width: 1100px) {
   .runs { --columns: 10.5rem 1fr 8.75rem 3.75rem; }
@@ -13,5 +15,4 @@
 @media (max-width: 760px) {
   .runs { --columns: 1fr auto; }
   .runs [role="row"] > :is(:nth-child(2), :nth-child(5)) { display: none; }
-  .foot { flex-direction: column; align-items: flex-start; }
 }

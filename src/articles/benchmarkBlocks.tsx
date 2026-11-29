@@ -7,7 +7,8 @@ import { LeaderboardTable } from '../components/leaderboard/LeaderboardTable';
 import { ModelLabel } from '../components/model/ModelBadge';
 import { HuggingFaceBoundary } from '../components/run/HuggingFace';
 import { OutcomeText } from '../components/run/Outcome';
-import { RunTimeline, TimelineLegendRow } from '../components/run/RunTimeline';
+import { OUTCOME_LEGEND_KEY, OutcomeLegend } from '../components/run/OutcomeLegend';
+import { RunTimeline, TimelineLegendGroup } from '../components/run/RunTimeline';
 import { runRecordsPath } from '../routes/runRecords';
 import { leaderboardPath } from '../routes/site';
 import { Loading } from '../ui/content';
@@ -32,23 +33,26 @@ export function LeaderboardBlock({ top = 5 }: { top?: number }) {
 }
 
 /**
- * Runs the benchmark page lists, each opening its trajectory, with a link to all run records. They are read apart from
- * the page, so the page stands even when their records, kept on Hugging Face, cannot be read.
+ * Runs the benchmark page lists, each opening its trajectory, under the legend of their outcomes and timelines, with a
+ * link to all run records. They are read apart from the page, so the page stands even when their records, kept on
+ * Hugging Face, cannot be read.
  */
 export function RecentRunsBlock() {
   const { t } = useTranslation();
   const benchmark = useCurrentBenchmark();
   return (
     <div className={styles.block}>
-      <HuggingFaceBoundary resetKey={benchmark.id}>
-        <Suspense fallback={<Loading />}>
-          <RecentRunsTable benchmarkId={benchmark.id} />
-        </Suspense>
-      </HuggingFaceBoundary>
-      <div className={styles.foot}>
-        <TimelineLegendRow legend={benchmark.timelineLegend} />
-        <TextLink className="t-small" to={runRecordsPath(benchmark.id)}>{t('benchmarks.allRuns')}</TextLink>
+      <div className={styles.runsArea}>
+        <div className={styles.head}>
+          <OutcomeLegend storageKey={OUTCOME_LEGEND_KEY} size="small"><TimelineLegendGroup legend={benchmark.timelineLegend} /></OutcomeLegend>
+        </div>
+        <HuggingFaceBoundary resetKey={benchmark.id}>
+          <Suspense fallback={<Loading />}>
+            <RecentRunsTable benchmarkId={benchmark.id} />
+          </Suspense>
+        </HuggingFaceBoundary>
       </div>
+      <TextLink className="t-small" to={runRecordsPath(benchmark.id)}>{t('benchmarks.allRuns')}</TextLink>
     </div>
   );
 }
