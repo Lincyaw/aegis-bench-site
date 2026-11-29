@@ -309,8 +309,8 @@ export const consoleEn: ConsoleMessages = {
         body: 'A review classes why a run failed; failure statistics count reviewed runs only.',
       },
       executionFailures: {
-        title_one: '{{count, number}} run not counted after its environment failed',
-        title_other: '{{count, number}} runs not counted after their environment failed',
+        title_one: '{{count, number}} execution failure not counted',
+        title_other: '{{count, number}} execution failures not counted',
         body: 'They count once they are run again.',
       },
       gradingErrors: {
@@ -348,7 +348,7 @@ export const consoleEn: ConsoleMessages = {
     empty: 'No task matches.',
   },
   task: {
-    tabs: { content: 'Content', grading: 'Grading', reference: 'Reference answer', runs: 'Runs', compare: 'Compare', files: 'Task files', revisions: 'Versions' },
+    tabs: { content: 'Content', grading: 'Grading', reference: 'Reference answer', runs: 'Runs', compare: 'Compare', files: 'Task files', revisions: 'Changelog' },
     tabList: 'Parts of the task',
     version: 'Version {{version}}',
     solvedBy: '{{solved}} of {{entrants}} combinations passed at least once',
@@ -357,7 +357,7 @@ export const consoleEn: ConsoleMessages = {
       instructionNote: 'Exactly as the agent receives it.',
       reportSchema: 'Report format',
       tools: 'Tools',
-      environment: 'Environment',
+      environment: 'Execution environment',
       acceptance: 'Acceptance points',
       acceptanceNote: 'The check named beside each point decides it.',
     },
@@ -441,7 +441,7 @@ export const consoleEn: ConsoleMessages = {
     lead_other: '{{vendor}} · {{count}} harnesses',
     stats: { passRate: 'Pass rate', everyTime: 'Passed every time', steps: 'Mean steps', cost: 'Mean cost' },
     byHarness: 'Results by harness',
-    tasks: 'Task by task',
+    tasks: 'Results by task',
     tasksNote: 'The model’s runs on each task, its own lowest pass rate first.',
     column: { task: 'Task', runs: 'Runs', passRate: 'Pass rate', failures: 'Failures' },
     runOf: '{{harness}} attempt {{attempt}}: {{outcome}}',
@@ -494,10 +494,10 @@ export const consoleEn: ConsoleMessages = {
   run: {
     label: '{{model}} · {{harness}} · attempt {{attempt}}',
     tabList: 'Parts of the run',
-    tab: { events: 'Raw events', usage: 'Usage', hunts: 'Behaviour review' },
+    tab: { events: 'Raw events', usage: 'Usage', hunts: 'Trajectory analysis' },
     facts: { version: 'Task version', batch: 'Batch', finished: 'Finished', reviewer: 'Reviewer' },
     toTask: 'Open the task',
-    compare: 'Compare with runs of the task',
+    compare: 'Compare with runs of the same task',
     events: {
       kindFilter: 'Event kind',
       everyKind: 'All events',
