@@ -391,7 +391,7 @@ enum RunOutputBlock {
   reply,
 }
 
-/** What the model produced: its last submission, its last reply and the files the task asks for. */
+/** What the agent produced: its last submission, its final reply and the files the task asks for. */
 model RunOutput {
   submission: {
     attempt: int32;
