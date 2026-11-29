@@ -1,4 +1,3 @@
-import { clsx } from 'clsx';
 import { Suspense, useDeferredValue } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
@@ -12,7 +11,7 @@ import type { ComparisonSource } from '../../../components/comparison/comparison
 import { RunComparison, TaskInput } from '../../../components/comparison/TaskComparison';
 import { CombinationLabel, VendorBadge } from '../../../components/model/ModelBadge';
 import { HuggingFaceBoundary } from '../../../components/run/HuggingFace';
-import { OutcomeDot } from '../../../components/run/Outcome';
+import { OUTCOME_LEGEND_KEY, OutcomeLegend } from '../../../components/run/OutcomeLegend';
 import {
   CombinationColumn, Pane, PaneEmpty, PaneHead, PaneList, PaneMore, PassRateText, RunChips, TaskColumn,
 } from '../../../components/run/RunRecords';
@@ -27,7 +26,6 @@ import {
 import { INSTRUCTION_PATH, taskFilesPath } from '../../../routes/site';
 import { Loading } from '../../../ui/content';
 import { BackButton, ScopeChip, SearchField, SegmentedControl, Select, TextLink } from '../../../ui/controls';
-import { InfoHint } from '../../../ui/hint';
 import { NARROW_QUERY, useMediaQuery } from '../../../ui/media';
 import { Breadcrumbs } from '../../../ui/navigation';
 import { RunDetailPanel } from './RunDetailPanel';
@@ -99,14 +97,7 @@ export function RunToolbar({ benchmark, query, onQuery }: { benchmark: Benchmark
           onChange={outcome => onQuery(withFilter(query, { combination: query.combination, outcome: outcome === EVERY_CHOICE ? undefined : outcome }))}
         />
       )}
-      <span className={clsx(styles.legend, 't-micro c-faint')}>
-        <span><OutcomeDot outcome="passed" />{t('runs.outcome.passed')}</span>
-        <span><OutcomeDot outcome="failed" />{t('runs.outcome.failed')}</span>
-        <span>
-          <OutcomeDot outcome="executionFailed" />{t('runs.outcome.executionFailed')}
-          <InfoHint label={t('ui.about', { subject: t('runs.outcome.executionFailed') })}>{t('runs.notCounted')}</InfoHint>
-        </span>
-      </span>
+      <OutcomeLegend storageKey={OUTCOME_LEGEND_KEY} className={styles.legend} />
     </header>
   );
 }
