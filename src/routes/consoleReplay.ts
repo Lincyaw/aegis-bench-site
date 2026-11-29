@@ -1,5 +1,7 @@
+import { generatePath } from 'react-router-dom';
+import { pathWithSearch } from './address';
 import { LIST_SEPARATOR } from './comparison';
-import { consoleRunPath } from './consoleRuns';
+import { CONSOLE_ROUTES } from './console';
 
 /** The ways a replay draws its world: only what the run has touched and what holds it, or every node. */
 export const REPLAY_VIEWS = ['footprint', 'global'] as const;
@@ -78,6 +80,5 @@ export function replaySearch(view: Partial<ReplayView>): URLSearchParams {
 
 /** A run's replay in the console, in the state given. */
 export function consoleRunReplayPath(benchmarkId: string, runId: string, view: Partial<ReplayView> = {}): string {
-  const search = replaySearch(view).toString();
-  return `${consoleRunPath(benchmarkId, runId)}/replay${search ? `?${search}` : ''}`;
+  return pathWithSearch(generatePath(CONSOLE_ROUTES.replay, { benchmarkId, runId }), replaySearch(view));
 }

@@ -91,7 +91,7 @@ export function sitePages(): RouteObject[] {
           { path: consoleRoute(CONSOLE_ROUTES.run), element: <RunDetailPage /> },
           // The replay lays out its graphs with dagre, so it loads on its own.
           {
-            path: 'benchmarks/:benchmarkId/runs/:runId/replay',
+            path: consoleRoute(CONSOLE_ROUTES.replay),
             lazy: async () => ({ Component: (await import('./pages/console/runs/RunReplayPage')).RunReplayPage }),
             handle: { fillsWindow: true } satisfies RouteHandle,
           },
