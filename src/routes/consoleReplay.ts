@@ -1,12 +1,15 @@
 import { LIST_SEPARATOR } from './comparison';
 import { consoleRunPath } from './consoleRuns';
 
-/** The ways a replay draws its world: every node, or only what the run has touched and what holds it. */
-export const REPLAY_VIEWS = ['global', 'footprint'] as const;
+/** The ways a replay draws its world: only what the run has touched and what holds it, or every node. */
+export const REPLAY_VIEWS = ['footprint', 'global'] as const;
 export type ReplayViewMode = (typeof REPLAY_VIEWS)[number];
 
-/** The view a replay opens in, which its address leaves unsaid. */
-export const DEFAULT_REPLAY_VIEW: ReplayViewMode = 'global';
+/**
+ * The view a replay opens in, which its address leaves unsaid: the footprint, since a task's whole world can be large
+ * and a reader looks first at what the run touched.
+ */
+export const DEFAULT_REPLAY_VIEW: ReplayViewMode = 'footprint';
 
 /**
  * How the side panel shows a node's data: as the agent saw it at a step, or whole. The address leaves it unsaid while
