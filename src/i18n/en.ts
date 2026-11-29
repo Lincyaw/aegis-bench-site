@@ -183,6 +183,7 @@ export const en: Messages = {
     filter: { all: 'All outcomes', failed: 'Failed only', passed: 'Passed only' },
     outcome: { passed: 'Passed', failed: 'Failed', executionFailed: 'Execution failed' },
     notCounted: 'Runs whose execution failed are not counted in the results.',
+    legend: { outcome: 'Run outcomes', timeline: 'Trajectory', currentStep: 'The step being viewed' },
     huggingFace: "This run's record and trajectory are kept on Hugging Face, where the original files can be viewed and downloaded.",
     tasks: 'Tasks',
     runs: 'Runs',

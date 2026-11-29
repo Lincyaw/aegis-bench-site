@@ -183,6 +183,7 @@ export const zh = {
     filter: { all: '全部结果', failed: '仅未通过', passed: '仅通过' },
     outcome: { passed: '通过', failed: '未通过', executionFailed: '执行失败' },
     notCounted: '执行失败的运行不计入成绩。',
+    legend: { outcome: '运行结果', timeline: '轨迹', currentStep: '正在查看的步骤' },
     huggingFace: '这次运行的记录与轨迹存放在 Hugging Face，可以在那里查看和下载原始文件。',
     tasks: '任务',
     runs: '运行',
