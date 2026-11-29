@@ -1,0 +1,25 @@
+/*
+ * A legend's card: its title, then its groups, each a caption over rows of a mark and what the mark means. The marks
+ * keep to one column across every group, as wide as the widest mark and never narrower than a legend's mark column, so
+ * the meanings line up; the card never grows wider than the window within the page's gutters.
+ */
+.card {
+  z-index: 50;
+  display: grid;
+  grid-template-columns: minmax(5.25rem, max-content) minmax(0, 1fr);
+  gap: calc(var(--space-3) + var(--space-px)) var(--space-3);
+  width: min(18.75rem, calc(100vw - 2 * var(--page-gutter)));
+  padding: calc(var(--space-3) + var(--space-px)) var(--space-4);
+  color: var(--text-main);
+}
+.card > * { grid-column: 1 / -1; }
+
+/* Groups and rows lay their marks and meanings on the card's two columns. */
+.group, .rows, .row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+.group, .rows { row-gap: var(--space-2); }
+.caption { grid-column: 1 / -1; }
+.row { align-items: center; }
+.mark { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.meaning { display: grid; gap: var(--space-px); }
+
+.footer { justify-self: end; }

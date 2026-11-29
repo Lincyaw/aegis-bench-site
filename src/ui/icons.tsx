@@ -127,3 +127,14 @@ export function FitIcon() {
 export function InfoIcon() {
   return <Icon><circle cx="8" cy="8" r="6.25" /><path d="M8 7.25v3.5M8 5v.1" /></Icon>;
 }
+
+/** Two marks, each with a line beside it, for the legend that says what a part's marks mean; in an icon button it keeps upright on hover. */
+export function LegendIcon() {
+  return (
+    <Icon data-upright>
+      <rect x="2.25" y="2.75" width="3.5" height="3.5" rx=".75" />
+      <circle cx="4" cy="11.5" r="1.75" />
+      <path d="M8.25 4.5h5.5M8.25 11.5h5.5" />
+    </Icon>
+  );
+}

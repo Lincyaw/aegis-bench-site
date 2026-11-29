@@ -42,6 +42,8 @@ export const en: Messages = {
     huggingFaceUnreachable: 'These records could not be read from Hugging Face; this network may not reach it.',
     huggingFaceUnreachableNote: 'They can still be viewed on Hugging Face directly.',
     clearScope: 'Clear: {{name}}',
+    legend: 'Legend',
+    legendSeen: 'Understood',
   },
   landing: {
     updated: 'Updated {{date, datetime}} · Edition 3',

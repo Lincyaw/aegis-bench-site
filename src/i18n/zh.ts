@@ -42,6 +42,8 @@ export const zh = {
     huggingFaceUnreachable: '无法从 Hugging Face 读取这部分记录，可能是当前网络无法访问 Hugging Face。',
     huggingFaceUnreachableNote: '记录仍可以直接在 Hugging Face 上查看。',
     clearScope: '取消限定：{{name}}',
+    legend: '图例',
+    legendSeen: '已了解',
   },
   landing: {
     updated: '最近更新：{{date, datetime}} · 第 3 版',
