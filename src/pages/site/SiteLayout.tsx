@@ -9,7 +9,7 @@ import { LocaleLink, LocaleNavLink } from '../../i18n/LocaleRouting';
 import { useLocale } from '../../i18n/localeContext';
 import { sitePath } from '../../i18n/locales';
 import { fillsWindow } from '../../routes/address';
-import { CONSOLE_PATH } from '../../routes/console';
+import { consoleCounterpartOf } from '../../routes/consoleCounterpart';
 import { CONTACT_PATH } from '../../routes/site';
 import { Loading } from '../../ui/content';
 import { ButtonLink, IconButton } from '../../ui/controls';
@@ -43,6 +43,7 @@ export function SiteNav({ sections }: { sections: PageSections | null }) {
   const { t } = useTranslation();
   const locale = useLocale();
   const { pathname, search } = useLocation();
+  const path = sitePath(locale, pathname);
   const [floating, setFloating] = useState(false);
   useEffect(() => {
     const onScroll = () => setFloating(scrollY > NAV_FLOAT_SCROLL);
@@ -69,9 +70,9 @@ export function SiteNav({ sections }: { sections: PageSections | null }) {
           )}
         </div>
         <div className={styles.end}>
-          <LanguageSwitch path={sitePath(locale, pathname)} search={search} />
+          <LanguageSwitch path={path} search={search} />
           <IconButton label={t('site.toggleTheme')} onClick={toggleTheme} variant="quiet"><ThemeIcon /></IconButton>
-          <ButtonLink variant="quiet" size="medium" to={CONSOLE_PATH}>{t('site.signIn')}</ButtonLink>
+          <ButtonLink variant="quiet" size="medium" to={consoleCounterpartOf(path, new URLSearchParams(search))}>{t('site.signIn')}</ButtonLink>
           <ButtonLink variant="line" size="medium" className={styles.contact} to={CONTACT_PATH}>{t('site.contact')}</ButtonLink>
           <span className={styles.menuButton}>
             <IconButton label={t('site.openMenu')} expanded={open} onClick={() => { setOpen(!open); setOpenedAt(pathname); }}><MenuIcon /></IconButton>
