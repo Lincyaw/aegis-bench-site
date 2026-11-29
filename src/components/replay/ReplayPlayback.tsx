@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import type { TimelineStep, TouchKind, WorldEvent, WorldLayer } from '../../api/types';
 import { ArrowIcon, IconButton, SegmentedControl } from '../../ui/controls';
 import { PauseIcon, PlayIcon } from '../../ui/icons';
-import { CHANGE_GLYPHS, CHANGE_PRECEDENCE, changeMarkOf } from './frame';
+import { ChangeBadge } from './ChangeBadge';
+import { CHANGE_PRECEDENCE, changeMarkOf } from './frame';
 import { REPLAY_SPEEDS, type ReplaySpeed } from './playback';
 import marks from './marks.module.css';
 import styles from './ReplayPlayback.module.css';
@@ -43,7 +44,7 @@ export function ReplayPlayback({ timeline, layers, layerTouches, events, current
           {playing ? <PauseIcon /> : <PlayIcon />}
         </IconButton>
         <IconButton label={t('console.replay.playback.next')} onClick={() => onNext?.()} disabled={!onNext} variant="quiet"><ArrowIcon direction="right" /></IconButton>
-        <SegmentedControl label={t('console.replay.playback.speed')} choices={REPLAY_SPEEDS.map(value => ({ value, label: `${value}×` }))} value={speed} onChange={onSpeed} />
+        <SegmentedControl label={t('console.replay.playback.speed')} choices={REPLAY_SPEEDS.map(value => ({ value, label: t('console.replay.playback.speedValue', { value }) }))} value={speed} onChange={onSpeed} />
       </div>
       <div className={styles.timeline} style={{ '--steps': timeline.length } as CSSProperties}>
         <span className="t-micro c-faint">{t('console.replay.playback.marks')}</span>
@@ -67,7 +68,7 @@ export function ReplayPlayback({ timeline, layers, layerTouches, events, current
           const shown = CHANGE_PRECEDENCE.find(kind => kinds.has(kind));
           return (
             <span key={`events ${step.stepId}`} className={styles.slot} data-later={later(step.stepId)}>
-              {shown && <span className={marks.badge}>{CHANGE_GLYPHS[shown]}</span>}
+              {shown && <ChangeBadge change={shown} />}
             </span>
           );
         })}

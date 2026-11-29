@@ -600,6 +600,7 @@ export const consoleZh = {
       play: '播放',
       pause: '暂停',
       speed: '播放速度',
+      speedValue: '{{value}} 倍',
       marks: '步骤',
       events: '事件',
       step: '第 {{step}} 步',

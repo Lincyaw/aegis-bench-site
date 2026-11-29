@@ -1,7 +1,8 @@
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { touchKindValues } from '../../api/schema';
-import { CHANGE_GLYPHS } from './frame';
+import { ChangeBadge } from './ChangeBadge';
+import { CHANGE_MARKS } from './frame';
 import marks from './marks.module.css';
 import styles from './ReplayLegend.module.css';
 
@@ -33,7 +34,7 @@ export function ReplayLegend() {
           <span className="t-micro">{t('console.replay.legend.cells')}</span>
         </li>
         <li className={styles.item}>
-          <span className={styles.swatches}>{Object.values(CHANGE_GLYPHS).map(glyph => <span key={glyph} className={marks.badge}>{glyph}</span>)}</span>
+          <span className={styles.swatches}>{CHANGE_MARKS.map(change => <ChangeBadge key={change} change={change} />)}</span>
           <span className="t-micro">{t('console.replay.legend.changes')}</span>
         </li>
       </ul>

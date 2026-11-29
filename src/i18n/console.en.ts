@@ -604,6 +604,7 @@ export const consoleEn: ConsoleMessages = {
       play: 'Play',
       pause: 'Pause',
       speed: 'Playback speed',
+      speedValue: '{{value}}×',
       marks: 'Steps',
       events: 'Events',
       step: 'Step {{step}}',

@@ -1,0 +1,3 @@
+/* An edge's two ends on a line of text, the arrow between them at the small size so it sits with the text. */
+.edge { display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-1); }
+.edge svg { flex: none; width: var(--icon-small); height: var(--icon-small); }

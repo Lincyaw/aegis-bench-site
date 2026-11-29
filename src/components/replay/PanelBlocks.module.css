@@ -26,3 +26,6 @@
 .touchRow { grid-template-columns: var(--space-6) var(--space-2) max-content minmax(0, 1fr); }
 .eventRow { grid-template-columns: var(--space-6) max-content minmax(0, 1fr); }
 .nodeRow { grid-template-columns: max-content minmax(0, 1fr); }
+/* An edge's type with an arrow out of the node or into it, drawn at the small size beside the text. */
+.edgeType { display: inline-flex; align-items: center; gap: var(--space-1); }
+.edgeType svg { flex: none; width: var(--icon-small); height: var(--icon-small); }

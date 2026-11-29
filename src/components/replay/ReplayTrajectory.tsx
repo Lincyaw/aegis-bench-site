@@ -5,7 +5,8 @@ import { ArrowIcon, IconButton } from '../../ui/controls';
 import { InfoHint } from '../../ui/hint';
 import { REDUCED_MOTION_QUERY, useMediaQuery } from '../../ui/media';
 import { AtifFields, AtifStepSummary } from '../trajectory/AtifStep';
-import { changeDetail, nodeOfChange } from './frame';
+import { ChangeDetail } from './ChangeDetail';
+import { nodeOfChange } from './frame';
 import marks from './marks.module.css';
 import styles from './ReplayTrajectory.module.css';
 
@@ -90,7 +91,7 @@ export function ReplayTrajectory({ steps, layers, layerTouches, touches, events,
                   return (
                     <span key={index} className={styles.line}>
                       <span className="t-mono c-muted">{event.change.type}</span>
-                      {id === undefined ? <span className="t-mono">{changeDetail(event.change)}</span> : node(id)}
+                      {id === undefined ? <span className="t-mono"><ChangeDetail change={event.change} /></span> : node(id)}
                     </span>
                   );
                 }))}

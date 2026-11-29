@@ -129,7 +129,7 @@
     {
       "files": [
         "src/ui/**", "src/articles/**", "src/pages/**",
-        "src/components/{benchmark,change,citation,collection,comparison,hunt,landing,leaderboard,lifecycle,model,release,report,result,run,settings,shell,task,trajectory,workspace}/**"
+        "src/components/**"
       ],
       "rules": { "aegis/no-typed-symbols": ["error", { "symbols": "→←‹›×−⋯↗" }] }
     },

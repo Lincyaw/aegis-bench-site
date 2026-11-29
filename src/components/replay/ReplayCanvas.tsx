@@ -5,7 +5,8 @@ import type { Touch, TouchKind, WorldLayer, WorldNode } from '../../api/types';
 import { ChevronIcon, FitIcon, IconButton, ZoomIcon } from '../../ui/controls';
 import { Hint } from '../../ui/hint';
 import { REDUCED_MOTION_QUERY, useMediaQuery } from '../../ui/media';
-import { CHANGE_GLYPHS, focusOf, type ReplayFrame } from './frame';
+import { ChangeBadge } from './ChangeBadge';
+import { focusOf, type ReplayFrame } from './frame';
 import { NODE_HEIGHT, across, bandLines, drawnNodes, layoutBands, nodeWidth, pathKey, type BandLine, type Placed, type Rect } from './layout';
 import { NodeCard } from './NodeCard';
 import { useWidth } from './useWidth';
@@ -293,7 +294,7 @@ export function WorldNodeBox({ entry, frame, status, parent, folded, hidden, tou
           {folded && hidden !== undefined ? <span className="t-mono">+{hidden}</span> : <ChevronIcon />}
         </button>
       )}
-      {change && <span className={clsx(marks.badge, styles.badge)} aria-hidden="true">{CHANGE_GLYPHS[change]}</span>}
+      {change && <ChangeBadge change={change} className={styles.badge} />}
     </div>
   );
 }

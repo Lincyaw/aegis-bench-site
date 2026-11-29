@@ -2,9 +2,10 @@ import { clsx } from 'clsx';
 import { Fragment, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Span } from '../../api/types';
+import { EdgeArrowIcon } from '../../ui/icons';
 import { AtifFields } from '../trajectory/AtifStep';
+import { ChangeDetail } from './ChangeDetail';
 import { ContentView } from './ContentView';
-import { changeDetail } from './frame';
 import { LogList } from './LogList';
 import { contentRows, diffRows, linesSeen, type PanelBlockProps } from './panel';
 import { TimeSeriesChart } from './TimeSeriesChart';
@@ -168,7 +169,7 @@ export function EventsBlock({ step, events, onStep }: PanelBlockProps) {
             <button type="button" className={clsx(styles.row, styles.eventRow)} aria-current={event.step === step ? 'step' : undefined} data-later={event.step > step ? '' : undefined} onClick={() => onStep(event.step)}>
               <span className="t-mono c-faint">{event.step}</span>
               <span className="t-mono">{event.change.type}</span>
-              <span className="t-mono c-muted">{event.change.type === 'setNode' && event.change.content !== undefined ? `${event.change.node}  content` : changeDetail(event.change)}</span>
+              <span className="t-mono c-muted">{event.change.type === 'setNode' && event.change.content !== undefined ? `${event.change.node}  content` : <ChangeDetail change={event.change} />}</span>
             </button>
           </li>
         ))}
@@ -192,7 +193,9 @@ export function EdgesBlock({ node, edges, members, onSelect }: PanelBlockProps) 
               const other = edge.from === node.id ? edge.to : edge.from;
               return row(`${edge.from} ${edge.to} ${edge.type}`, other, (
                 <>
-                  <span className="t-mono c-muted">{edge.from === node.id ? `${edge.type} →` : `← ${edge.type}`}</span>
+                  <span className={clsx(styles.edgeType, 't-mono c-muted')}>
+                    {edge.from === node.id ? <>{edge.type}<EdgeArrowIcon direction="right" /></> : <><EdgeArrowIcon direction="left" />{edge.type}</>}
+                  </span>
                   <span className="t-mono">{other}</span>
                 </>
               ));

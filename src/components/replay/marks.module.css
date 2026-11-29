@@ -43,6 +43,7 @@
 .cell[data-kind="read"] { background: var(--replay-tool); }
 .cell[data-kind="write"] { background: var(--replay-edit); }
 
+/* A badge is small, so it draws its icon at the small size, the stroke scaling with it. */
 .badge {
   display: inline-grid;
   place-items: center;
@@ -51,6 +52,5 @@
   border-radius: var(--radius-full);
   background: var(--bg-inverted);
   color: var(--text-on-inverted);
-  font: var(--type-mono);
-  line-height: 1;
 }
+.badge svg { width: var(--icon-small); height: var(--icon-small); }

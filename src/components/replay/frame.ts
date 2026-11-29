@@ -12,9 +12,9 @@ import type { Footprint, Touch, TouchKind, World, WorldChange, WorldEdge, WorldE
  */
 export type NodeMark = 'untouched' | TouchKind | 'linked' | 'removed';
 
-/** The kinds of change an event badge shows, and the glyph it shows for each. */
-export type ChangeMark = 'add' | 'remove' | 'set';
-export const CHANGE_GLYPHS: Record<ChangeMark, string> = { add: '+', remove: '−', set: '~' };
+/** The kinds of change an event badge shows, in the order a legend lists them. */
+export const CHANGE_MARKS = ['add', 'remove', 'set'] as const;
+export type ChangeMark = (typeof CHANGE_MARKS)[number];
 
 /** The change a step's badge shows when the step made several: a changed node first, then an added one. */
 export const CHANGE_PRECEDENCE: ChangeMark[] = ['set', 'add', 'remove'];
@@ -71,17 +71,6 @@ export function changeMarkOf(change: WorldChange): ChangeMark {
     case 'removeNode':
     case 'removeEdge': return 'remove';
     case 'setNode': return 'set';
-  }
-}
-
-/** What a change says beyond its kind, written as the footprint records it. */
-export function changeDetail(change: WorldChange): string {
-  switch (change.type) {
-    case 'addNode': return change.node.id;
-    case 'removeNode': return change.node;
-    case 'setNode': return [change.node, ...(change.status ? [`status=${change.status}`] : []), ...Object.entries(change.attrs ?? {}).map(([name, value]) => `${name}=${JSON.stringify(value)}`)].join('  ');
-    case 'addEdge':
-    case 'removeEdge': return `${change.edge.from} → ${change.edge.to}`;
   }
 }
 

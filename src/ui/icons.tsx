@@ -68,6 +68,16 @@ export function MinusIcon() {
   return <Icon data-upright><path d="M3.5 8h9" /></Icon>;
 }
 
+/** A pencil, for something changed in place; in an icon button it keeps upright on hover. */
+export function EditIcon() {
+  return <Icon data-upright><path d="M10.75 2.75a1.77 1.77 0 0 1 2.5 2.5L5.5 13l-3 .5.5-3z" /></Icon>;
+}
+
+/** An arrow with a shaft along an edge between two things, pointing the way the edge runs; in an icon button it nudges its way on hover. */
+export function EdgeArrowIcon({ direction }: { direction: 'left' | 'right' }) {
+  return <Icon data-direction={direction}><path d={direction === 'left' ? 'M13.5 8h-11M7 3.5 2.5 8 7 12.5' : 'M2.5 8h11M9 3.5 13.5 8 9 12.5'} /></Icon>;
+}
+
 /** An arrow up and out, for a link to another page; in an icon button it nudges its way on hover. */
 export function LinkArrowIcon() {
   return <Icon data-direction="up-right"><path d="M5.5 3.5h7v7M12.5 3.5l-9 9" /></Icon>;
