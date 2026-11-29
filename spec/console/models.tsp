@@ -31,6 +31,12 @@ model ConsoleModelDetail {
 
   /** Best pass rate first */
   byHarness: HarnessResult[];
+
+  /**
+   * Whether the public site has a page for the model, as the public model endpoint does: the current release of some
+   * benchmark, this one or another, publishes one of the model's combinations
+   */
+  published: boolean;
 }
 
 /** One run in a list of a model's tasks. */

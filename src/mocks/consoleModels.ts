@@ -43,8 +43,8 @@ export function modelFactsIn(benchmarkId: string, modelId: string, scope: ModelT
   return runs.filter(fact => fact.modelId === modelId && covered.has(fact.taskId));
 }
 
-/** A model over every harness and with each, on the tasks a scope covers. */
-export function modelDetailOf(benchmarkId: string, modelId: string, scope: ModelTaskScope, locale: Locale): ConsoleModelDetail {
+/** A model over every harness and with each, on the tasks a scope covers, but for whether the public site has a page for it, which the publication decides. */
+export function modelDetailOf(benchmarkId: string, modelId: string, scope: ModelTaskScope, locale: Locale): Omit<ConsoleModelDetail, 'published'> {
   const facts = modelFactsIn(benchmarkId, modelId, scope, '');
   return {
     model: modelRef(modelId, locale), benchmark: benchmarkRef(benchmarkId), result: resultCountsOf(facts),

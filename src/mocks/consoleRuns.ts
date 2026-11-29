@@ -71,7 +71,8 @@ export function usageOf(trajectory: Trajectory): RunUsage {
 }
 
 /** A run as the console shows it, or nothing when there is no such run. */
-export async function consoleRunOf(runId: string, locale: Locale): Promise<ConsoleRunDetail | undefined> {
+/** A run as the console reads it, but for whether the public site shows it, which the publication decides. */
+export async function consoleRunOf(runId: string, locale: Locale): Promise<Omit<ConsoleRunDetail, 'published'> | undefined> {
   const located = openedIndexes().runs.get(runId);
   if (!located) {
     return undefined;

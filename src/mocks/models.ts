@@ -1,16 +1,14 @@
 import type { Locale, ModelProfile } from '../api/types';
 import { benchmarkRef } from './benchmarks';
 import { modelRecordOf, modelRef, stageRef } from './catalog';
-import { publishedEntriesOf } from './published';
-import { openedIndexes } from './records';
+import { benchmarksPublishingModel, publishedEntriesOf } from './published';
 
 /**
  * A model's best combination and rank on every benchmark it entered, its score under each harness, and when its results
  * were last published; nothing when the current releases publish none of its combinations.
  */
 export function modelProfile(modelId: string, locale: Locale): ModelProfile | undefined {
-  const records = openedIndexes().benchmarks.map(benchmark => benchmark.record);
-  const entered = records.filter(record => publishedEntriesOf(record.id, locale).some(entry => entry.model.id === modelId));
+  const entered = benchmarksPublishingModel(modelId);
   const lastEvaluatedOn = entered.map(record => record.updatedOn).toSorted().at(-1);
   if (!lastEvaluatedOn) {
     return undefined;

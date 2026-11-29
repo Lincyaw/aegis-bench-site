@@ -1,5 +1,5 @@
 import { combinationKey } from '../api/constraints';
-import type { Combination, CombinationRuns, EntrantKey, LeaderboardEntry, Locale, PublicTaskComparison, RecentRun, RunRef, TaskRecord, TaskSummary } from '../api/types';
+import type { BenchmarkFile, Combination, CombinationRuns, EntrantKey, LeaderboardEntry, Locale, PublicTaskComparison, RecentRun, RunRef, TaskRecord, TaskSummary } from '../api/types';
 import { benchmarkOf, type BenchmarkShowing } from './benchmarks';
 import { taskComparisonOf } from './comparison';
 import { openedIndexes } from './records';
@@ -34,6 +34,11 @@ export function publishedEntrantOf(benchmarkId: string, key: string): EntrantKey
 /** Whether the current release publishes a model and harness pair. */
 export function publishes(benchmarkId: string, { model, harness }: Combination): boolean {
   return publishedEntrantOf(benchmarkId, combinationKey(model.id, harness.id)) !== undefined;
+}
+
+/** The benchmarks whose current release publishes one of a model's combinations; the public site has a page for a model while there is one. */
+export function benchmarksPublishingModel(modelId: string): BenchmarkFile[] {
+  return openedIndexes().benchmarks.map(benchmark => benchmark.record).filter(record => currentReleaseOf(record.id).content.entrants.some(entrant => entrant.modelId === modelId));
 }
 
 /** Whether a run is one of a combination the current release publishes; a run that does not exist is not. */

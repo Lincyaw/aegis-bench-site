@@ -12,6 +12,7 @@ import {
 } from './consoleTasks';
 import { filteredTrialsOf, huntById, huntOf, huntTrialOf, runHuntFindingsOf } from './hunts';
 import { combinationScopeOf, http, localeOf, pageOf, writtenIn } from './protocol';
+import { benchmarksPublishingModel, publishesRun } from './published';
 import { openedIndexes } from './records';
 import { contentProblemOf, createDraft, discardDraft, draftOf, makeCurrent, releaseById, releaseDetailOf, releaseSummaryOf, releasesOf, restoreRelease, updateDraft } from './releases';
 import { mayEdit, refusalFor } from './members';
@@ -200,7 +201,7 @@ export const consoleHandlers = [
     }
     const locale = localeOf(request);
     await delay(80);
-    return response(200).json(modelDetailOf(params.benchmarkId, params.modelId, { tag, task }, locale), writtenIn(locale));
+    return response(200).json({ ...modelDetailOf(params.benchmarkId, params.modelId, { tag, task }, locale), published: benchmarksPublishingModel(params.modelId).length > 0 }, writtenIn(locale));
   }),
 
   http.get('/console/benchmarks/{benchmarkId}/models/{modelId}/tasks', async ({ cookies, params, query, request, response }) => {
@@ -454,7 +455,7 @@ export const consoleHandlers = [
     const locale = localeOf(request);
     const run = await consoleRunOf(params.runId, locale);
     await delay(100);
-    return run ? response(200).json(run, writtenIn(locale)) : response(404).json({ message: `no run ${params.runId}` });
+    return run ? response(200).json({ ...run, published: publishesRun(params.runId) }, writtenIn(locale)) : response(404).json({ message: `no run ${params.runId}` });
   }),
 
   http.get('/console/runs/{runId}/trajectory', async ({ cookies, params, response }) => {

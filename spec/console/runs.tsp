@@ -88,6 +88,12 @@ model ConsoleRunDetail {
 
   /** Who reviewed the failure */
   reviewer?: string;
+
+  /**
+   * Whether the public site shows the run, as the public run endpoint does: its benchmark's current release publishes
+   * the run's combination
+   */
+  published: boolean;
 }
 
 /** What one event of a trajectory records, as the server sorts it by the part of the step it was read from. */
