@@ -18,6 +18,7 @@ import { OutcomeBadge, OutcomeDot } from '../run/Outcome';
 import { PanelTrajectories } from '../trajectory/AnnotatedTrajectory';
 import { COMPARISON_BLOCKS } from './blocks';
 import { numeralAt, type ComparisonSource } from './comparison';
+import { ComparisonLegend } from './ComparisonLegend';
 import { BlockHead, Cell, ComparisonTable, RunNumeral } from './ComparisonTable';
 import styles from './TaskComparison.module.css';
 
@@ -49,14 +50,15 @@ export function TaskInput({ instruction, reportSchema }: { instruction: string; 
 /**
  * The comparison of a task's runs as a page shows it: a way in to the choice until a run is chosen, then the chosen
  * runs side by side, or, when their records on Hugging Face cannot be read, a note saying so in their place.
+ * `legendKey` is where the browser keeps that the reader has seen the comparison's legend.
  */
-export function RunComparison({ entrants, source, view, intents }: {
-  entrants: CombinationRuns[]; source: ComparisonSource; view: ComparisonView; intents: ComparisonIntents;
+export function RunComparison({ entrants, source, view, intents, legendKey }: {
+  entrants: CombinationRuns[]; source: ComparisonSource; view: ComparisonView; intents: ComparisonIntents; legendKey: string;
 }) {
   return view.compared.length > 0 ? (
     <HuggingFaceBoundary resetKey={view.compared.join(LIST_SEPARATOR)}>
       <Suspense fallback={<Loading />}>
-        <ComparedRuns entrants={entrants} source={source} view={view} intents={intents} />
+        <ComparedRuns entrants={entrants} source={source} view={view} intents={intents} legendKey={legendKey} />
       </Suspense>
     </HuggingFaceBoundary>
   ) : <RunChoice entrants={entrants} view={view} onCompare={intents.onCompare} />;
@@ -140,19 +142,25 @@ export function RunPicker({ entrants, view, onCompare }: { entrants: Combination
 
 /**
  * The comparison: a column per run, a row per part of each block, each item opening in place; a run's trajectory opens
- * in the side panel.
+ * in the side panel. The legend of its marks stands beside the choice of runs.
  */
-export function ComparedRuns({ entrants, source, view, intents }: {
-  entrants: CombinationRuns[]; source: ComparisonSource; view: ComparisonView; intents: ComparisonIntents;
+export function ComparedRuns({ entrants, source, view, intents, legendKey }: {
+  entrants: CombinationRuns[]; source: ComparisonSource; view: ComparisonView; intents: ComparisonIntents; legendKey: string;
 }) {
   const { t } = useTranslation();
   // The runs shown stay until the newly chosen ones load, while the choices show at once.
   const comparison = source.useComparison(useDeferredValue(view.compared.join(LIST_SEPARATOR)).split(LIST_SEPARATOR));
   const shown = comparison.runs.filter(run => view.panel.includes(run.id));
+  const tools = (
+    <span className={styles.tools}>
+      <RunChooser entrants={entrants} view={view} onCompare={intents.onCompare} />
+      <ComparisonLegend storageKey={legendKey} model={comparison.runs[0].model} categories={comparison.categories} />
+    </span>
+  );
   return (
     <>
       <ComparisonTable columns={comparison.runs.length} label={t('compare.label')}>
-        <BlockHead title={t('compare.runs')} hint={t('compare.pickHint', { max: MAX_COMPARED_RUNS, open: MAX_PANEL_TRAJECTORIES })} aside={<RunChooser entrants={entrants} view={view} onCompare={intents.onCompare} />}>
+        <BlockHead title={t('compare.runs')} hint={t('compare.pickHint', { max: MAX_COMPARED_RUNS, open: MAX_PANEL_TRAJECTORIES })} aside={tools}>
           {comparison.runs.map((run, index) => (
             <Cell key={run.id}>
               <RunHead run={run} numeral={numeralAt(index)}>

@@ -8,6 +8,7 @@ import {
 import { combinationKey } from '../../../api/constraints';
 import { benchmarkCrumbs } from '../../../components/benchmark/crumbs';
 import type { ComparisonSource } from '../../../components/comparison/comparison';
+import { COMPARISON_LEGEND_KEY } from '../../../components/comparison/ComparisonLegend';
 import { RunComparison, TaskInput } from '../../../components/comparison/TaskComparison';
 import { CombinationLabel, VendorBadge } from '../../../components/model/ModelBadge';
 import { HuggingFaceBoundary } from '../../../components/run/HuggingFace';
@@ -212,7 +213,7 @@ export function TaskComparePane({ benchmark, taskId, entrants, query, onCompare 
       <HuggingFaceBoundary resetKey={taskId}>
         <Suspense fallback={<Loading />}><PublicTaskInput benchmarkId={benchmark.id} taskId={taskId} /></Suspense>
       </HuggingFaceBoundary>
-      <RunComparison entrants={entrants} source={source} view={query} intents={intents} />
+      <RunComparison entrants={entrants} source={source} view={query} intents={intents} legendKey={COMPARISON_LEGEND_KEY} />
     </Pane>
   );
 }

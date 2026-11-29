@@ -25,6 +25,8 @@
 .chips button:disabled { opacity: .35; cursor: not-allowed; }
 
 .choose { gap: var(--space-2); justify-self: start; }
+/* The choice of runs and the legend of the comparison's marks share the runs' head. */
+.tools { display: flex; align-items: center; gap: var(--space-1); }
 
 /* The chooser is a popover as wide as the window lets the runs of several pairings line up. */
 .chooser {
