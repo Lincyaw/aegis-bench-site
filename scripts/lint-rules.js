@@ -3,6 +3,12 @@
 /** A string that starts like a site path, such as "/benchmarks"; the home page "/" alone is not one. */
 const SITE_PATH = /^\/[a-z]/;
 
+/** A route parameter as a segment of its own, such as ":runId" in "runs/:runId", which only a route pattern holds, with or without its leading slash. */
+const ROUTE_PARAM = /(^|\/):[A-Za-z]\w*(\/|$)/;
+
+/** What a template's expressions stand in for when its text is read for a route parameter: a letter, so a parameter typed right after one does not count as a segment. */
+const TEMPLATE_HOLE = 'x';
+
 /** Han characters, which only the catalogues and the records may hold. */
 const HAN = /\p{Script=Han}/u;
 
@@ -18,18 +24,26 @@ export default {
   meta: { name: 'aegis' },
   rules: {
     'paths-from-routes': {
-      meta: { type: 'problem', docs: { description: 'Every site path is built by src/routes, so a page or a component never spells one.' } },
+      meta: { type: 'problem', docs: { description: 'Every site path and route pattern is written in src/routes, so a page, a component or the router never spells one.' } },
       create(context) {
-        const report = node => context.report({ node, message: 'Build site paths with src/routes, so a change of address happens in one place and every link to a page can be found.' });
+        const reportPath = node => context.report({ node, message: 'Build site paths with src/routes, so a change of address happens in one place and every link to a page can be found.' });
+        const reportPattern = node => context.report({ node, message: 'Name a route pattern in src/routes (CONSOLE_ROUTES, SITE_ROUTES) and nest it with siteRoute or consoleRoute: a pattern spelt where it is routed, even one without its leading slash, is a second copy of the address that the builders do not follow when it changes.' });
         return {
           Literal(node) {
-            if (typeof node.value === 'string' && SITE_PATH.test(node.value)) {
-              report(node);
+            if (typeof node.value !== 'string') {
+              return;
+            }
+            if (SITE_PATH.test(node.value)) {
+              reportPath(node);
+            } else if (ROUTE_PARAM.test(node.value)) {
+              reportPattern(node);
             }
           },
           TemplateLiteral(node) {
             if (SITE_PATH.test(node.quasis[0].value.cooked ?? '')) {
-              report(node);
+              reportPath(node);
+            } else if (ROUTE_PARAM.test(node.quasis.map(quasi => quasi.value.cooked ?? '').join(TEMPLATE_HOLE))) {
+              reportPattern(node);
             }
           },
         };
