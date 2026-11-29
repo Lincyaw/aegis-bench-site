@@ -5,7 +5,8 @@
 
 .section { display: grid; gap: var(--space-4); align-content: start; }
 .panel { gap: var(--space-3); padding: var(--space-5); }
-.switch { justify-self: start; }
+/* The runs' toolbar: the switch between their views, then the legend of their marks at the row's end. */
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .validations > li { border-top: var(--rule-hairline); }
 
 /* The matrix scrolls sideways on its own when its combinations outgrow the page. */

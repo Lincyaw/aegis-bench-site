@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useTaskCheckResults, useTaskResults } from '../../../api/consoleClient';
 import { combinationKey } from '../../../api/constraints';
 import type { CombinationScope, ConsoleTaskDetail } from '../../../api/types';
+import { OUTCOME_LEGEND_KEY, OutcomeLegend } from '../../../components/run/OutcomeLegend';
 import { EntrantRunsTable, ValidationRow } from '../../../components/task/TaskRuns';
 import { searchOf } from '../../../routes/address';
 import { consoleRunsPath } from '../../../routes/consoleRuns';
@@ -22,12 +23,13 @@ export function TaskRunsTab({ task, view }: { task: ConsoleTaskDetail; view: Tas
   const [, setParams] = useSearchParams();
   return (
     <div className={styles.section}>
-      <div className={styles.switch}>
+      <div className={styles.toolbar}>
         <SegmentedControl
           label={t('console.task.runs.viewLabel')} value={view.view}
           choices={TASK_RUN_VIEWS.map(choice => ({ value: choice, label: t(`console.task.runs.view.${choice}`) }))}
           onChange={next => setParams(searchOf(TASK_PAGE_PARAMS, { ...view, tab: 'runs', view: next }), { replace: true, preventScrollReset: true })}
         />
+        <OutcomeLegend storageKey={OUTCOME_LEGEND_KEY} />
       </div>
       {view.view === 'entrants' ? <EntrantRuns task={task} scope={view} /> : <CheckMatrix task={task} scope={view} />}
       <TextLink className="t-small" to={consoleRunsPath(task.benchmark.id, { task: task.id, model: view.model, harness: view.harness })}>
