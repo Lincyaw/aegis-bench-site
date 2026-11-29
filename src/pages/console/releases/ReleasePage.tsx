@@ -15,6 +15,7 @@ import { consoleBenchmarkPath } from '../../../routes/console';
 import { benchmarkReleasesPath, releasePath } from '../../../routes/consoleReleases';
 import { benchmarkPath } from '../../../routes/site';
 import { ButtonLink, SubmitButton, TextArea } from '../../../ui/controls';
+import { InfoHint } from '../../../ui/hint';
 import styles from './ReleasePages.module.css';
 
 /** One release: what it puts on the public site, and what can be done with it in its state. */
@@ -47,7 +48,7 @@ export function ReleasePage() {
         : <ReleaseContentView benchmark={benchmark} shown={release.content} />}
       {release.status === 'superseded' && editing && (
         <ReleaseNoteForm
-          title={t('console.release.restore')} lead={t('console.release.restoreLead')} confirm={t('console.release.confirmRestore')}
+          title={t('console.release.restore')} about={t('console.release.restoreLead')} confirm={t('console.release.confirmRestore')}
           pending={restore.isPending} error={restore.error}
           onSubmit={note => restore.mutate(note, { onSuccess: restored => navigate(releasePath(benchmark.id, restored.id)) })}
         />
@@ -84,12 +85,14 @@ export function DraftEditor({ benchmark, release }: { benchmark: ConsoleBenchmar
       <ExampleRunEditor benchmarkId={benchmark.id} exampleRuns={draft.exampleRuns} onChange={exampleRuns => setDraft({ ...draft, exampleRuns })} />
       <div className={styles.buttons}>
         <SubmitButton variant="solid" pending={update.isPending} form={formId}>{t('console.release.save')}</SubmitButton>
-        {unsaved ? <p className="t-small c-muted">{t('console.release.unsaved')}</p> : update.isSuccess && <p className="t-small c-muted" role="status">{t('console.release.saved')}</p>}
+        {unsaved
+          ? <><p className="t-small c-muted">{t('console.release.unsaved')}</p><InfoHint label={t('ui.about', { subject: t('console.release.publish') })}>{t('console.release.saveFirst')}</InfoHint></>
+          : update.isSuccess && <p className="t-small c-muted" role="status">{t('console.release.saved')}</p>}
       </div>
       <ChangeFailure error={update.error} reasons={{ 409: t('console.release.changedElsewhere'), 422: t('console.release.foreignContent') }} />
       {!unsaved && (
         <ReleaseNoteForm
-          title={t('console.release.publish')} lead={t('console.release.publishLead')} confirm={t('console.release.confirmPublish')}
+          title={t('console.release.publish')} about={t('console.release.publishLead')} confirm={t('console.release.confirmPublish')}
           pending={publish.isPending} error={publish.error} onSubmit={note => publish.mutate(note)}
         />
       )}

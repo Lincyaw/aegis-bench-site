@@ -46,7 +46,7 @@ export function HuntCoverageTiles({ hunt }: { hunt: Hunt }) {
         <StatTile label={t('console.analysis.stats.marked')} value={groupedNumber(locale, coverage.marked)} />
         <StatTile
           label={t('console.analysis.stats.missUpper')} value={coverage.missShareUpper === undefined ? NO_VALUE : formatRate(coverage.missShareUpper)}
-          note={t('console.analysis.stats.missNote', { reads: coverage.randomReads, finds: coverage.randomFinds })}
+          about={t('console.analysis.stats.missNote', { reads: coverage.randomReads, finds: coverage.randomFinds })}
         />
       </StatTiles>
       {calibration.agreement !== undefined && (

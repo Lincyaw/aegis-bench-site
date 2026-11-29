@@ -10,7 +10,7 @@ import { benchmarksAt } from '../../../components/lifecycle/stages';
 import { stageName } from '../../../components/result/presentation';
 import { searchOf } from '../../../routes/address';
 import { LEADERBOARD_PAGE_SIZE, LEADERBOARD_PARAMS, benchmarkPath, leaderboardPath, parseLeaderboardQuery, type LeaderboardQuery } from '../../../routes/site';
-import { Loading } from '../../../ui/content';
+import { HintedHeading, Loading } from '../../../ui/content';
 import { MoreButton, ScopeChip, SegmentedControl, TextLink } from '../../../ui/controls';
 import { InfoHint } from '../../../ui/hint';
 import styles from './LeaderboardPage.module.css';
@@ -31,8 +31,7 @@ export function LeaderboardPage() {
   return (
     <div className={clsx('page', styles.page)}>
       <header className={styles.head}>
-        <h1 className="t-display">{t('leaderboard.title')}</h1>
-        <p className="t-lead c-muted">{t('leaderboard.lead')} <InfoHint label={t('ui.about', { subject: t('leaderboard.title') })}>{t('leaderboard.conditions')}</InfoHint></p>
+        <HintedHeading rank="h1" className="t-display" title={t('leaderboard.title')} about={<><p>{t('leaderboard.lead')}</p><p>{t('leaderboard.conditions')}</p></>} />
       </header>
       <div className={styles.picker}>
         <SegmentedControl

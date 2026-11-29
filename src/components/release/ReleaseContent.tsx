@@ -96,16 +96,15 @@ export function ExampleRunEditor({ benchmarkId, exampleRuns, onChange }: { bench
   );
 }
 
-/** Publishing a release, a draft or one restored, which asks for the note the release history keeps. */
-export function ReleaseNoteForm({ title, lead, confirm, pending, error, onSubmit }: {
-  title: string; lead: string; confirm: string; pending: boolean; error: Error | null; onSubmit: (note: string) => void;
+/** Publishing a release, a draft or one restored, which asks for the note the release history keeps; `about` says what publishing does. */
+export function ReleaseNoteForm({ title, about, confirm, pending, error, onSubmit }: {
+  title: string; about: string; confirm: string; pending: boolean; error: Error | null; onSubmit: (note: string) => void;
 }) {
   const { t } = useTranslation();
   const [note, setNote] = useState('');
   return (
     <form className={clsx(content.panel, styles.action)} onSubmit={event => { event.preventDefault(); onSubmit(note); }}>
-      <h2 className="t-heading">{title}</h2>
-      <p className="t-small c-muted">{lead}</p>
+      <HintedHeading rank="h2" className="t-heading" title={title} about={about} />
       <TextArea label={t('console.release.note')} rows={2} value={note} onChange={setNote} />
       <ChangeFailure error={error} reasons={{ 409: t('console.release.changedElsewhere') }} />
       <div className={styles.buttons}><SubmitButton variant="solid" pending={pending}>{confirm}</SubmitButton></div>

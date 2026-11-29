@@ -7,6 +7,7 @@ import { dateTimeOf } from '../../i18n/locales';
 import { LocaleLink } from '../../i18n/LocaleRouting';
 import { consoleRunPath } from '../../routes/consoleRuns';
 import { Tag } from '../../ui/content';
+import { InfoHint } from '../../ui/hint';
 import table from '../../ui/table.module.css';
 import { ModelLabel } from '../model/ModelBadge';
 import { PassRate } from '../result/PassRate';
@@ -55,11 +56,12 @@ export function EntrantRunsRow({ benchmarkId, entrant }: { benchmarkId: string; 
 export function ValidationRow({ run }: { run: ValidationRun }) {
   const { t } = useTranslation();
   const locale = useLocale();
+  const agent = t(`console.task.runs.agent.${run.agent}`);
   return (
     <li className={styles.validation}>
       <span className={styles.validationAgent}>
-        <span className="t-label">{t(`console.task.runs.agent.${run.agent}`)}</span>
-        <span className="t-micro c-muted">{t(`console.task.runs.agentNote.${run.agent}`)}</span>
+        <span className="t-label">{agent}</span>
+        <InfoHint label={t('ui.about', { subject: agent })}>{t(`console.task.runs.agentNote.${run.agent}`)}</InfoHint>
       </span>
       <OutcomeBadge outcome={run.outcome} />
       <Tag dashed={!run.expected}>{run.expected ? t('console.task.runs.expected') : t('console.task.runs.unexpected')}</Tag>

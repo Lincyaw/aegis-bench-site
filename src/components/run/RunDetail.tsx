@@ -201,7 +201,7 @@ export function FailureTab({ run, onCheck, onStep }: { run: RunDetail; onCheck: 
     return <p className="t-body c-muted">{t('runs.failure.passed', { count: run.grading.total })}</p>;
   }
   if (run.outcome === 'executionFailed') {
-    return <p className="t-body c-muted">{t('runs.failure.executionFailed')}</p>;
+    return <p className="t-body c-muted">{t('runs.failure.executionFailed')} <InfoHint label={t('ui.about', { subject: t('runs.tab.failure') })}>{t('runs.failure.note')}</InfoHint></p>;
   }
   if (!run.failure) {
     throw new Error(`Run ${run.id} failed without a failure record`);

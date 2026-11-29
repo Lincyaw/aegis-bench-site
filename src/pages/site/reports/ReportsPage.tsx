@@ -7,6 +7,7 @@ import { RunCard, RunNumber } from '../../../articles/runBlocks';
 import { LocaleLink } from '../../../i18n/LocaleRouting';
 import { useLocale } from '../../../i18n/localeContext';
 import { REPORTS_PATH, reportPath } from '../../../routes/site';
+import { HintedHeading } from '../../../ui/content';
 import { GoArrowIcon } from '../../../ui/icons';
 import { Breadcrumbs } from '../../../ui/navigation';
 import styles from './ReportsPage.module.css';
@@ -18,8 +19,7 @@ export function ReportsPage() {
   return (
     <div className={clsx('page', styles.page)}>
       <header className={styles.head}>
-        <h1 className="t-display">{t('reports.title')}</h1>
-        <p className="t-lead c-muted">{t('reports.lead')}</p>
+        <HintedHeading rank="h1" className="t-display" title={t('reports.title')} about={t('reports.lead')} />
       </header>
       <ul className={styles.list}>
         {reports.map(report => (

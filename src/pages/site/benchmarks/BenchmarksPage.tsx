@@ -6,7 +6,7 @@ import { BuildingDot, HalfDot, LifecycleMap } from '../../../components/lifecycl
 import { HALF_LABELS, benchmarkStageLabels, benchmarksAt } from '../../../components/lifecycle/stages';
 import { stageName } from '../../../components/result/presentation';
 import { stageAnchor } from '../../../routes/site';
-import { Tag } from '../../../ui/content';
+import { HintedHeading, Tag } from '../../../ui/content';
 import { InfoHint } from '../../../ui/hint';
 import styles from './BenchmarksPage.module.css';
 
@@ -21,8 +21,7 @@ export function BenchmarksPage() {
     <div className={clsx('page', styles.page)}>
       <section className={styles.hero}>
         <div className={styles.intro}>
-          <h1 className="t-display">{t('benchmarks.title')}</h1>
-          <p className="t-lead c-muted">{t('benchmarks.lead')}</p>
+          <HintedHeading rank="h1" className="t-display" title={t('benchmarks.title')} about={t('benchmarks.lead')} />
           <ul className={clsx(styles.legend, 't-micro c-muted')}>
             <li><HalfDot half="dev" />{t('benchmarks.published')}</li>
             <li><BuildingDot />{t('benchmarks.building')}</li>
