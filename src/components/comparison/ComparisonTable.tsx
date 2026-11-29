@@ -68,3 +68,18 @@ export function ExpansionRow({ children }: { children: ReactNode }) {
 export function Cell({ tone, children }: { tone?: 'failed' | 'empty'; children?: ReactNode }) {
   return <div className={clsx(styles.cell, tone && styles[tone])} role="cell">{children}</div>;
 }
+
+/** A run's numeral as the round seal that heads its column. */
+export function RunNumeral({ numeral }: { numeral: string }) {
+  return <span className={styles.numeral}>{numeral}</span>;
+}
+
+/** The dot that marks a row where the runs differ, standing on its own, as a legend shows it. */
+export function DifferenceDot() {
+  return <span className={styles.dot} aria-hidden="true" />;
+}
+
+/** A failed cell's tint around a mark of the cell, as a legend shows it. */
+export function FailedTint({ children }: { children: ReactNode }) {
+  return <span className={clsx(styles.failed, styles.tint)}>{children}</span>;
+}

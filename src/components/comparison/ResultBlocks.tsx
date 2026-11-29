@@ -49,7 +49,7 @@ export function FileChanges({ comparison, expanded, onExpand }: BlockProps) {
                   <Cell key={run.id}>
                     <span className={styles.figures}>
                       <ChangeSize additions={change.additions} deletions={change.deletions} />
-                      {change.sameAs && <span className={styles.same}>{t('compare.sameAs', { run: numeralOf(comparison, change.sameAs) })}</span>}
+                      {change.sameAs && <SameAsTag numeral={numeralOf(comparison, change.sameAs)} />}
                     </span>
                   </Cell>
                 ) : <Cell key={run.id} tone="empty"><span className="t-small">{t('compare.unchanged')}</span></Cell>;
@@ -65,6 +65,12 @@ export function FileChanges({ comparison, expanded, onExpand }: BlockProps) {
       })}
     </>
   );
+}
+
+/** The tag of a change another run made the same way, naming that run by its numeral. */
+export function SameAsTag({ numeral }: { numeral: string }) {
+  const { t } = useTranslation();
+  return <span className={styles.same}>{t('compare.sameAs', { run: numeral })}</span>;
 }
 
 /** A run's diff of a file; a change an earlier run made the same way is not repeated. */

@@ -18,7 +18,7 @@ import { OutcomeBadge, OutcomeDot } from '../run/Outcome';
 import { PanelTrajectories } from '../trajectory/AnnotatedTrajectory';
 import { COMPARISON_BLOCKS } from './blocks';
 import { numeralAt, type ComparisonSource } from './comparison';
-import { BlockHead, Cell, ComparisonTable } from './ComparisonTable';
+import { BlockHead, Cell, ComparisonTable, RunNumeral } from './ComparisonTable';
 import styles from './TaskComparison.module.css';
 
 /*
@@ -224,7 +224,7 @@ export function RunHead({ run, numeral, children }: { run: ComparedRun; numeral:
   return (
     <div className={styles.runHead}>
       <p className={styles.runName}>
-        <span className={styles.numeral}>{numeral}</span>
+        <RunNumeral numeral={numeral} />
         <VendorBadge model={run.model} />
         <span className="t-label">{run.model.name}</span>
         <span className="t-small c-muted">{run.harness.name} · {t('compare.attempt', { attempt: run.attempt })}</span>

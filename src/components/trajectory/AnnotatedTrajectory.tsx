@@ -55,6 +55,11 @@ export function TrajectoryBlock({ comparison, onTrajectory }: BlockProps) {
   );
 }
 
+/** A label's tag in its severity's colours, standing on its own, as a legend shows it. */
+export function AnnotationTag({ category }: { category: AnnotationCategory }) {
+  return <span className={styles.tag} data-severity={category.severity}>{category.name}</span>;
+}
+
 export function CategoryCard({ category }: { category: AnnotationCategory }) {
   return (
     <>

@@ -19,15 +19,17 @@
 /* An item row places its difference dot, and an expandable one the stretch of its label's button. */
 .item { position: relative; }
 .item .label { padding-left: var(--space-6); }
+.differs::before, .dot {
+  width: var(--size-dot-sm);
+  height: var(--size-dot-sm);
+  border-radius: var(--radius-full);
+  background: var(--ink-warn);
+}
 .differs::before {
   content: "";
   position: absolute;
   top: calc(var(--space-3) + var(--space-2) - var(--size-dot-sm) / 2);
   left: var(--space-3);
-  width: var(--size-dot-sm);
-  height: var(--size-dot-sm);
-  border-radius: var(--radius-full);
-  background: var(--ink-warn);
 }
 
 /* A row that opens in place answers the pointer anywhere on it, as a table's link row does; its chevron turns as it opens. */
@@ -49,3 +51,18 @@
 .cell + .cell { border-left: var(--rule-hairline); }
 .failed { background: var(--bg-warning-soft); }
 .empty { color: var(--text-faint); }
+/* A tint standing on its own, out of its cell, keeps a little of the cell's room around its mark. */
+.tint { padding: var(--space-px) var(--space-2); border-radius: var(--radius-sm); }
+
+/* A run's numeral is a round seal in the ∞ gradient, unlike the square vendor badges beside it. */
+.numeral {
+  display: inline-grid;
+  place-items: center;
+  width: var(--space-5);
+  height: var(--space-5);
+  border-radius: var(--radius-full);
+  background: linear-gradient(135deg, var(--brand-dev), var(--brand-ops));
+  color: var(--text-on-inverted);
+  font: var(--type-micro);
+  font-weight: 600;
+}

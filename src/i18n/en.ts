@@ -321,6 +321,17 @@ export const en: Messages = {
     hiddenSteps_one: '{{count}} step not listed',
     hiddenSteps_other: '{{count}} steps not listed',
     evidence: 'Review evidence',
+    legend: {
+      runs: 'Runs',
+      numeral: 'Runs are numbered in the order they were chosen',
+      vendor: 'The model’s vendor; the same letter stands for the same vendor',
+      items: 'Changes and checks',
+      differs: 'The runs differ on this item',
+      sameAs: 'Exactly the change run {{run}} made',
+      passed: 'The run passed this check',
+      failed: 'The run failed this check',
+      annotations: 'Trajectory annotations',
+    },
   },
   tasks: {
     files: 'Task files',

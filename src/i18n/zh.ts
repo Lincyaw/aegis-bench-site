@@ -321,6 +321,17 @@ export const zh = {
     hiddenSteps_one: '{{count}} 步未列出',
     hiddenSteps_other: '{{count}} 步未列出',
     evidence: '复核依据',
+    legend: {
+      runs: '运行',
+      numeral: '按选择的顺序为运行编号',
+      vendor: '模型的厂商，同一字母表示同一厂商',
+      items: '改动与检查',
+      differs: '各次运行在这一项上不同',
+      sameAs: '与运行 {{run}} 的改动完全相同',
+      passed: '这次运行通过了这项检查',
+      failed: '这次运行未通过这项检查',
+      annotations: '轨迹标注',
+    },
   },
   tasks: {
     files: '任务文件',
