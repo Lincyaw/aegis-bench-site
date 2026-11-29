@@ -132,7 +132,7 @@ export function RunReplayPage() {
           <Breadcrumbs crumbs={[
             { label: benchmark.name, to: consoleBenchmarkPath(benchmark.id) },
             { label: t('console.runs.title'), to: consoleRunsPath(benchmark.id) },
-            { label: run.task.id, to: consoleRunPath(benchmark.id, run.id, { tab: 'trajectory', step }) },
+            { label: run.task.id, to: consoleRunPath(benchmark.id, run.id) },
             { label: t('console.replay.title') },
           ]} />
           <div className={styles.heading}>
