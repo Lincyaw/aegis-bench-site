@@ -1,7 +1,8 @@
 /*
  * A legend's card: its title, then its groups, each a caption over rows of a mark and what the mark means. The marks
  * keep to one column across every group, as wide as the widest mark and never narrower than a legend's mark column, so
- * the meanings line up; the card never grows wider than the window within the page's gutters.
+ * the meanings line up; the card never grows wider than the window within the page's gutters, nor taller than the room
+ * beside its button, and scrolls within itself when its groups need more.
  */
 .card {
   z-index: 50;
@@ -9,7 +10,10 @@
   grid-template-columns: minmax(5.25rem, max-content) minmax(0, 1fr);
   gap: calc(var(--space-3) + var(--space-px)) var(--space-3);
   width: min(18.75rem, calc(100vw - 2 * var(--page-gutter)));
+  max-height: var(--radix-popover-content-available-height);
   padding: calc(var(--space-3) + var(--space-px)) var(--space-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   color: var(--text-main);
 }
 .card > * { grid-column: 1 / -1; }
