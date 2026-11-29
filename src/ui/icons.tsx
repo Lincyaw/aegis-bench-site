@@ -83,6 +83,21 @@ export function FullscreenIcon({ leave }: { leave: boolean }) {
   return <Icon data-upright><path d={leave ? 'M6 2v4H2M10 2v4h4M6 14v-4H2M10 14v-4h4' : 'M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4'} /></Icon>;
 }
 
+/** Two arrows pointing out, to widen a panel over the room beside it, or in, to bring it back; in an icon button they keep upright on hover. */
+export function MaximizeIcon({ direction }: { direction: 'out' | 'in' }) {
+  return <Icon data-upright><path d={direction === 'out' ? 'M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9' : 'M9 3v4h4M13.5 2.5 9 7M7 13V9H3M2.5 13.5 7 9'} /></Icon>;
+}
+
+/** A triangle pointing forward, to play; in an icon button it nudges the way it points on hover. */
+export function PlayIcon() {
+  return <Icon data-direction="right"><path d="M5 3.5v9l7.5-4.5z" /></Icon>;
+}
+
+/** Two bars, to pause; in an icon button they keep upright on hover. */
+export function PauseIcon() {
+  return <Icon data-upright><path d="M5.5 3.5v9M10.5 3.5v9" /></Icon>;
+}
+
 /** A plus or a minus, for making something larger or smaller; in an icon button it keeps upright on hover. */
 export function ZoomIcon({ direction }: { direction: 'in' | 'out' }) {
   return direction === 'in' ? <PlusIcon /> : <MinusIcon />;

@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TimelineStep, TouchKind, WorldEvent, WorldLayer } from '../../api/types';
 import { ArrowIcon, IconButton, SegmentedControl } from '../../ui/controls';
+import { PauseIcon, PlayIcon } from '../../ui/icons';
 import { CHANGE_GLYPHS, CHANGE_PRECEDENCE, changeMarkOf } from './frame';
 import { REPLAY_SPEEDS, type ReplaySpeed } from './playback';
 import marks from './marks.module.css';
@@ -39,10 +40,7 @@ export function ReplayPlayback({ timeline, layers, layerTouches, events, current
       <div className={styles.controls}>
         <IconButton label={t('console.replay.playback.previous')} onClick={() => onPrevious?.()} disabled={!onPrevious} variant="quiet"><ArrowIcon direction="left" /></IconButton>
         <IconButton label={t(playing ? 'console.replay.playback.pause' : 'console.replay.playback.play')} onClick={() => onPlay(!playing)} disabled={!playing && !onNext}>
-          {/* Play points forward, so on hover it nudges the way it points, as the arrows do, instead of turning round. */}
-          {playing
-            ? <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3.5 2.5v7M8.5 2.5v7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
-            : <svg viewBox="0 0 12 12" width="12" height="12" data-direction="right" aria-hidden="true"><path d="M3.5 2.2 9.8 6 3.5 9.8Z" fill="currentColor" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" /></svg>}
+          {playing ? <PauseIcon /> : <PlayIcon />}
         </IconButton>
         <IconButton label={t('console.replay.playback.next')} onClick={() => onNext?.()} disabled={!onNext} variant="quiet"><ArrowIcon direction="right" /></IconButton>
         <SegmentedControl label={t('console.replay.playback.speed')} choices={REPLAY_SPEEDS.map(value => ({ value, label: `${value}×` }))} value={speed} onChange={onSpeed} />

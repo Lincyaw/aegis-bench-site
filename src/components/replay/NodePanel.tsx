@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import type { ReplayPanelBlock } from '../../api/types';
 import { PANEL_SCOPES, type PanelScope } from '../../routes/consoleReplay';
 import { IconButton, SegmentedControl } from '../../ui/controls';
+import { CloseIcon, MaximizeIcon } from '../../ui/icons';
 import { PANEL_BLOCKS } from './blocks';
 import type { PanelBlockProps } from './panel';
 import { PanelSection } from './PanelBlocks';
@@ -31,13 +32,9 @@ export function NodePanel({ layerName, blocks, maximized, onScope, onMaximize, o
         </div>
         <span className={styles.actions}>
           <IconButton label={t(maximized ? 'console.replay.panel.restore' : 'console.replay.panel.maximize')} onClick={() => onMaximize(!maximized)} variant="quiet">
-            <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
-              <path d={maximized ? 'M5 2v3H2M7 10V7h3M5 5 2 2M7 7l3 3' : 'M7 2h3v3M5 10H2V7M10 2 7 5M2 10l3-3'} fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <MaximizeIcon direction={maximized ? 'in' : 'out'} />
           </IconButton>
-          <IconButton label={t('console.replay.panel.close')} onClick={onClose} variant="quiet">
-            <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 3l6 6M9 3 3 9" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
-          </IconButton>
+          <IconButton label={t('console.replay.panel.close')} onClick={onClose} variant="quiet"><CloseIcon /></IconButton>
         </span>
       </header>
       <div className={styles.body}>
