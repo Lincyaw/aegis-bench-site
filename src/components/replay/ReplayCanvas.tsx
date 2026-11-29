@@ -292,7 +292,7 @@ export function WorldNodeBox({ entry, frame, status, parent, folded, hidden, tou
           type="button" className={styles.fold} aria-expanded={!folded} onClick={() => onFold(node.id)}
           aria-label={t(folded ? 'console.replay.unfold' : 'console.replay.fold', { node: node.label })}
         >
-          {folded && hidden !== undefined ? <span className={clsx(styles.hiddenCount, 't-mono')}><PlusIcon />{hidden}</span> : <ChevronIcon />}
+          {folded && hidden !== undefined ? <span className={clsx(styles.hiddenCount, 't-micro')}><PlusIcon />{hidden}</span> : <ChevronIcon />}
         </button>
       )}
       {change && <ChangeBadge change={change} className={styles.badge} />}
