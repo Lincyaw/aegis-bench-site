@@ -57,6 +57,8 @@ export function sitePages(): RouteObject[] {
     },
     {
       element: <SiteLayout />,
+      // The bar reads the address too, for the console's page of the same thing, so an address it cannot read fails here.
+      errorElement: <PageError />,
       children: [{
         errorElement: <PageError />,
         children: [
