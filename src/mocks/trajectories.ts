@@ -50,9 +50,10 @@ export function traceOf(trajectory: Trajectory): RunTrace {
         spanId: own, stepId: step.step_id, name: step.tool_calls?.map(call => call.function_name).join(', ') || step.source, kind: step.source,
         start, end, status: failed ? 'error' : 'ok', attributes: step.metrics ?? {},
       },
-      ...recorded.map(span => ({ ...span, parentId: span.parentId ?? own, stepId: step.step_id, attributes: span.attributes ?? {} })),
+      ...recorded.map(span => ({ ...span, parentId: span.parentId ?? own, stepId: step.step_id, attributes: span.attributes ?? {} }))
+        .toSorted((first, second) => Date.parse(first.start) - Date.parse(second.start)),
     ];
-  }).toSorted((first, second) => Date.parse(first.start) - Date.parse(second.start));
+  });
   const numeric = (span: TraceSpan, key: string) => (typeof span.attributes[key] === 'number' ? span.attributes[key] : undefined);
   const keys = [...new Set(spans.flatMap(span => Object.keys(span.attributes).filter(key => numeric(span, key) !== undefined)))];
   const attributes = keys.map(key => {

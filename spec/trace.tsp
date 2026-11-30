@@ -50,8 +50,9 @@ model TraceAttribute {
 }
 
 /**
- * A run's trace: the span of every step the trajectory times, and the spans inside them, in the order they start; and
- * the numeric attributes the spans give, in the order they first appear. A trajectory that times no step has no spans.
+ * A run's trace: the span of every step the trajectory times, in step order, each followed by the spans inside it in
+ * the order they start; and the numeric attributes the spans give, in the order they first appear. A trajectory that
+ * times no step has no spans.
  */
 model RunTrace {
   spans: TraceSpan[];
