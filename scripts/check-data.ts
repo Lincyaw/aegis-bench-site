@@ -9,7 +9,6 @@ import type { Catalog, FootprintFile, Member, ReportDraftRecord, RunFact, RunFil
 import { isSameCombination } from '../src/mocks/catalog';
 import { sourcesProblemOf } from '../src/mocks/reports';
 import { isCounted } from '../src/mocks/results';
-import { findMediaType } from '../src/mocks/taskFiles';
 import {
   DATA_DIRECTORY, WORLD_DIRECTORY, dataDirectoryPathOf, keepsSignals, openRecords, openedIndexes, readAnnotations, readFootprint, readRunFile, readSignals, readTaskFile,
   readTrajectory, readWorld, runDirectoryOf, taskDirectoryOf, type BenchmarkIndexes,
@@ -84,7 +83,6 @@ export function checkIndexes(catalog: Catalog, benchmark: BenchmarkIndexes, dire
   for (const task of tasks) {
     const paths = new Set(task.files.map(file => file.path));
     task.checks.filter(check => !paths.has(check.path)).forEach(check => expect(false, at('tasks.json'), `${task.id} check ${check.id} names ${check.path}, which its files do not list`));
-    task.files.filter(file => findMediaType(file.path) === undefined).forEach(file => expect(false, at('tasks.json'), `${task.id} lists ${file.path}, whose extension has no media type`));
     expect(task.revisions[0]?.version === task.version, at('tasks.json'), `${task.id} is at version ${task.version}, which is not the first of its revisions`);
   }
   const runIds = new Set(runs.map(fact => fact.id));

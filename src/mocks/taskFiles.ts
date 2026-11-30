@@ -13,18 +13,10 @@ const MEDIA_TYPES: Record<string, string> = {
   json: 'application/json', txt: 'text/plain', patch: 'text/x-diff',
 };
 
-/** The media type a file's name gives it, or nothing when its extension has none. */
-export function findMediaType(path: string): string | undefined {
-  const name = path.slice(path.lastIndexOf('/') + 1);
-  return name === 'Dockerfile' ? 'text/plain' : MEDIA_TYPES[name.slice(name.lastIndexOf('.') + 1)];
-}
-
+/** The media type a file's extension gives it; any other file is plain text, since every task file is served as text. */
 export function mediaTypeOf(path: string): string {
-  const mediaType = findMediaType(path);
-  if (!mediaType) {
-    throw new Error(`no media type for ${path}`);
-  }
-  return mediaType;
+  const name = path.slice(path.lastIndexOf('/') + 1);
+  return MEDIA_TYPES[name.slice(name.lastIndexOf('.') + 1)] ?? 'text/plain';
 }
 
 /** Why everything under a directory is withheld, when every file there is withheld for the same reason. */
