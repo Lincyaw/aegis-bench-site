@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { useConsoleBenchmark, useConsoleRun, useConsoleTrajectoryPage } from '../../../api/consoleClient';
+import { useConsoleBenchmark, useConsoleRun, useConsoleTrace, useConsoleTrajectoryPage } from '../../../api/consoleClient';
 import type { ConsoleBenchmark, ConsoleRunDetail } from '../../../api/types';
 import { FailureClassTag } from '../../../components/result/FailureClassTag';
 import { HuggingFaceBoundary } from '../../../components/run/HuggingFace';
@@ -88,7 +88,7 @@ export function RunDetailPage() {
 
 /** The part of the run the tab names: one of the five views every run has, or one of the console's own records. */
 export function RunTabContent({ benchmark, run, view, onView }: { benchmark: ConsoleBenchmark; run: ConsoleRunDetail; view: ConsoleRunView; onView: (view: Partial<ConsoleRunView>) => void }) {
-  const source: TrajectorySource = { usePage: (offset, pageSize) => useConsoleTrajectoryPage(run.id, offset, pageSize) };
+  const source: TrajectorySource = { usePage: (offset, pageSize) => useConsoleTrajectoryPage(run.id, offset, pageSize), useTrace: () => useConsoleTrace(run.id) };
   const onStep = (step: number) => onView({ tab: 'trajectory', step });
   const tab: ConsoleRunTab = view.tab;
   if (isRunTab(tab)) {

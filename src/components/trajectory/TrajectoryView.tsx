@@ -1,28 +1,54 @@
 import { clsx } from 'clsx';
 import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { TimelineLegend, TimelineStep, TrajectoryPage } from '../../api/types';
+import { trajectoryDisplayValues } from '../../api/schema';
+import type { RunTrace, TimelineLegend, TimelineStep, TrajectoryDisplay, TrajectoryPage } from '../../api/types';
 import { TRAJECTORY_PAGE_SIZE, trajectoryPageStartOf } from '../../routes/runRecords';
-import { ArrowIcon, IconButton } from '../../ui/controls';
+import { ArrowIcon, IconButton, SegmentedControl } from '../../ui/controls';
 import { InfoHint } from '../../ui/hint';
 import { Pager } from '../../ui/navigation';
 import { OutcomeLegend } from '../run/OutcomeLegend';
 import { CurrentStepLegendRow, RunScrubber, TimelineLegendGroup } from '../run/RunTimeline';
 import { AtifFields, AtifStepSummary } from './AtifStep';
+import { TraceView } from './TraceView';
 import styles from './TrajectoryView.module.css';
 
-/** Where the view reads one page of the run's trajectory from: the public site's API or the console's. */
+/** Where the view reads the run's trajectory from, a page at a time, and its trace: the public site's API or the console's. */
 export interface TrajectorySource {
   usePage: (offset: number, pageSize: number) => TrajectoryPage;
+  useTrace: () => RunTrace;
 }
 
 /**
- * The ATIF trajectory as the run's timeline of marks and a list of its steps a page at a time; selecting either opens
- * that step, every field as the trajectory records it, turning the list to its page.
+ * The ATIF trajectory shown as a list of its steps a page at a time, or as its trace on one clock. The list has the
+ * run's timeline of marks above it; selecting a step in either opens that step, every field as the trajectory records
+ * it, turning the list to its page.
  */
-export function TrajectoryView({ source, timeline, legend, legendKey, evidence, selected, onSelect }: {
+export function TrajectoryView({ source, display, onDisplay, ...steps }: StepListProps & {
   source: TrajectorySource;
+  display: TrajectoryDisplay;
+  onDisplay: (display: TrajectoryDisplay) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className={styles.view}>
+      <SegmentedControl
+        label={t('runs.display.label')} choices={trajectoryDisplayValues.map(value => ({ value, label: t(`runs.display.${value}`) }))}
+        value={display} onChange={onDisplay}
+      />
+      {display === 'trace'
+        ? <TraceDisplay source={source} selected={steps.selected} onSelect={steps.onSelect} />
+        : <StepList source={source} {...steps} />}
+    </div>
+  );
+}
 
+/** The trace, read only when the reader turns to it: reading it is a hook, so it sits in a component of its own. */
+export function TraceDisplay({ source, selected, onSelect }: { source: TrajectorySource; selected: number | undefined; onSelect: (stepId: number | undefined) => void }) {
+  return <TraceView trace={source.useTrace()} selected={selected} onSelect={onSelect} />;
+}
+
+interface StepListProps {
   /** The run's agent steps as the server marked them */
   timeline: TimelineStep[];
 
@@ -36,7 +62,10 @@ export function TrajectoryView({ source, timeline, legend, legendKey, evidence, 
 
   selected: number | undefined;
   onSelect: (stepId: number | undefined) => void;
-}) {
+}
+
+/** The run's timeline of marks and a list of its steps a page at a time. */
+export function StepList({ source, timeline, legend, legendKey, evidence, selected, onSelect }: StepListProps & { source: TrajectorySource }) {
   const { t } = useTranslation();
   // The list turns to the page holding a newly selected step, and stays there when the step closes.
   const [pageStart, setPageStart] = useState(selected === undefined ? 0 : trajectoryPageStartOf(selected));

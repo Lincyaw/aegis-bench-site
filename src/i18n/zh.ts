@@ -273,6 +273,19 @@ export const zh = {
     stepOf_one: '第 {{step}} / {{count}} 步',
     stepOf_other: '第 {{step}} / {{count}} 步',
     trajectoryNote: '轨迹以 ATIF 格式原样公开。失败原因引用的步骤以红线标出。',
+    display: {
+      label: '轨迹的显示方式',
+      steps: '步骤',
+      trace: '调用链',
+    },
+    trace: {
+      attribute: '累计曲线与右列所用的属性',
+      fit: '显示全程',
+      kinds: '种类',
+      overview: '全程概览，拖动选取一段时间',
+      duration: '时长',
+      fold: '展开或收起',
+    },
   },
   compare: {
     label: '运行对照',

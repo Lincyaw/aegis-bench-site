@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useRun, useTrajectoryPage, type TimelineLegend } from '../../../api/client';
+import { useRun, useTrace, useTrajectoryPage, type TimelineLegend } from '../../../api/client';
 import { HuggingFaceBoundary } from '../../../components/run/HuggingFace';
 import { OUTCOME_LEGEND_KEY } from '../../../components/run/OutcomeLegend';
 import { RunHeader } from '../../../components/run/RunDetail';
@@ -16,7 +16,7 @@ export function RunDetailPanel({ runId, legend, view, onView }: { runId: string;
   const { t } = useTranslation();
   const run = useRun(runId);
   const tab = view.tab ?? defaultRunTab(run);
-  const source: TrajectorySource = { usePage: (offset, pageSize) => useTrajectoryPage(runId, offset, pageSize) };
+  const source: TrajectorySource = { usePage: (offset, pageSize) => useTrajectoryPage(runId, offset, pageSize), useTrace: () => useTrace(runId) };
   return (
     <div className={styles.root}>
       <RunHeader run={run} />

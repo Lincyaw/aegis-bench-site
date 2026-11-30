@@ -206,6 +206,13 @@ export function useTrajectoryPage(runId: string, offset: number, pageSize: numbe
   }).data;
 }
 
+export function useTrace(runId: string) {
+  return useSuspenseQuery({
+    queryKey: ['trace', runId],
+    queryFn: () => responseBody(api.GET('/runs/{runId}/trace', { params: { path: { runId } } })),
+  }).data;
+}
+
 export function useModelProfile(modelId: string) {
   const locale = useLocale();
   return useSuspenseQuery({

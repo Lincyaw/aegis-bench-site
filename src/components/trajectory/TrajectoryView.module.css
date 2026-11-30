@@ -1,5 +1,7 @@
 /* The view takes the width it is given: the scrubber scrolls and the steps cut their messages within it. */
 .view { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+/* The choice of display keeps its own width at the head of the view. */
+.view > [role="group"] { justify-self: start; }
 .controls { display: flex; align-items: center; gap: var(--space-3); }
 .controls > :nth-child(3) { flex: 1; overflow-x: auto; scrollbar-width: none; }
 .position { flex: none; }

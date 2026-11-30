@@ -21,7 +21,7 @@ export function RunTabRow<Tabs extends string>({ run, tabs, current, label, labe
  * opens. `legendKey` is where the browser keeps that the reader has seen the trajectory's legend.
  */
 export function RunViewTab({ run, tab, view, legend, legendKey, source, filePath, onView }: {
-  run: RunDetail; tab: RunTab; view: Pick<Partial<RunView>, 'step' | 'check'>; legend: TimelineLegend; legendKey: string; source: TrajectorySource;
+  run: RunDetail; tab: RunTab; view: Pick<Partial<RunView>, 'step' | 'check' | 'display'>; legend: TimelineLegend; legendKey: string; source: TrajectorySource;
   filePath: (path: string) => string; onView: (view: RunView) => void;
 }) {
   const onStep = (step: number) => onView({ tab: 'trajectory', step });
@@ -32,7 +32,11 @@ export function RunViewTab({ run, tab, view, legend, legendKey, source, filePath
     case 'grading': return <GradingTab run={run} filePath={filePath} check={view.check} onCheck={onCheck} />;
     case 'failure': return <FailureTab run={run} onCheck={onCheck} onStep={onStep} />;
     case 'trajectory': return (
-      <TrajectoryView source={source} timeline={run.timeline} legend={legend} legendKey={legendKey} evidence={run.failure?.review?.evidenceSteps ?? []} selected={view.step} onSelect={step => onView({ tab: 'trajectory', step })} />
+      <TrajectoryView
+        source={source} display={view.display ?? 'steps'} onDisplay={display => onView({ tab: 'trajectory', step: view.step, display })}
+        timeline={run.timeline} legend={legend} legendKey={legendKey} evidence={run.failure?.review?.evidenceSteps ?? []}
+        selected={view.step} onSelect={step => onView({ tab: 'trajectory', step, display: view.display })}
+      />
     );
   }
 }

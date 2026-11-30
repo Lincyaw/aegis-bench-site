@@ -274,6 +274,13 @@ export function useConsoleTrajectoryPage(runId: string, offset: number, pageSize
   }).data;
 }
 
+export function useConsoleTrace(runId: string) {
+  return useSuspenseQuery({
+    queryKey: [CONSOLE_QUERY, 'trace', runId],
+    queryFn: () => responseBody(api.GET('/console/runs/{runId}/trace', { params: { path: { runId } } })),
+  }).data;
+}
+
 export function useRunEvents(runId: string, query: RunEventQuery, pageSize: number) {
   return useSuspenseQuery({
     queryKey: [CONSOLE_QUERY, 'events', runId, query, pageSize],

@@ -110,6 +110,8 @@ public/data/
 - `npm run check:data -- <目录>` 检查另一个按同样结构组织的数据目录，适合在放进仓库或上传到 Hugging Face 之前先检查。
 - 加上 `--hugging-face` 时，放在 Hugging Face 上的文件也逐个下载检查。遇到限流会按 `Retry-After` 等待后继续，所以可能要几分钟。
 
+轨迹的每一步可以在 `extra.spans` 里记录这一步运行的 span，例如模型的一次回复、一条命令、一次工具调用，格式见 `spec/data.tsp` 的 `StepSpan`。名称、种类和属性都由数据给出，站点不预设任何标签。轨迹页的「调用链」把每个记录了时间的步骤画成一个 span，步骤里的 span 嵌在它下面；种类按出现的顺序配色，数值属性可以选作累计曲线和右列。
+
 按评测基准变化的部分写在 `benchmark.json` 里：
 - `blocks` 写明可配置的页面各用哪些 block、按什么顺序：
   - `comparison` 是任务的运行对照，中台的任务页和对外的运行记录页共用，可选 `fileChanges`、`checks`、`reply`、`trajectory`；
