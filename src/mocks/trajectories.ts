@@ -11,7 +11,9 @@ export async function trajectoryOf(runId: string): Promise<Trajectory | undefine
 
 /** The server's marking rule for a step: a submission by its verdict, a call to one of the benchmark's change tools as a change, any other step as an action. */
 export function markOf(step: TrajectoryStep, changeTools: string[]): TimelineMark {
-  const submission = (step.observation?.results[0]?.extra as { submission?: SubmissionVerdict } | undefined)?.submission;
+  const submission = step.observation?.results
+    .map(result => (result.extra as { submission?: SubmissionVerdict } | undefined)?.submission)
+    .find(verdict => verdict !== undefined);
   if (submission) {
     return submission.passed ? 'submitPassed' : 'submitFailed';
   }
