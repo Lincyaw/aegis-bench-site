@@ -200,6 +200,11 @@ interface ConsoleRunRecords {
   @route("/trajectory/steps")
   trajectorySteps(@path runId: string, ...PageQuery<25>): TrajectoryPage | SignInRequiredError | NotFoundError | HuggingFaceUnreachableError;
 
+  /** The run's trace, drawn whole on one clock */
+  @get
+  @route("/trace")
+  trace(@path runId: string): RunTrace | SignInRequiredError | NotFoundError | HuggingFaceUnreachableError;
+
   /** The run replayed over its task's world; only a benchmark that declares world layers has replays */
   @get
   @route("/replay")

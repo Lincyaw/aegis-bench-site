@@ -320,8 +320,23 @@ model RunInputRecord {
   harness: OmitProperties<HarnessInfo, "id" | "name">;
 }
 
-/** benchmarks/<benchmark>/runs/<run>/trajectory.json: the run's trajectory in ATIF-v1.8. */
+/**
+ * benchmarks/<benchmark>/runs/<run>/trajectory.json: the run's trajectory in ATIF-v1.8. A step may carry the spans
+ * it ran under `extra.spans`, which ATIF leaves open, each a StepSpan.
+ */
 model TrajectoryFile is ATIF.Trajectory;
+
+/**
+ * A span a trajectory step records under `extra.spans`: something the step ran, such as a command or a call to a
+ * tool, timed as the agent's harness records it. A span without a `parentId` sits directly in the step.
+ */
+model StepSpan {
+  ...OmitProperties<TraceSpan, "stepId" | "attributes">;
+  attributes?: Record<unknown>;
+}
+
+/** The `extra.spans` of one trajectory step. */
+model StepSpanList is StepSpan[];
 
 /** benchmarks/<benchmark>/runs/<run>/annotations.json: the labels annotators gave the run's steps, in step order. */
 model AnnotationListFile is StepAnnotation[];

@@ -20,7 +20,7 @@ import { replayOf } from './replays';
 import { releaseOverview } from './workspace';
 import { consoleBenchmarkOf, overviewOf, rankingIn, unknownScopeMessage } from './results';
 import { taskFileOf } from './taskFiles';
-import { trajectoryOf } from './trajectories';
+import { traceOf, trajectoryOf } from './trajectories';
 import { SIGN_IN_REQUIRED, sessionUserOf } from './session';
 
 /** The console's operations on the benchmarks and their releases: only a signed-in session, and editors to change a release. */
@@ -488,6 +488,15 @@ export const consoleHandlers = [
     const { steps, ...header } = trajectory;
     await delay(80);
     return response(200).json({ ...header, ...pageOf(steps, query, '/console/runs/{runId}/trajectory/steps') });
+  }),
+
+  http.get('/console/runs/{runId}/trace', async ({ cookies, params, response }) => {
+    if (!sessionUserOf(cookies)) {
+      return response(401).json(SIGN_IN_REQUIRED);
+    }
+    const trajectory = await trajectoryOf(params.runId);
+    await delay(120);
+    return trajectory ? response(200).json(traceOf(trajectory)) : response(404).json({ message: `no run ${params.runId}` });
   }),
 
   http.get('/console/runs/{runId}/events', async ({ cookies, params, query, response }) => {

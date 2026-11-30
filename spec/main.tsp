@@ -3,6 +3,7 @@ import "@typespec/json-schema";
 import "./atif.tsp";
 import "./comparison.tsp";
 import "./replay.tsp";
+import "./trace.tsp";
 import "./console/session.tsp";
 import "./console/results.tsp";
 import "./console/tasks.tsp";
@@ -214,7 +215,7 @@ model TaskSummary {
   huggingFaceUrl?: url;
 }
 
-/** No page of a list holds more than this, so no response carries a list that grows with the data; a run's whole trajectory, which is for export, is the one exception. */
+/** No page of a list holds more than this, so no response carries a list that grows with the data; a run's whole trajectory, which is for export, and its trace, which is drawn whole, are the exceptions. */
 const MAX_PAGE_SIZE = 50;
 
 /** Which page of a list to return. */
@@ -757,6 +758,11 @@ interface Runs {
   @get
   @route("/{runId}/trajectory/steps")
   trajectorySteps(@path runId: string, ...PageQuery<25>): TrajectoryPage | NotFoundError | HuggingFaceUnreachableError;
+
+  /** The run's trace, drawn whole on one clock */
+  @get
+  @route("/{runId}/trace")
+  trace(@path runId: string): RunTrace | NotFoundError | HuggingFaceUnreachableError;
 }
 
 /** A model with a combination the current release of some benchmark publishes; any other model is not found. */

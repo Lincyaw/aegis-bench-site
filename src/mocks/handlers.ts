@@ -16,7 +16,7 @@ import { runDetailOf } from './runs';
 import { currentSettings } from './settings';
 import { directoryEntriesOf, taskFileOf, withheldUnder } from './taskFiles';
 import { combinationTasksOf, keepingOutcome, taskRunsOf, taskSummaryOf } from './tasks';
-import { trajectoryOf } from './trajectories';
+import { traceOf, trajectoryOf } from './trajectories';
 import { workspaceHandlers } from './workspaceHandlers';
 
 /*
@@ -182,6 +182,12 @@ export const publicHandlers = [
     const { steps, ...header } = trajectory;
     await delay(80);
     return response(200).json({ ...header, ...pageOf(steps, query, '/runs/{runId}/trajectory/steps') });
+  }),
+
+  http.get('/runs/{runId}/trace', async ({ params, response }) => {
+    const trajectory = publishesRun(params.runId) ? await trajectoryOf(params.runId) : undefined;
+    await delay(120);
+    return trajectory ? response(200).json(traceOf(trajectory)) : response(404).json({ message: `no published run ${params.runId}` });
   }),
 
   http.get('/models/{modelId}', ({ params, request, response }) => {

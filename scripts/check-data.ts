@@ -9,6 +9,7 @@ import type { Catalog, FootprintFile, Member, ReportDraftRecord, RunFact, RunFil
 import { isSameCombination } from '../src/mocks/catalog';
 import { sourcesProblemOf } from '../src/mocks/reports';
 import { isCounted } from '../src/mocks/results';
+import { traceOf } from '../src/mocks/trajectories';
 import {
   DATA_DIRECTORY, WORLD_DIRECTORY, dataDirectoryPathOf, keepsSignals, openRecords, openedIndexes, readAnnotations, readFootprint, readRunFile, readSignals, readTaskFile,
   readTrajectory, readWorld, runDirectoryOf, taskDirectoryOf, type BenchmarkIndexes,
@@ -259,6 +260,25 @@ export function checkRunRecords(fact: RunFact, task: TaskRecord, run: RunFile, t
 }
 
 /**
+ * The spans a trajectory's steps record under `extra.spans`: each list in its format, and the trace they make up with
+ * every span id unique, every parent a span of the same step, and no span ending before it starts.
+ */
+export function checkStepSpans(trajectory: Trajectory, file: string) {
+  for (const step of trajectory.steps) {
+    const spans = (step.extra as { spans?: unknown } | undefined)?.spans;
+    if (spans !== undefined) {
+      checkAgainst('StepSpanList', `${file} step ${step.step_id} extra.spans`, spans);
+      expect(step.timestamp !== undefined, file, `step ${step.step_id} records spans but no timestamp`);
+    }
+  }
+  const { spans } = traceOf(trajectory);
+  const ids = new Set(spans.map(span => span.spanId));
+  expect(ids.size === spans.length, file, 'names a span id twice, or names a span as a step span is named');
+  expect(spans.every(span => span.parentId === undefined || spans.some(parent => parent.spanId === span.parentId && parent.stepId === span.stepId)), file, 'nests a span in one that is not a span of the same step');
+  expect(spans.every(span => Date.parse(span.end) >= Date.parse(span.start)), file, 'has a span that ends before it starts');
+}
+
+/**
  * Reads of every run's and task's files, each noting what it finds, and how many files are left unread: the runs and
  * published task files a benchmark keeps on Hugging Face, unless the flag asks for them.
  */
@@ -289,6 +309,7 @@ export function fileReadsOf(benchmark: BenchmarkIndexes): { reads: (() => Promis
       checkRunRecords(fact, task, run, trajectory, named(`${runDirectoryOf(fact.id)}/run.json`));
     }
     checkAgainst('TrajectoryFile', named(`${runDirectoryOf(fact.id)}/trajectory.json`), trajectory);
+    checkStepSpans(trajectory, named(`${runDirectoryOf(fact.id)}/trajectory.json`));
     expect(trajectory.steps.length === fact.steps, named(`${runDirectoryOf(fact.id)}/trajectory.json`), `has ${trajectory.steps.length} steps, runs.json says ${fact.steps}`);
     if (record.annotationCategories) {
       const file = named(`${runDirectoryOf(fact.id)}/annotations.json`);
