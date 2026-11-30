@@ -60,9 +60,15 @@ export class HuggingFaceReadError extends Error {
 let reader: DataReader | undefined;
 let indexes: Indexes | undefined;
 
-/* The directory's files do not change while the server runs, so each is read once; a read that failed is tried again. */
+/*
+ * The directory's files do not change while the server runs, so a file read is kept and read again only once it is
+ * among the least recently read beyond the limit; a read that failed is tried again.
+ */
 const texts = new Map<string, Promise<string>>();
 const values = new Map<string, Promise<unknown>>();
+
+/** The most files of each kind kept read at once, so a directory with thousands of large runs fits in memory. */
+export const MAX_REMEMBERED_FILES = 256;
 
 export function openedReader(): DataReader {
   if (!reader) {
@@ -71,11 +77,17 @@ export function openedReader(): DataReader {
   return reader;
 }
 
-/** A read kept for the path until it fails. */
+/** A read kept for the path until it fails or falls out of the most recently read files. */
 export function remembered<Value>(cache: Map<string, Promise<Value>>, path: string, read: () => Promise<Value>): Promise<Value> {
   const cached = cache.get(path) ?? read();
+  // A Map keeps insertion order, so setting the path again makes it the most recent and the first key the least.
+  cache.delete(path);
   cache.set(path, cached);
   cached.catch(() => cache.delete(path));
+  const oldest = cache.size > MAX_REMEMBERED_FILES ? cache.keys().next().value : undefined;
+  if (oldest !== undefined) {
+    cache.delete(oldest);
+  }
   return cached;
 }
 
