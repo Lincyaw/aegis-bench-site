@@ -273,6 +273,8 @@ export const en: Messages = {
     stepOf_one: 'Step {{step}} of {{count}}',
     stepOf_other: 'Step {{step}} of {{count}}',
     trajectoryNote: 'The trajectory is published in ATIF as it was recorded. Steps a failure review cites carry a red line.',
+    detailPane: 'Chosen record',
+    closeDetail: 'Close',
     display: {
       label: 'How the trajectory is shown',
       steps: 'Steps',

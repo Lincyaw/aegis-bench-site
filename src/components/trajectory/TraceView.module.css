@@ -35,7 +35,6 @@
   background: var(--kind, var(--text-faint));
 }
 .span[data-status="error"] .bar { background: var(--accent-warning); }
-.detail { padding: var(--space-3); border: var(--rule-hairline); border-radius: var(--radius-md); background: var(--bg-panel); }
 
 @media (max-width: 760px) {
   .row { grid-template-columns: minmax(8rem, 1fr) minmax(6rem, 1fr) 4rem; }

@@ -2,12 +2,13 @@ import { clsx } from 'clsx';
 import { Suspense, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TraceAttribute, TraceSpan } from '../../api/types';
-import { TRAJECTORY_PAGE_SIZE, trajectoryPageStartOf } from '../../routes/runRecords';
 import { Loading } from '../../ui/content';
 import { IconButton, Select } from '../../ui/controls';
 import { ChevronIcon, FitIcon } from '../../ui/icons';
 import { Legend, LegendGroup, LegendRow } from '../../ui/legend';
 import { AtifFields } from './AtifStep';
+import { DetailSplit } from './DetailSplit';
+import { StepRecord } from './StepRecord';
 import { KIND_COLOURS, TICK_ROOM, attributeOf, extentOf, formatSpan, formatTick, kindsOf, ticksOf, traceRowsOf, type Window } from './trace';
 import type { TrajectorySource } from './TrajectoryView';
 import styles from './TraceView.module.css';
@@ -66,6 +67,7 @@ export function TraceView({ source, selected, onSelect }: { source: TrajectorySo
   const ticks = ticksOf(view, extent.from, Math.floor(axisWidth / TICK_ROOM));
   const colourOf = (kind: string) => `var(--data-cat-${(kinds.indexOf(kind) % KIND_COLOURS) + 1})`;
   const chosenSpan = spans.find(span => span.spanId === chosen);
+  const stepCount = spans.filter(span => span.parentId === undefined).length;
   return (
     <div className={styles.trace}>
       <div className={styles.toolbar}>
@@ -88,68 +90,61 @@ export function TraceView({ source, selected, onSelect }: { source: TrajectorySo
         spans={spans} extent={extent} view={view} totals={attributes.find(({ key }) => key === attribute)} colourOf={colourOf} onView={setView}
         label={t('runs.trace.overview')}
       />
-      <div className={styles.table} role="table" aria-label={t('runs.display.trace')}>
-        <div className={clsx(styles.row, styles.head, 't-mono c-faint')} role="row">
-          <span role="columnheader">{t('runs.trace.span')}</span>
-          <span ref={axis} className={styles.axis} role="columnheader">
-            {ticks.offsets.map(tick => (
-              <span key={tick} className={styles.tick} style={{ '--at': (extent.from + tick - view.from) / length } as CSSProperties}>{formatTick(tick, ticks.step)}</span>
-            ))}
-          </span>
-          <span className={styles.number} role="columnheader">{t('runs.trace.duration')}</span>
-          <span className={styles.number} role="columnheader">{attribute}</span>
-        </div>
-        {traceRowsOf(spans, folded).map(({ span, depth, parent }) => {
-          const start = Date.parse(span.start);
-          const end = Date.parse(span.end);
-          const value = attribute === undefined ? undefined : attributeOf(span, attribute);
-          return (
-            <div
-              key={span.spanId} role="row" aria-selected={span.spanId === chosen}
-              className={clsx(styles.row, styles.span, span.stepId === selected && styles.inStep)}
-              data-status={span.status} style={{ '--depth': depth, '--kind': colourOf(span.kind) } as CSSProperties}
-            >
-              <span className={styles.name} role="cell">
-                {parent ? (
-                  <button
-                    type="button" className={styles.fold} aria-expanded={!folded.has(span.spanId)} aria-label={t('runs.trace.fold')}
-                    onClick={() => setFolded(current => (current.has(span.spanId) ? new Set([...current].filter(spanId => spanId !== span.spanId)) : new Set([...current, span.spanId])))}
-                  >
-                    <ChevronIcon />
-                  </button>
-                ) : <span className={styles.fold} />}
-                <button type="button" className={clsx(styles.label, 't-mono')} onClick={() => { setChosen(span.spanId); onSelect(span.stepId); }}>
-                  {depth === 0 && <span className="c-faint">{span.stepId}</span>}
-                  {span.name}
-                </button>
+      <DetailSplit
+        onClose={() => setChosen(undefined)}
+        title={chosenSpan && (chosenSpan.parentId === undefined ? t('runs.stepOf', { step: chosenSpan.stepId, count: stepCount }) : chosenSpan.name)}
+        detail={chosenSpan && (chosenSpan.parentId === undefined
+          ? <Suspense fallback={<Loading />}><StepRecord source={source} stepId={chosenSpan.stepId} /></Suspense>
+          : <AtifFields record={chosenSpan} />)}
+        list={(
+          <div className={styles.table} role="table" aria-label={t('runs.display.trace')}>
+            <div className={clsx(styles.row, styles.head, 't-mono c-faint')} role="row">
+              <span role="columnheader">{t('runs.trace.span')}</span>
+              <span ref={axis} className={styles.axis} role="columnheader">
+                {ticks.offsets.map(tick => (
+                  <span key={tick} className={styles.tick} style={{ '--at': (extent.from + tick - view.from) / length } as CSSProperties}>{formatTick(tick, ticks.step)}</span>
+                ))}
               </span>
-              <span className={styles.track} role="cell">
-                <span className={styles.bar} style={{ '--from': (start - view.from) / length, '--share': (end - start) / length } as CSSProperties} />
-              </span>
-              <span className={clsx(styles.number, 't-mono')} role="cell">{formatSpan(end - start)}</span>
-              <span className={clsx(styles.number, 't-mono', value === undefined && 'c-faint')} role="cell">{value?.toLocaleString() ?? '–'}</span>
+              <span className={styles.number} role="columnheader">{t('runs.trace.duration')}</span>
+              <span className={styles.number} role="columnheader">{attribute}</span>
             </div>
-          );
-        })}
-      </div>
-      {chosenSpan && (
-        <div className={styles.detail}>
-          {chosenSpan.parentId === undefined
-            ? <Suspense fallback={<Loading />}><StepRecord source={source} stepId={chosenSpan.stepId} /></Suspense>
-            : <AtifFields record={chosenSpan} />}
-        </div>
-      )}
+            {traceRowsOf(spans, folded).map(({ span, depth, parent }) => {
+              const start = Date.parse(span.start);
+              const end = Date.parse(span.end);
+              const value = attribute === undefined ? undefined : attributeOf(span, attribute);
+              return (
+                <div
+                  key={span.spanId} role="row" aria-selected={span.spanId === chosen}
+                  className={clsx(styles.row, styles.span, span.stepId === selected && styles.inStep)}
+                  data-status={span.status} style={{ '--depth': depth, '--kind': colourOf(span.kind) } as CSSProperties}
+                >
+                  <span className={styles.name} role="cell">
+                    {parent ? (
+                      <button
+                        type="button" className={styles.fold} aria-expanded={!folded.has(span.spanId)} aria-label={t('runs.trace.fold')}
+                        onClick={() => setFolded(current => (current.has(span.spanId) ? new Set([...current].filter(spanId => spanId !== span.spanId)) : new Set([...current, span.spanId])))}
+                      >
+                        <ChevronIcon />
+                      </button>
+                    ) : <span className={styles.fold} />}
+                    <button type="button" className={clsx(styles.label, 't-mono')} onClick={() => { setChosen(span.spanId); onSelect(span.stepId); }}>
+                      {depth === 0 && <span className="c-faint">{span.stepId}</span>}
+                      {span.name}
+                    </button>
+                  </span>
+                  <span className={styles.track} role="cell">
+                    <span className={styles.bar} style={{ '--from': (start - view.from) / length, '--share': (end - start) / length } as CSSProperties} />
+                  </span>
+                  <span className={clsx(styles.number, 't-mono')} role="cell">{formatSpan(end - start)}</span>
+                  <span className={clsx(styles.number, 't-mono', value === undefined && 'c-faint')} role="cell">{value?.toLocaleString() ?? '–'}</span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      />
     </div>
   );
-}
-
-/** A step as the trajectory records it, every field under its own name, read from the page of steps that holds it. */
-export function StepRecord({ source, stepId }: { source: TrajectorySource; stepId: number }) {
-  const step = source.usePage(trajectoryPageStartOf(stepId), TRAJECTORY_PAGE_SIZE).items.find(item => item.step_id === stepId);
-  if (!step) {
-    throw new Error(`the trajectory has no step ${stepId}`);
-  }
-  return <AtifFields record={step} />;
 }
 
 /**

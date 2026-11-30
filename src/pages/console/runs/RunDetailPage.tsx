@@ -75,7 +75,7 @@ export function RunDetailPage() {
         labelOf={tab => (isRunTab(tab) ? t(`runs.tab.${tab}`) : t(`console.run.tab.${tab}`))}
         onSelect={tab => onView({ tab })}
       />
-      <div className={styles.panel} role="tabpanel">
+      <div className={styles.panel} role="tabpanel" data-wide={view.tab === 'trajectory' ? '' : undefined}>
         <HuggingFaceBoundary resetKey={view.tab}>
           <Suspense fallback={<Loading />}>
             <RunTabContent benchmark={benchmark} run={run} view={view} onView={onView} />

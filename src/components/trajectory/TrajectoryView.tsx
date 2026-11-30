@@ -1,15 +1,18 @@
 import { clsx } from 'clsx';
-import { useDeferredValue, useEffect, useRef, useState } from 'react';
+import { Suspense, useDeferredValue, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { trajectoryDisplayValues } from '../../api/schema';
 import type { RunTrace, TimelineLegend, TimelineStep, TrajectoryDisplay, TrajectoryPage } from '../../api/types';
 import { TRAJECTORY_PAGE_SIZE, trajectoryPageStartOf } from '../../routes/runRecords';
+import { Loading } from '../../ui/content';
 import { ArrowIcon, IconButton, SegmentedControl } from '../../ui/controls';
 import { InfoHint } from '../../ui/hint';
 import { Pager } from '../../ui/navigation';
 import { OutcomeLegend } from '../run/OutcomeLegend';
 import { CurrentStepLegendRow, RunScrubber, TimelineLegendGroup } from '../run/RunTimeline';
 import { AtifFields, AtifStepSummary } from './AtifStep';
+import { DetailSplit } from './DetailSplit';
+import { StepRecord } from './StepRecord';
 import { TraceView } from './TraceView';
 import styles from './TrajectoryView.module.css';
 
@@ -62,7 +65,7 @@ interface StepListProps {
 /** The run's timeline of marks and a list of its steps a page at a time. */
 export function StepList({ source, timeline, legend, legendKey, evidence, selected, onSelect }: StepListProps & { source: TrajectorySource }) {
   const { t } = useTranslation();
-  // The list turns to the page holding a newly selected step, and stays there when the step closes.
+  // The list turns to the page holding a newly selected step; turning pages keeps the step open beside the list.
   const [pageStart, setPageStart] = useState(selected === undefined ? 0 : trajectoryPageStartOf(selected));
   const [followed, setFollowed] = useState(selected);
   if (selected !== followed) {
@@ -84,10 +87,29 @@ export function StepList({ source, timeline, legend, legendKey, evidence, select
   const stepIds = timeline.map(step => step.stepId);
   const position = stepIds.indexOf(selected ?? -1);
   const go = (offset: number) => onSelect(stepIds[Math.min(stepIds.length - 1, Math.max(0, (position < 0 ? 0 : position) + offset))]);
-  const turnTo = (start: number) => {
-    setPageStart(start);
-    onSelect(undefined);
-  };
+  const list = (
+    <>
+      <ol className={styles.steps}>
+        {page.items.map(step => {
+          const open = step.step_id === selected;
+          return (
+            <li key={step.step_id} ref={open ? selectedRow : undefined} className={clsx(styles.step, evidence.includes(step.step_id) && styles.evidence)}>
+              <button type="button" className={styles.stepHead} onClick={() => onSelect(open ? undefined : step.step_id)} aria-pressed={open}>
+                <AtifStepSummary step={step} mark={timeline.find(entry => entry.stepId === step.step_id)?.mark} />
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      {page.total > TRAJECTORY_PAGE_SIZE && (
+        <Pager
+          label={t('runs.stepRange', { from: firstShown, to: lastShown, total: page.total })}
+          atStart={pageStart === 0} atEnd={pageStart + TRAJECTORY_PAGE_SIZE >= page.total}
+          onPrevious={() => setPageStart(pageStart - TRAJECTORY_PAGE_SIZE)} onNext={() => setPageStart(pageStart + TRAJECTORY_PAGE_SIZE)}
+        />
+      )}
+    </>
+  );
   return (
     <div className={styles.view}>
       {timeline.length > 0 && (
@@ -101,26 +123,10 @@ export function StepList({ source, timeline, legend, legendKey, evidence, select
           </OutcomeLegend>
         </div>
       )}
-      <ol className={styles.steps}>
-        {page.items.map(step => {
-          const open = step.step_id === selected;
-          return (
-            <li key={step.step_id} ref={open ? selectedRow : undefined} className={clsx(styles.step, evidence.includes(step.step_id) && styles.evidence)}>
-              <button type="button" className={styles.stepHead} onClick={() => onSelect(open ? undefined : step.step_id)} aria-expanded={open}>
-                <AtifStepSummary step={step} mark={timeline.find(entry => entry.stepId === step.step_id)?.mark} />
-              </button>
-              {open && <div className={styles.detail}><AtifFields record={step} /></div>}
-            </li>
-          );
-        })}
-      </ol>
-      {page.total > TRAJECTORY_PAGE_SIZE && (
-        <Pager
-          label={t('runs.stepRange', { from: firstShown, to: lastShown, total: page.total })}
-          atStart={pageStart === 0} atEnd={pageStart + TRAJECTORY_PAGE_SIZE >= page.total}
-          onPrevious={() => turnTo(pageStart - TRAJECTORY_PAGE_SIZE)} onNext={() => turnTo(pageStart + TRAJECTORY_PAGE_SIZE)}
-        />
-      )}
+      <DetailSplit
+        list={list} title={selected === undefined ? undefined : t('runs.stepOf', { step: selected, count: page.total })} onClose={() => onSelect(undefined)}
+        detail={selected === undefined ? undefined : <Suspense fallback={<Loading />}><StepRecord source={source} stepId={selected} /></Suspense>}
+      />
       <div className={styles.facts}>
         <button type="button" className={clsx(styles.factsHead, 't-mono c-faint')} aria-expanded={fieldsOpen} onClick={() => setFieldsOpen(!fieldsOpen)}>{page.schema_version}</button>
         <InfoHint label={t('ui.about', { subject: t('runs.tab.trajectory') })}>{t('runs.trajectoryNote')}</InfoHint>
