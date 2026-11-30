@@ -1,7 +1,9 @@
 import { clsx } from 'clsx';
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { Suspense, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TraceAttribute, TraceSpan } from '../../api/types';
+import { TRAJECTORY_PAGE_SIZE, trajectoryPageStartOf } from '../../routes/runRecords';
+import { Loading } from '../../ui/content';
 import { IconButton, Select } from '../../ui/controls';
 import { ChevronIcon, FitIcon } from '../../ui/icons';
 import { Legend, LegendGroup, LegendRow } from '../../ui/legend';
@@ -22,8 +24,9 @@ const OVERVIEW = { width: 1000, height: 48, stepTop: 34, stepHeight: 10, curveBa
 /**
  * A run's trace, read when the reader turns to it, as a waterfall on one clock: an overview of the whole run with the
  * running total of an attribute the server lists, and below it every span as a tree, each a bar where it ran within
- * the stretch chosen in the overview. Kinds are coloured in the order the data gives them; a span's fields open as the
- * trace records them. Selecting a span selects its step, and a step selected elsewhere opens in the tree.
+ * the stretch chosen in the overview. Kinds are coloured in the order the data gives them. A step opens as the
+ * trajectory records it, a span inside it as the trace records the span. Selecting a span selects its step, and a step
+ * selected elsewhere opens in the tree.
  */
 export function TraceView({ source, selected, onSelect }: { source: TrajectorySource; selected: number | undefined; onSelect: (stepId: number | undefined) => void }) {
   const { t } = useTranslation();
@@ -129,9 +132,24 @@ export function TraceView({ source, selected, onSelect }: { source: TrajectorySo
           );
         })}
       </div>
-      {chosenSpan && <div className={styles.detail}><AtifFields record={chosenSpan} /></div>}
+      {chosenSpan && (
+        <div className={styles.detail}>
+          {chosenSpan.parentId === undefined
+            ? <Suspense fallback={<Loading />}><StepRecord source={source} stepId={chosenSpan.stepId} /></Suspense>
+            : <AtifFields record={chosenSpan} />}
+        </div>
+      )}
     </div>
   );
+}
+
+/** A step as the trajectory records it, every field under its own name, read from the page of steps that holds it. */
+export function StepRecord({ source, stepId }: { source: TrajectorySource; stepId: number }) {
+  const step = source.usePage(trajectoryPageStartOf(stepId), TRAJECTORY_PAGE_SIZE).items.find(item => item.step_id === stepId);
+  if (!step) {
+    throw new Error(`the trajectory has no step ${stepId}`);
+  }
+  return <AtifFields record={step} />;
 }
 
 /**
