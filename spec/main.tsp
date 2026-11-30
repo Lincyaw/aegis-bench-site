@@ -349,6 +349,12 @@ enum RunEndReason {
 
   /** The execution environment failed before the agent submitted */
   executionError,
+
+  /** The harness ended the run when the agent had used its budget, such as its output tokens or its time */
+  budgetExhausted,
+
+  /** The agent stopped working before its budget ran out, and the harness asked it to go on as often as it allows */
+  agentStopped,
 }
 
 model HarnessInfo {

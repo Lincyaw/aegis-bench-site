@@ -207,7 +207,7 @@ export const en: Messages = {
     attemptOf_one: 'attempt {{attempt}} of {{count}}',
     attemptOf_other: 'attempt {{attempt}} of {{count}}',
     metrics: { steps: 'Steps', duration: 'Duration', submissions: 'Submissions', inputTokens: 'Input tokens', outputTokens: 'Output tokens', cost: 'Cost', endReason: 'End reason' },
-    endReason: { submitted: 'Submitted', executionError: 'Execution failed' },
+    endReason: { submitted: 'Submitted', executionError: 'Execution failed', budgetExhausted: 'Budget used up', agentStopped: 'Agent stopped' },
     step: 'Step {{step}}',
     input: {
       instruction: 'Task text',

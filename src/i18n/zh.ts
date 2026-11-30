@@ -207,7 +207,7 @@ export const zh = {
     attemptOf_one: '第 {{attempt}} 次运行，共 {{count}} 次',
     attemptOf_other: '第 {{attempt}} 次运行，共 {{count}} 次',
     metrics: { steps: '步数', duration: '用时', submissions: '提交', inputTokens: '输入 tokens', outputTokens: '输出 tokens', cost: '成本', endReason: '结束原因' },
-    endReason: { submitted: '提交后结束', executionError: '执行失败' },
+    endReason: { submitted: '提交后结束', executionError: '执行失败', budgetExhausted: '预算用尽', agentStopped: '智能体停止' },
     step: '第 {{step}} 步',
     input: {
       instruction: '任务说明',
