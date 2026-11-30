@@ -12,6 +12,11 @@ from pathlib import Path
 BENCH, TASK, VERSION = "bench-e", "task-001", "3f2a9c1"
 MAPPED_BY = "bench-e-mapper 1.0"
 
+# How long each tool takes at least, in seconds; a step's spans are the model's reply, then the tool call it makes.
+TOOL_SECONDS = {"run_command": 5, "search_code": 2}
+# What a command's output ends with when the command fails, before its exit status.
+EXIT_STATUS = "\n\n退出码 "
+
 # Where test output says the repository is, instead of the directory it ran in here.
 WORKSPACE = "/workspace"
 NEWLINE = "\n"
@@ -583,12 +588,20 @@ class Play:
                 result["content"] = tools[tool](number, call, arguments)
             prompt += 1100 + digest(self.run_id, number, "prompt") % 900
             completion = 180 + digest(self.run_id, number, "completion") % 420
+            generated = moment + timedelta(seconds=3 + completion // 60)
+            called = generated + timedelta(seconds=TOOL_SECONDS.get(tool, 1) + digest(self.run_id, number, "call") % 3)
             self.steps.append({
                 "step_id": number, "timestamp": iso(moment), "source": "agent", "message": message,
                 "tool_calls": [{"tool_call_id": call, "function_name": tool, "arguments": arguments}],
                 "observation": {"results": [result]},
                 "metrics": {"prompt_tokens": prompt, "completion_tokens": completion, "cached_tokens": int(prompt * 0.8), "cost_usd": round(prompt * 0.0000012 + completion * 0.000006, 4)},
                 "llm_call_count": 1,
+                "extra": {"spans": [
+                    {"spanId": f"{call}-chat", "name": f"chat {run['model']}", "kind": "chat", "start": iso(moment), "end": iso(generated), "status": "ok",
+                     "attributes": {"input_tokens": prompt, "output_tokens": completion}},
+                    {"spanId": call, "name": " ".join([tool, *(str(value) for value in arguments.values())][:2]), "kind": "execute_tool",
+                     "start": iso(generated), "end": iso(called), "status": "error" if EXIT_STATUS in result.get("content", "") else "ok", "attributes": arguments},
+                ]},
             })
 
     def world(self):
@@ -670,7 +683,7 @@ class Play:
                 self.footprint.touch(step, call, f"file:{path}", "seen", "traceback", (int(line), int(line)))
                 for symbol, shared in overlapping(path, self.files[path], int(line), int(line)):
                     self.footprint.touch(step, call, symbol, "seen", "traceback", shared)
-        return output if status == 0 else f"{output}\n\n退出码 {status}"
+        return output if status == 0 else f"{output}{EXIT_STATUS}{status}"
 
 
 # Grading: the hidden checks run on the files the run submits.
@@ -886,7 +899,8 @@ BENCHMARK = {
                        "submitPassed": {"zh-CN": "通过", "en": "Passed"}, "submitFailed": {"zh-CN": "未通过", "en": "Failed"}},
     "changeTools": ["write_file", "edit_file"],
     "passRule": "隐藏测试与检查全部通过，才判为通过。",
-    "blocks": {"comparison": ["fileChanges", "checks", "reply", "trajectory"], "replayPanel": ["record", "content", "touches", "events", "edges"]},
+    "blocks": {"comparison": ["fileChanges", "checks", "reply", "trajectory"], "runOutput": ["fileChanges", "reply"],
+               "replayPanel": ["record", "content", "touches", "events", "edges"]},
     "worldLayers": [
         {"id": "modules", "name": {"zh-CN": "模块", "en": "Modules"}, "shape": "graph"},
         {"id": "code", "name": {"zh-CN": "代码", "en": "Code"}, "shape": "tree"},
@@ -915,7 +929,7 @@ def main():
     write_json(out / "hunts.json", [])
     write_json(out / "releases.json", [{"version": 1, "status": "current", "note": "首次发布。", "author": "lin.fang", "updatedAt": "2026-11-21T08:00:00Z",
                                         "content": {"summary": SUMMARY, "entrants": [{"modelId": run["model"], "harnessId": run["harness"]} for run in RUNS],
-                                                    "replays": [fact["id"] for fact in facts]}}])
+                                                    "exampleRuns": [fact["id"] for fact in facts]}}])
     write_json(out / "benchmark.json", BENCHMARK)
 
 

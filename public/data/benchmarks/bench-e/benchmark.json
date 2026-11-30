@@ -49,7 +49,10 @@
       "reply",
       "trajectory"
     ],
-    "runOutput": ["fileChanges", "reply"],
+    "runOutput": [
+      "fileChanges",
+      "reply"
+    ],
     "replayPanel": [
       "record",
       "content",
