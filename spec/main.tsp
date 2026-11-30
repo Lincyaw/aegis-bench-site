@@ -59,6 +59,18 @@ enum MetricUnit {
   ratio,
 }
 
+/** The currency a benchmark records what its runs cost in, as the bills it was paid by give it. */
+enum Currency {
+  USD,
+  CNY,
+}
+
+/** An amount of money in its currency. */
+model Cost {
+  amount: float64;
+  currency: Currency;
+}
+
 model Metric {
   name: string;
   unit: MetricUnit;
@@ -95,7 +107,7 @@ model LeaderboardEntry {
   score: float64;
 
   runsPerTask: int32;
-  avgCostUsd: float64;
+  avgCost: Cost;
 
   /** Month of evaluation, "YYYY-MM" */
   evaluatedIn: string;
@@ -339,7 +351,7 @@ model RunMetrics {
   durationMinutes: int32;
   submissions: int32;
   outputTokens: int32;
-  costUsd: float64;
+  cost: Cost;
   endReason: RunEndReason;
 }
 

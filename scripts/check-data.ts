@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import remarkFrontmatter from 'remark-frontmatter';
-import type { Catalog, FootprintFile, Member, ReportDraftRecord, RunFact, RunFile, Settings, SignalsFile, TaskRecord, TraceSpan, Trajectory, WorldFile } from '../src/api/types';
+import type { Catalog, Currency, FootprintFile, Member, ReportDraftRecord, RunFact, RunFile, Settings, SignalsFile, TaskRecord, TraceSpan, Trajectory, WorldFile } from '../src/api/types';
 import { isSameCombination } from '../src/mocks/catalog';
 import { sourcesProblemOf } from '../src/mocks/reports';
 import { isCounted } from '../src/mocks/results';
@@ -244,10 +244,10 @@ export function checkSignals(signals: SignalsFile, footprint: FootprintFile, wor
 
 /**
  * What a run's files say of each other and of its task: a verdict on every check of the task unless the run did not
- * execute, the failed checks the same in runs.json, the grading and the failure, and the cost and output tokens the
+ * execute, the failed checks the same in runs.json, the grading and the failure, and the cost (in US dollars) and output tokens the
  * trajectory's own metrics give.
  */
-export function checkRunRecords(fact: RunFact, task: TaskRecord, run: RunFile, trajectory: Trajectory, file: string) {
+export function checkRunRecords(fact: RunFact, task: TaskRecord, run: RunFile, trajectory: Trajectory, currency: Currency, file: string) {
   expect(!isCounted(fact) || task.checks.every(check => run.grading.checks.some(verdict => verdict.id === check.id)), file, `has no verdict on a check of ${task.id}`);
   const failedInGrading = run.grading.checks.filter(verdict => !verdict.passed).map(verdict => verdict.id).toSorted();
   const failedInRuns = fact.failedChecks.toSorted();
@@ -255,7 +255,7 @@ export function checkRunRecords(fact: RunFact, task: TaskRecord, run: RunFile, t
   expect(!isCounted(fact) || failedInGrading.join() === failedInRuns.join(), file, `fails checks ${failedInGrading.join()} in its grading, runs.json says ${failedInRuns.join()}`);
   expect(run.failure === undefined || failedInFailure.join() === failedInRuns.join(), file, `fails checks ${failedInFailure.join()} in its failure, runs.json says ${failedInRuns.join()}`);
   const { total_cost_usd: cost, total_completion_tokens: outputTokens } = trajectory.final_metrics ?? {};
-  expect(cost === undefined || cost === fact.costUsd, file, `costs ${fact.costUsd} in runs.json, ${cost} in the trajectory's final_metrics`);
+  expect(cost === undefined || currency !== 'USD' || cost === fact.cost, file, `costs ${fact.cost} in runs.json, ${cost} in the trajectory's final_metrics`);
   expect(outputTokens === undefined || outputTokens === run.metrics.outputTokens, file, `has ${run.metrics.outputTokens} output tokens in run.json, ${outputTokens} in the trajectory's final_metrics`);
 }
 
@@ -315,7 +315,7 @@ export function fileReadsOf(benchmark: BenchmarkIndexes): { reads: (() => Promis
     checkAgainst('RunFile', named(`${runDirectoryOf(fact.id)}/run.json`), run);
     const task = tasks.find(candidate => candidate.id === fact.taskId);
     if (task) {
-      checkRunRecords(fact, task, run, trajectory, named(`${runDirectoryOf(fact.id)}/run.json`));
+      checkRunRecords(fact, task, run, trajectory, record.costCurrency, named(`${runDirectoryOf(fact.id)}/run.json`));
     }
     checkAgainst('TrajectoryFile', named(`${runDirectoryOf(fact.id)}/trajectory.json`), trajectory);
     checkStepSpans(trajectory, named(`${runDirectoryOf(fact.id)}/trajectory.json`));

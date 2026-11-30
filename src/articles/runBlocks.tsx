@@ -24,7 +24,7 @@ import styles from './runBlocks.module.css';
  */
 
 /** The figures of a run a report can quote. */
-export type RunFigureField = 'steps' | 'durationMinutes' | 'outputTokens' | 'costUsd';
+export type RunFigureField = 'steps' | 'durationMinutes' | 'outputTokens' | 'cost';
 
 /** A run's model, task, outcome and step timeline, opening the run's trajectory. */
 export function RunCard({ run }: { run: string }) {
@@ -34,7 +34,7 @@ export function RunCard({ run }: { run: string }) {
 /** One figure of a run, such as its steps, set inside a sentence. */
 export function RunNumber({ run, field }: { run: string; field: RunFigureField }) {
   const locale = useLocale();
-  return <RunBlock run={run}>{detail => <span className="t-numeric">{field === 'costUsd' ? formatCost(detail.metrics.costUsd) : groupedNumber(locale, detail.metrics[field])}</span>}</RunBlock>;
+  return <RunBlock run={run}>{detail => <span className="t-numeric">{field === 'cost' ? formatCost(detail.metrics.cost) : groupedNumber(locale, detail.metrics[field])}</span>}</RunBlock>;
 }
 
 /** Reads the run a block cites, saying so in place while it loads, when the id is empty and when it names no run. */

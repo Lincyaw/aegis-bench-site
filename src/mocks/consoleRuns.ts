@@ -1,6 +1,6 @@
 import type { CombinationScope, ConsoleRunDetail, Locale, ReviewFilter, RunEvent, RunEventRow, RunFact, RunOutcome, RunRow, RunUsage, Trajectory, TrajectoryStep } from '../api/types';
 import { MAX_EXCERPT_LENGTH } from '../api/constraints';
-import { benchmarkOf, matchesTaskSearch, taskRefOf } from './benchmarks';
+import { benchmarkOf, costOf, matchesTaskSearch, taskRefOf } from './benchmarks';
 import { harnessRef, keepsTo, modelRef } from './catalog';
 import { openedIndexes, readRunFile, readTrajectory } from './records';
 import { runDetailOf } from './runs';
@@ -16,7 +16,7 @@ export const SUBMIT_FUNCTION = 'submit';
 export function runRowOf(benchmarkId: string, fact: RunFact, locale: Locale): RunRow {
   return {
     id: fact.id, task: taskRefOf(benchmarkId, fact.taskId), model: modelRef(fact.modelId, locale), harness: harnessRef(fact.harnessId, locale),
-    attempt: fact.attempt, outcome: fact.outcome, finishedAt: fact.finishedAt, steps: fact.steps, costUsd: fact.costUsd,
+    attempt: fact.attempt, outcome: fact.outcome, finishedAt: fact.finishedAt, steps: fact.steps, cost: costOf(benchmarkId, fact.cost),
     taskVersion: fact.taskVersion, batch: fact.batch, ...(fact.failureClass && { failureClass: fact.failureClass }),
   };
 }

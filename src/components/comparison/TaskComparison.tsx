@@ -241,7 +241,7 @@ export function RunHead({ run, numeral, children }: { run: ComparedRun; numeral:
         <OutcomeBadge outcome={run.outcome} />
         {/* A failure shows its review's class, or that it is unreviewed; the public site has the review without the class. */}
         {run.outcome === 'failed' && (run.failureClass || !run.review) && <FailureClassTag failureClass={run.failureClass} />}
-        <span className="t-micro c-muted">{t('benchmarks.minutes', { count: run.metrics.durationMinutes })} · {formatCost(run.metrics.costUsd)}</span>
+        <span className="t-micro c-muted">{t('benchmarks.minutes', { count: run.metrics.durationMinutes })} · {formatCost(run.metrics.cost)}</span>
       </p>
       <p className={styles.runActions}>{children}</p>
     </div>

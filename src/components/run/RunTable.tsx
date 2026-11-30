@@ -83,7 +83,7 @@ export function RunTable({ benchmarkId, rows }: { benchmarkId: string; rows: Run
             <span role="cell"><OutcomeBadge outcome={run.outcome} /></span>
             <span role="cell">{run.outcome === 'failed' && <FailureClassTag failureClass={run.failureClass} />}</span>
             <span role="cell" className="t-numeric c-muted">{groupedNumber(locale, run.steps)}</span>
-            <span role="cell" className="t-numeric c-muted">{formatCost(run.costUsd)}</span>
+            <span role="cell" className="t-numeric c-muted">{formatCost(run.cost)}</span>
             <span role="cell" className="t-mono c-faint">{dateTimeOf(locale, run.finishedAt)}</span>
           </div>
         );

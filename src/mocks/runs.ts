@@ -1,5 +1,5 @@
 import type { Locale, RecentRun, RunDetail } from '../api/types';
-import { benchmarkOf, benchmarkRef, taskRefOf } from './benchmarks';
+import { benchmarkOf, benchmarkRef, costOf, taskRefOf } from './benchmarks';
 import { harnessRef, modelRef } from './catalog';
 import { huggingFacePageOf, openedIndexes, readRunFile, readTrajectory, recordedRunOf, runDirectoryOf } from './records';
 import { timelineOf } from './trajectories';
@@ -18,7 +18,7 @@ export async function runDetailOf(runId: string, locale: Locale): Promise<RunDet
   return {
     id: fact.id, benchmark: benchmarkRef(benchmarkId), task: taskRefOf(benchmarkId, fact.taskId),
     model: modelRef(fact.modelId, locale), harness, attempt: fact.attempt, attemptCount: record.runsPerTask, outcome: fact.outcome,
-    metrics: { steps: fact.steps, ...run.metrics, costUsd: fact.costUsd },
+    metrics: { steps: fact.steps, ...run.metrics, cost: costOf(benchmarkId, fact.cost) },
     input: { ...run.input, harness: { ...harness, ...run.input.harness } },
     output: run.output, outputBlocks: record.blocks.runOutput, grading: run.grading, ...(run.failure && { failure: run.failure }),
     timeline: timelineOf(trajectory, record.changeTools), ...(huggingFaceUrl && { huggingFaceUrl }),

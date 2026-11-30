@@ -46,7 +46,7 @@ export function RunMetrics({ run, inputTokens }: { run: RunDetail; inputTokens?:
         { label: t('runs.metrics.submissions'), value: t('benchmarks.times', { count: run.metrics.submissions }) },
         ...(inputTokens === undefined ? [] : [{ label: t('runs.metrics.inputTokens'), value: groupedNumber(locale, inputTokens) }]),
         { label: t('runs.metrics.outputTokens'), value: groupedNumber(locale, run.metrics.outputTokens) },
-        { label: t('runs.metrics.cost'), value: formatCost(run.metrics.costUsd) },
+        { label: t('runs.metrics.cost'), value: formatCost(run.metrics.cost) },
         { label: t('runs.metrics.endReason'), value: t(`runs.endReason.${run.metrics.endReason}`) },
       ]} />
       {run.huggingFaceUrl && <HuggingFaceLink about={t('runs.huggingFace')} url={run.huggingFaceUrl} />}

@@ -871,7 +871,7 @@ def write_run(out, play, checks):
     write_json(run_dir / "footprint.json", {"mappedBy": MAPPED_BY, "touches": play.footprint.touches, "events": play.footprint.events})
     print(play.run_id, "passed" if passed else "failed", checks, len(play.steps), "steps", len(play.footprint.touches), "touches", len(play.footprint.events), "events")
     return {"id": play.run_id, "taskId": TASK, "modelId": play.run["model"], "harnessId": play.run["harness"], "attempt": play.run["attempt"],
-            "outcome": "passed" if passed else "failed", "score": 1 if passed else 0, "steps": len(play.steps), "costUsd": trajectory["final_metrics"]["total_cost_usd"],
+            "outcome": "passed" if passed else "failed", "score": 1 if passed else 0, "steps": len(play.steps), "cost": trajectory["final_metrics"]["total_cost_usd"],
             "finishedAt": play.steps[-1]["timestamp"], "taskVersion": VERSION, "batch": f"2026-11-{play.run['model']}-{play.run['harness']}",
             "failedChecks": [check["id"] for check in CHECKS if not checks[check["id"]]]}
 
@@ -895,7 +895,7 @@ SUMMARY = {"zh-CN": "在小型 Python 代码库中按需求实现功能，以隐
 
 BENCHMARK = {
     "id": BENCH, "name": "Bench E", "shortName": "E", "version": "v0.1", "stageId": "03", "summary": SUMMARY,
-    "updatedOn": "2026-11-21", "evaluatedIn": "2026-11", "runsPerTask": 1,
+    "updatedOn": "2026-11-21", "evaluatedIn": "2026-11", "runsPerTask": 1, "costCurrency": "USD",
     "metric": {"name": {"zh-CN": "通过率", "en": "Pass rate"}, "unit": "percent", "higherIsBetter": True},
     "timelineLegend": {"action": {"zh-CN": "一步操作", "en": "A step"}, "change": {"zh-CN": "修改代码", "en": "Code change"},
                        "submitPassed": {"zh-CN": "通过", "en": "Passed"}, "submitFailed": {"zh-CN": "未通过", "en": "Failed"}},

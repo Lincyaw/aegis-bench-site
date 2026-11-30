@@ -15,7 +15,7 @@ model RunRow {
   outcome: RunOutcome;
   finishedAt: utcDateTime;
   steps: int32;
-  costUsd: float64;
+  cost: Cost;
 
   /** The version of the task the run answered, a short content hash */
   taskVersion: string;

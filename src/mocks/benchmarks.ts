@@ -1,4 +1,4 @@
-import type { BenchmarkDetail, BenchmarkRef, BenchmarkSummary, LeaderboardEntry, LeaderboardView, Locale, Stage, TaskRecord, TaskRef } from '../api/types';
+import type { BenchmarkDetail, BenchmarkRef, Cost, BenchmarkSummary, LeaderboardEntry, LeaderboardView, Locale, Stage, TaskRecord, TaskRef } from '../api/types';
 import { stageRef } from './catalog';
 import { openedIndexes, type BenchmarkIndexes } from './records';
 
@@ -13,6 +13,11 @@ export function benchmarkOf(benchmarkId: string): BenchmarkIndexes {
     throw new Error(`unknown benchmark ${benchmarkId}`);
   }
   return benchmark;
+}
+
+/** An amount the benchmark's runs.json records, in the benchmark's currency. */
+export function costOf(benchmarkId: string, amount: number): Cost {
+  return { amount, currency: benchmarkOf(benchmarkId).record.costCurrency };
 }
 
 export function benchmarkRef(benchmarkId: string): BenchmarkRef {

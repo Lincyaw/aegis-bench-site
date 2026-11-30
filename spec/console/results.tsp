@@ -50,7 +50,7 @@ model ResultCounts {
   solvedOnce: int32;
 
   passRate?: float64;
-  meanCostUsd?: float64;
+  meanCost?: Cost;
   meanSteps?: float64;
 
   /** Failed runs by the class their review gives them */

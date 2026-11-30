@@ -32,7 +32,7 @@ export function comparedRunOf(record: BenchmarkFile, { fact, run, trajectory, an
   const { attempt, step, files } = run.output.submission;
   return {
     id: fact.id, model: modelRef(fact.modelId, locale), harness: harnessRef(fact.harnessId, locale), attempt: fact.attempt, outcome: fact.outcome,
-    metrics: { steps: fact.steps, ...run.metrics, costUsd: fact.costUsd }, passCount: run.grading.passCount,
+    metrics: { steps: fact.steps, ...run.metrics, cost: { amount: fact.cost, currency: record.costCurrency } }, passCount: run.grading.passCount,
     submission: {
       attempt, step, changedFiles: files.length,
       additions: files.reduce((sum, file) => sum + file.additions, 0), deletions: files.reduce((sum, file) => sum + file.deletions, 0),

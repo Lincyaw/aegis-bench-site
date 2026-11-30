@@ -32,10 +32,11 @@ export function collectionsOf(benchmarkId: string): CollectionSummary[] {
 export function collectionModelsOf(benchmarkId: string, tag: string, locale: Locale): CollectionModelResult[] {
   const models = modelResultsOver(benchmarkId, collectionFactsOf(benchmarkId, tag), locale);
   return models.map(entry => {
-    const { passRate, meanCostUsd } = entry.result;
-    const dominated = passRate === undefined || meanCostUsd === undefined || models.some(({ result: other }) => other !== entry.result
-      && other.passRate !== undefined && other.meanCostUsd !== undefined
-      && other.passRate >= passRate && other.meanCostUsd <= meanCostUsd && (other.passRate > passRate || other.meanCostUsd < meanCostUsd));
+    const cost = entry.result.meanCost?.amount;
+    const { passRate } = entry.result;
+    const dominated = passRate === undefined || cost === undefined || models.some(({ result: other }) => other !== entry.result
+      && other.passRate !== undefined && other.meanCost !== undefined
+      && other.passRate >= passRate && other.meanCost.amount <= cost && (other.passRate > passRate || other.meanCost.amount < cost));
     return { ...entry, onCostFrontier: !dominated };
   });
 }

@@ -98,6 +98,9 @@ model BenchmarkFile {
   @minValue(1)
   runsPerTask: int32;
 
+  /** The currency every run's cost in runs.json is in */
+  costCurrency: Currency;
+
   metric: MetricRecord;
   timelineLegend: TimelineLegendRecord;
 
@@ -279,7 +282,9 @@ model RunFact {
   score: float64;
 
   steps: int32;
-  costUsd: float64;
+
+  /** What the run cost, in the benchmark's costCurrency */
+  cost: float64;
   finishedAt: utcDateTime;
 
   /** The task version the run answered */
@@ -305,7 +310,7 @@ model RunFile {
   /** The run's result in the benchmark's own words, such as 检出 3/5 */
   resultLabel: TextByLocale;
 
-  metrics: OmitProperties<RunMetrics, "steps" | "costUsd">;
+  metrics: OmitProperties<RunMetrics, "steps" | "cost">;
   input: RunInputRecord;
   output: RunOutput;
   grading: RunGrading;

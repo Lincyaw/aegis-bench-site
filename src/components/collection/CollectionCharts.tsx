@@ -49,7 +49,8 @@ const LABEL = { gap: 9, baseline: 4, lineHeight: 14, clashWidth: 90 };
 /** Mean cost across, pass rate up; the models on the frontier are filled and joined. */
 export function CostFrontierChart({ models }: { models: CollectionModelResult[] }) {
   const { t } = useTranslation();
-  const plotted = models.flatMap(entry => (entry.result.passRate !== undefined && entry.result.meanCostUsd !== undefined ? [{ entry, rate: entry.result.passRate, cost: entry.result.meanCostUsd }] : []));
+  const plotted = models.flatMap(entry => (entry.result.passRate !== undefined && entry.result.meanCost !== undefined ? [{ entry, rate: entry.result.passRate, cost: entry.result.meanCost.amount }] : []));
+  const currency = models.find(entry => entry.result.meanCost)?.result.meanCost?.currency ?? 'USD';
   // The cost axis counts in round steps from 0 that cover the largest cost, a little past it.
   const roughStep = (Math.max(...plotted.map(point => point.cost)) * COST_AXIS_HEADROOM) / COST_AXIS_STEPS;
   const magnitude = 10 ** Math.floor(Math.log10(roughStep));
@@ -75,12 +76,12 @@ export function CostFrontierChart({ models }: { models: CollectionModelResult[] 
           <text className={styles.tick} x={PLOT.left - 8} y={yOf(rate) + 4} textAnchor="end">{`${rate * 100}%`}</text>
         </g>
       ))}
-      {costSteps.map(cost => <text key={cost} className={styles.tick} x={xOf(cost)} y={PLOT.height - PLOT.bottom + 18} textAnchor="middle">{formatCost(cost)}</text>)}
+      {costSteps.map(cost => <text key={cost} className={styles.tick} x={xOf(cost)} y={PLOT.height - PLOT.bottom + 18} textAnchor="middle">{formatCost({ amount: cost, currency })}</text>)}
       <text className={styles.axis} x={PLOT.left + innerWidth / 2} y={PLOT.height - 6} textAnchor="middle">{t('console.collection.axisCost')}</text>
       <polyline className={styles.frontier} points={frontier.map(point => `${point.x},${point.y}`).join(' ')} />
       {points.map(({ entry, rate, cost, x, y }) => (
         <g key={entry.model.id}>
-          <title>{t('console.collection.costPoint', { model: entry.model.name, cost: formatCost(cost), rate: formatRate(rate) })}</title>
+          <title>{t('console.collection.costPoint', { model: entry.model.name, cost: formatCost({ amount: cost, currency }), rate: formatRate(rate) })}</title>
           <circle className={styles.hit} cx={x} cy={y} r={12} />
           <circle className={clsx(styles.point, entry.onCostFrontier && styles.onFrontier)} cx={x} cy={y} r={5} />
         </g>

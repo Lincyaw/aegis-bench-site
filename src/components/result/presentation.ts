@@ -1,5 +1,5 @@
 import { failureClassValues } from '../../api/schema';
-import type { Metric, ResultCounts } from '../../api/types';
+import type { Cost, Currency, Metric, ResultCounts } from '../../api/types';
 
 /** What stands where a figure has no value, such as the pass rate of a task no run has counted. */
 export const NO_VALUE = '—';
@@ -36,7 +36,9 @@ export function formatRate(rate: number): string {
   return `${(rate * 100).toFixed(1)}%`;
 }
 
-/** An amount in US dollars to the cent. */
-export function formatCost(usd: number): string {
-  return `$${usd.toFixed(2)}`;
+const CURRENCY_SYMBOLS: Record<Currency, string> = { USD: '$', CNY: '¥' };
+
+/** An amount to the cent, with its currency's symbol. */
+export function formatCost(cost: Cost): string {
+  return `${CURRENCY_SYMBOLS[cost.currency]}${cost.amount.toFixed(2)}`;
 }

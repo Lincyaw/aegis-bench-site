@@ -45,7 +45,7 @@ export function LeaderboardTable({ benchmarkId, entries, metric, markedModel }: 
             <span role="cell" className="t-small c-muted">{entry.harness.name}</span>
             <span role="cell" className={styles.score}><ScoreBar score={entry.score} /><span className="t-numeric">{formatScore(entry.score, metric)}</span></span>
             <span role="cell" className="t-numeric c-muted">{entry.runsPerTask}</span>
-            <span role="cell" className="t-numeric c-muted">{formatCost(entry.avgCostUsd)}</span>
+            <span role="cell" className="t-numeric c-muted">{formatCost(entry.avgCost)}</span>
             <span role="cell" className="t-mono c-faint">{entry.evaluatedIn}</span>
             <LocaleLink role="cell" className={table.primary} to={runs} aria-label={t('leaderboard.runsOf', { model: entry.model.name, harness: entry.harness.name })}><span className={table.arrow}><GoArrowIcon /></span></LocaleLink>
           </div>

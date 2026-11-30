@@ -38,7 +38,7 @@ export function EntrantTable({ benchmarkId, entrants }: { benchmarkId: string; e
           <span role="cell"><PassRate rate={result.passRate} /></span>
           <span role="cell" className="t-numeric c-muted">{t('console.overview.tasksOf', { solved: result.solvedEveryTime, total: result.tasks })}</span>
           <span role="cell" className="t-numeric c-muted">{t('console.overview.tasksOf', { solved: result.solvedOnce, total: result.tasks })}</span>
-          <span role="cell" className="t-numeric c-muted">{result.meanCostUsd === undefined ? NO_VALUE : formatCost(result.meanCostUsd)}</span>
+          <span role="cell" className="t-numeric c-muted">{result.meanCost === undefined ? NO_VALUE : formatCost(result.meanCost)}</span>
           <span role="cell" className="t-numeric c-muted">{result.meanSteps === undefined ? NO_VALUE : groupedNumber(locale, Math.round(result.meanSteps))}</span>
         </div>
       ))}
