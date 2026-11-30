@@ -7,7 +7,7 @@
 
 .overview { width: 100%; height: var(--space-12); border: var(--rule-hairline); border-radius: var(--radius-md); background: var(--bg-panel); cursor: crosshair; touch-action: none; }
 .total { fill: none; stroke: var(--text-main); stroke-width: var(--size-stroke); vector-effect: non-scaling-stroke; }
-.window { fill: color-mix(in srgb, var(--data-cat-1) 12%, transparent); stroke: var(--data-cat-1); stroke-width: var(--size-hairline); vector-effect: non-scaling-stroke; }
+.window { fill: color-mix(in srgb, var(--text-muted) 12%, transparent); stroke: var(--text-muted); stroke-width: var(--size-hairline); vector-effect: non-scaling-stroke; }
 
 /* Name, track, duration and the attribute in view; the track takes what the other columns leave. */
 .table { display: grid; border-top: var(--rule-hairline); }

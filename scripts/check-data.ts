@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import remarkFrontmatter from 'remark-frontmatter';
-import type { Catalog, FootprintFile, Member, ReportDraftRecord, RunFact, RunFile, Settings, SignalsFile, TaskRecord, Trajectory, WorldFile } from '../src/api/types';
+import type { Catalog, FootprintFile, Member, ReportDraftRecord, RunFact, RunFile, Settings, SignalsFile, TaskRecord, TraceSpan, Trajectory, WorldFile } from '../src/api/types';
 import { isSameCombination } from '../src/mocks/catalog';
 import { sourcesProblemOf } from '../src/mocks/reports';
 import { isCounted } from '../src/mocks/results';
@@ -260,10 +260,12 @@ export function checkRunRecords(fact: RunFact, task: TaskRecord, run: RunFile, t
 }
 
 /**
- * The spans a trajectory's steps record under `extra.spans`: each list in its format, and the trace they make up with
- * every span id unique, every parent a span of the same step, and no span ending before it starts.
+ * The spans a trajectory's steps record under `extra.spans`: each list in its format, and, when every list is, the
+ * trace they make up with every span id unique, every span reaching its own step's span through its parents, and no
+ * span ending before it starts.
  */
 export function checkStepSpans(trajectory: Trajectory, file: string) {
+  const known = problems.length;
   for (const step of trajectory.steps) {
     const spans = (step.extra as { spans?: unknown } | undefined)?.spans;
     if (spans !== undefined) {
@@ -271,10 +273,17 @@ export function checkStepSpans(trajectory: Trajectory, file: string) {
       expect(step.timestamp !== undefined, file, `step ${step.step_id} records spans but no timestamp`);
     }
   }
+  if (problems.length > known) {
+    return;
+  }
   const { spans } = traceOf(trajectory);
-  const ids = new Set(spans.map(span => span.spanId));
-  expect(ids.size === spans.length, file, 'names a span id twice, or names a span as a step span is named');
-  expect(spans.every(span => span.parentId === undefined || spans.some(parent => parent.spanId === span.parentId && parent.stepId === span.stepId)), file, 'nests a span in one that is not a span of the same step');
+  const byId = new Map(spans.map(span => [span.spanId, span]));
+  expect(byId.size === spans.length, file, 'names a span id twice, or names a span as a step span is named');
+  const reachesItsStep = (span: TraceSpan, passed: Set<string>): boolean => {
+    const parent = span.parentId === undefined ? undefined : byId.get(span.parentId);
+    return span.parentId === undefined || (parent !== undefined && parent.stepId === span.stepId && !passed.has(parent.spanId) && reachesItsStep(parent, new Set([...passed, span.spanId])));
+  };
+  expect(spans.every(span => reachesItsStep(span, new Set([span.spanId]))), file, 'nests a span where it does not reach its own step\'s span');
   expect(spans.every(span => Date.parse(span.end) >= Date.parse(span.start)), file, 'has a span that ends before it starts');
 }
 

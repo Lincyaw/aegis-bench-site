@@ -586,6 +586,8 @@ class Play:
                 self.submission = number
             else:
                 result["content"] = tools[tool](number, call, arguments)
+                if EXIT_STATUS in result["content"]:
+                    result["extra"] = {"failed": True}
             prompt += 1100 + digest(self.run_id, number, "prompt") % 900
             completion = 180 + digest(self.run_id, number, "completion") % 420
             generated = moment + timedelta(seconds=3 + completion // 60)
@@ -600,7 +602,7 @@ class Play:
                     {"spanId": f"{call}-chat", "name": f"chat {run['model']}", "kind": "chat", "start": iso(moment), "end": iso(generated), "status": "ok",
                      "attributes": {"input_tokens": prompt, "output_tokens": completion}},
                     {"spanId": call, "name": " ".join([tool, *(str(value) for value in arguments.values())][:2]), "kind": "execute_tool",
-                     "start": iso(generated), "end": iso(called), "status": "error" if EXIT_STATUS in result.get("content", "") else "ok", "attributes": arguments},
+                     "start": iso(generated), "end": iso(called), "status": "error" if result.get("extra", {}).get("failed") else "ok", "attributes": arguments},
                 ]},
             })
 

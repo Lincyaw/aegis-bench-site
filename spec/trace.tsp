@@ -7,9 +7,9 @@ enum TrajectoryDisplay {
 }
 
 /**
- * One span of a run's trace. Every step whose `timestamp` the trajectory records is a span: it starts at that moment
- * and ends where the next such step starts. The spans a step records under `extra.spans` sit inside it, nested as
- * their `parentId` nests them.
+ * One span of a run's trace. Every step whose `timestamp` the trajectory records is a span: one that records spans
+ * under `extra.spans` lasts from the earliest of its timestamp and their starts to the latest of their ends, and holds
+ * them, nested as their `parentId` nests them; one that records none lasts until the next such step.
  */
 model TraceSpan {
   /** Unique in the run */
@@ -37,7 +37,23 @@ model TraceSpan {
   attributes: Record<unknown>;
 }
 
-/** A run's trace: the span of every step the trajectory times, and the spans inside them, in the order they start. */
+/** The running total of a numeric attribute at one moment: the sum over the spans that give it and ended by then. */
+model TracePoint {
+  at: utcDateTime;
+  total: float64;
+}
+
+/** An attribute some span of the trace gives a number, with its running total as each such span ends. */
+model TraceAttribute {
+  key: string;
+  totals: TracePoint[];
+}
+
+/**
+ * A run's trace: the span of every step the trajectory times, and the spans inside them, in the order they start; and
+ * the numeric attributes the spans give, in the order they first appear. A trajectory that times no step has no spans.
+ */
 model RunTrace {
   spans: TraceSpan[];
+  attributes: TraceAttribute[];
 }

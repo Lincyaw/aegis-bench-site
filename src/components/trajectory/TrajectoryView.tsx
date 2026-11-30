@@ -37,15 +37,10 @@ export function TrajectoryView({ source, display, onDisplay, ...steps }: StepLis
         value={display} onChange={onDisplay}
       />
       {display === 'trace'
-        ? <TraceDisplay source={source} selected={steps.selected} onSelect={steps.onSelect} />
+        ? <TraceView source={source} selected={steps.selected} onSelect={steps.onSelect} />
         : <StepList source={source} {...steps} />}
     </div>
   );
-}
-
-/** The trace, read only when the reader turns to it: reading it is a hook, so it sits in a component of its own. */
-export function TraceDisplay({ source, selected, onSelect }: { source: TrajectorySource; selected: number | undefined; onSelect: (stepId: number | undefined) => void }) {
-  return <TraceView trace={source.useTrace()} selected={selected} onSelect={onSelect} />;
 }
 
 interface StepListProps {

@@ -33,6 +33,7 @@ export function RunViewTab({ run, tab, view, legend, legendKey, source, filePath
     case 'failure': return <FailureTab run={run} onCheck={onCheck} onStep={onStep} />;
     case 'trajectory': return (
       <TrajectoryView
+        key={run.id}
         source={source} display={view.display ?? 'steps'} onDisplay={display => onView({ tab: 'trajectory', step: view.step, display })}
         timeline={run.timeline} legend={legend} legendKey={legendKey} evidence={run.failure?.review?.evidenceSteps ?? []}
         selected={view.step} onSelect={step => onView({ tab: 'trajectory', step, display: view.display })}

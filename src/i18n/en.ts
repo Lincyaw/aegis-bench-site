@@ -285,6 +285,8 @@ export const en: Messages = {
       overview: 'The whole run; drag to choose a stretch of time',
       duration: 'Duration',
       fold: 'Expand or collapse',
+      span: 'Span',
+      untimed: 'The trajectory records no time for its steps, so it cannot be drawn on a clock.',
     },
   },
   compare: {

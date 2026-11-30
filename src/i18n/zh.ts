@@ -285,6 +285,8 @@ export const zh = {
       overview: '全程概览，拖动选取一段时间',
       duration: '时长',
       fold: '展开或收起',
+      span: 'span',
+      untimed: '轨迹的步骤没有记录时间，无法按时间画出。',
     },
   },
   compare: {

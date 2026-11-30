@@ -27,24 +27,10 @@ export function kindsOf(spans: TraceSpan[]): string[] {
 /** The categorical colour slots, used in order and again from the first when the kinds outnumber them. */
 export const KIND_COLOURS = 7;
 
-/** The attributes some span gives a number, in the order they first appear. */
-export function numericAttributesOf(spans: TraceSpan[]): string[] {
-  return [...new Set(spans.flatMap(span => Object.entries(span.attributes).filter(([, value]) => typeof value === 'number').map(([key]) => key)))];
-}
-
 /** A span's value of an attribute, when it gives the attribute a number. */
 export function attributeOf(span: TraceSpan, key: string): number | undefined {
   const value = span.attributes[key];
   return typeof value === 'number' ? value : undefined;
-}
-
-/** The running total of an attribute over the spans that give it, as each span ends: the times and totals in order. */
-export function cumulativeOf(spans: TraceSpan[], key: string): { time: number; total: number }[] {
-  const given = spans.flatMap(span => {
-    const value = attributeOf(span, key);
-    return value === undefined ? [] : [{ time: Date.parse(span.end), value }];
-  }).toSorted((first, second) => first.time - second.time);
-  return given.reduce<{ time: number; total: number }[]>((points, { time, value }) => [...points, { time, total: (points.at(-1)?.total ?? 0) + value }], []);
 }
 
 /** A stretch of the trace's clock, in milliseconds since the epoch. */
@@ -59,7 +45,10 @@ export function extentOf(spans: TraceSpan[]): Window {
 }
 
 /** Steps between ticks on the clock, in milliseconds: the first that gives no more ticks than the axis has room for. */
-const TICK_STEPS = [100, 200, 500, 1_000, 2_000, 5_000, 10_000, 15_000, 30_000, 60_000, 120_000, 300_000, 600_000, 900_000, 1_800_000, 3_600_000];
+const TICK_STEPS = [
+  100, 200, 500, 1_000, 2_000, 5_000, 10_000, 15_000, 30_000, 60_000, 120_000, 300_000, 600_000, 900_000, 1_800_000, 3_600_000, 7_200_000, 21_600_000, 43_200_000,
+  86_400_000,
+];
 
 /** The room a tick's label takes on the axis, in pixels. */
 export const TICK_ROOM = 56;

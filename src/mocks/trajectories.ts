@@ -1,5 +1,6 @@
-import type { RunTrace, StepSpan, SubmissionVerdict, TimelineMark, TimelineStep, TraceSpan, Trajectory, TrajectoryStep } from '../api/types';
+import type { RunTrace, StepSpan, SubmissionVerdict, TimelineMark, TimelineStep, TracePoint, TraceSpan, Trajectory, TrajectoryStep } from '../api/types';
 import { benchmarkOf } from './benchmarks';
+import { isFailedResult } from './consoleRuns';
 import { openedIndexes, readTrajectory } from './records';
 
 /** The run's trajectory in ATIF-v1.8, a record in its original language, or nothing when there is no such run. */
@@ -27,20 +28,23 @@ export function timelineOf(trajectory: Trajectory, changeTools: string[]): Timel
 const STEP_SPAN_PREFIX = 'step-';
 
 /**
- * The server's rule for a run's trace: every step the trajectory times is a span from its timestamp to the next timed
- * step's, or to the end of its last span when none follows; the spans it records under `extra.spans` sit inside it.
+ * The server's rule for a run's trace: every step the trajectory times is a span. One that records spans under
+ * `extra.spans` runs from the earliest of its timestamp and their starts to the latest of their ends, with them inside
+ * it; one that records none runs from its timestamp to the next timed step's, or ends where it starts when none follows.
  */
 export function traceOf(trajectory: Trajectory): RunTrace {
   const timed = trajectory.steps.filter(step => step.timestamp !== undefined);
   const spans = timed.flatMap((step, index): TraceSpan[] => {
-    const start = step.timestamp;
-    if (start === undefined) {
+    const at = step.timestamp;
+    if (at === undefined) {
       throw new Error(`step ${step.step_id} has no timestamp`);
     }
     const recorded = (step.extra as { spans?: StepSpan[] } | undefined)?.spans ?? [];
     const own = `${STEP_SPAN_PREFIX}${step.step_id}`;
-    const end = timed[index + 1]?.timestamp ?? [start, ...recorded.map(span => span.end)].reduce((latest, time) => (Date.parse(time) > Date.parse(latest) ? time : latest));
-    const failed = step.observation?.results.some(result => (result.extra as { failed?: boolean } | undefined)?.failed === true) ?? false;
+    const byTime = (first: string, second: string) => Date.parse(first) - Date.parse(second);
+    const start = [at, ...recorded.map(span => span.start)].toSorted(byTime)[0];
+    const end = recorded.length > 0 ? recorded.map(span => span.end).toSorted(byTime).at(-1) ?? at : timed[index + 1]?.timestamp ?? at;
+    const failed = step.observation?.results.some(result => isFailedResult(result.extra)) ?? false;
     return [
       {
         spanId: own, stepId: step.step_id, name: step.tool_calls?.map(call => call.function_name).join(', ') || step.source, kind: step.source,
@@ -48,6 +52,15 @@ export function traceOf(trajectory: Trajectory): RunTrace {
       },
       ...recorded.map(span => ({ ...span, parentId: span.parentId ?? own, stepId: step.step_id, attributes: span.attributes ?? {} })),
     ];
+  }).toSorted((first, second) => Date.parse(first.start) - Date.parse(second.start));
+  const numeric = (span: TraceSpan, key: string) => (typeof span.attributes[key] === 'number' ? span.attributes[key] : undefined);
+  const keys = [...new Set(spans.flatMap(span => Object.keys(span.attributes).filter(key => numeric(span, key) !== undefined)))];
+  const attributes = keys.map(key => {
+    const given = spans.flatMap(span => {
+      const value = numeric(span, key);
+      return value === undefined ? [] : [{ at: span.end, value }];
+    }).toSorted((first, second) => Date.parse(first.at) - Date.parse(second.at));
+    return { key, totals: given.reduce<TracePoint[]>((points, { at, value }) => [...points, { at, total: (points.at(-1)?.total ?? 0) + value }], []) };
   });
-  return { spans: spans.toSorted((first, second) => Date.parse(first.start) - Date.parse(second.start)) };
+  return { spans, attributes };
 }
