@@ -275,6 +275,7 @@ export const en: Messages = {
     trajectoryNote: 'The trajectory is published in ATIF as it was recorded. Steps a failure review cites carry a red line.',
     detailPane: 'Chosen record',
     closeDetail: 'Close',
+    resizeDetail: 'Resize the record pane',
     display: {
       label: 'How the trajectory is shown',
       steps: 'Steps',

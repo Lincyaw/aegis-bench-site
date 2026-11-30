@@ -275,6 +275,7 @@ export const zh = {
     trajectoryNote: '轨迹以 ATIF 格式原样公开。失败原因引用的步骤以红线标出。',
     detailPane: '所选记录',
     closeDetail: '关闭',
+    resizeDetail: '调整记录栏的宽度',
     display: {
       label: '轨迹的显示方式',
       steps: '步骤',

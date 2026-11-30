@@ -7,7 +7,7 @@ import { eventsByStep, footprintNodes, frameAt, layerTouchesByStep, nodeOfChange
 import { childrenOf } from '../../../components/replay/layout';
 import { NodePanel } from '../../../components/replay/NodePanel';
 import { editAt, firstLineOf, nodeSignalsOf, seenViewOf, stepClockOf } from '../../../components/replay/panel';
-import { useWidth } from '../../../components/replay/useWidth';
+import { useWidth } from '../../../ui/useWidth';
 import { ReplayCanvas } from '../../../components/replay/ReplayCanvas';
 import { REPLAY_LEGEND_KEY, ReplayLegend } from '../../../components/replay/ReplayLegend';
 import { STEP_BEAT_MS, type ReplaySpeed } from '../../../components/replay/playback';

@@ -2,7 +2,7 @@ import { useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MetricSeries } from '../../api/types';
 import { clockTime } from './panel';
-import { useWidth } from './useWidth';
+import { useWidth } from '../../ui/useWidth';
 import styles from './TimeSeriesChart.module.css';
 
 /** The chart's height and the room its axes take inside it. */

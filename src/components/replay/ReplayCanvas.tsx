@@ -10,7 +10,7 @@ import { ChangeBadge } from './ChangeBadge';
 import { focusOf, type ReplayFrame } from './frame';
 import { NODE_HEIGHT, across, bandLines, drawnNodes, layoutBands, nodeWidth, pathKey, type BandLine, type Placed, type Rect } from './layout';
 import { NodeCard } from './NodeCard';
-import { useWidth } from './useWidth';
+import { useWidth } from '../../ui/useWidth';
 import marks from './marks.module.css';
 import styles from './ReplayCanvas.module.css';
 

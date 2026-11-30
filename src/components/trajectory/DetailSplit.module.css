@@ -1,12 +1,18 @@
-/* The list takes what the record's pane leaves; the pane stays below the nav and the run's tabs and scrolls by itself. */
-.split { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--space-4); }
-.split[data-open] { grid-template-columns: minmax(0, 1fr) minmax(18rem, 30rem); }
+/*
+ * The list takes what the record's pane leaves; a handle between them sizes the pane, which stays below the nav and
+ * the run's tabs and scrolls by itself.
+ */
+.split { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--space-2); }
+.split[data-open] { grid-template-columns: minmax(0, 1fr) auto var(--detail-width, 30rem); }
 .list { min-width: 0; }
+/* The handle runs the height of the pane beside it. */
+.split > [role="separator"] { align-self: stretch; }
 .detail {
   position: sticky;
   top: var(--anchor-offset);
   display: flex;
   flex-direction: column;
+  min-width: 0;
   max-height: calc(100vh - var(--anchor-offset) - var(--space-4));
   border: var(--rule-hairline);
   border-radius: var(--radius-md);
@@ -18,5 +24,6 @@
 
 @media (max-width: 760px) {
   .split[data-open] { grid-template-columns: minmax(0, 1fr); }
+  .split > [role="separator"] { display: none; }
   .detail { position: static; order: -1; max-height: 70vh; }
 }
