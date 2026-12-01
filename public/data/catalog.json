@@ -105,18 +105,48 @@
       }
     }
   ],
+  "vendors": [
+    {
+      "id": "vendor-a",
+      "name": {
+        "zh-CN": "厂商 A",
+        "en": "Vendor A"
+      },
+      "colour": "#466CC8"
+    },
+    {
+      "id": "vendor-b",
+      "name": {
+        "zh-CN": "厂商 B",
+        "en": "Vendor B"
+      },
+      "colour": "#DB6634"
+    },
+    {
+      "id": "vendor-c",
+      "name": {
+        "zh-CN": "厂商 C",
+        "en": "Vendor C"
+      },
+      "colour": "#1D7339"
+    },
+    {
+      "id": "vendor-d",
+      "name": {
+        "zh-CN": "厂商 D",
+        "en": "Vendor D"
+      },
+      "colour": "#A93772"
+    }
+  ],
   "models": [
     {
       "id": "jia",
-      "slot": "A",
       "name": {
         "zh-CN": "模型甲",
         "en": "Model Alpha"
       },
-      "vendor": {
-        "zh-CN": "厂商 A",
-        "en": "Vendor A"
-      },
+      "vendorId": "vendor-a",
       "summary": {
         "zh-CN": "厂商 A 发布的通用模型。各评测基准分别排名，不计算综合分。",
         "en": "A general-purpose model from Vendor A. Each benchmark ranks it separately; there is no composite score."
@@ -124,15 +154,11 @@
     },
     {
       "id": "yi",
-      "slot": "B",
       "name": {
         "zh-CN": "模型乙",
         "en": "Model Beta"
       },
-      "vendor": {
-        "zh-CN": "厂商 B",
-        "en": "Vendor B"
-      },
+      "vendorId": "vendor-b",
       "summary": {
         "zh-CN": "厂商 B 发布的通用模型。各评测基准分别排名，不计算综合分。",
         "en": "A general-purpose model from Vendor B. Each benchmark ranks it separately; there is no composite score."
@@ -140,15 +166,11 @@
     },
     {
       "id": "bing",
-      "slot": "C",
       "name": {
         "zh-CN": "模型丙",
         "en": "Model Gamma"
       },
-      "vendor": {
-        "zh-CN": "厂商 C",
-        "en": "Vendor C"
-      },
+      "vendorId": "vendor-c",
       "summary": {
         "zh-CN": "厂商 C 发布的通用模型。各评测基准分别排名，不计算综合分。",
         "en": "A general-purpose model from Vendor C. Each benchmark ranks it separately; there is no composite score."
@@ -156,15 +178,11 @@
     },
     {
       "id": "ding",
-      "slot": "D",
       "name": {
         "zh-CN": "模型丁",
         "en": "Model Delta"
       },
-      "vendor": {
-        "zh-CN": "厂商 D",
-        "en": "Vendor D"
-      },
+      "vendorId": "vendor-d",
       "summary": {
         "zh-CN": "厂商 D 发布的通用模型。各评测基准分别排名，不计算综合分。",
         "en": "A general-purpose model from Vendor D. Each benchmark ranks it separately; there is no composite score."
@@ -172,15 +190,11 @@
     },
     {
       "id": "wu",
-      "slot": "D",
       "name": {
         "zh-CN": "模型戊",
         "en": "Model Epsilon"
       },
-      "vendor": {
-        "zh-CN": "厂商 D",
-        "en": "Vendor D"
-      },
+      "vendorId": "vendor-d",
       "summary": {
         "zh-CN": "厂商 D 发布的通用模型。各评测基准分别排名，不计算综合分。",
         "en": "A general-purpose model from Vendor D. Each benchmark ranks it separately; there is no composite score."
@@ -188,15 +202,11 @@
     },
     {
       "id": "ji",
-      "slot": "A",
       "name": {
         "zh-CN": "模型己",
         "en": "Model Zeta"
       },
-      "vendor": {
-        "zh-CN": "厂商 A",
-        "en": "Vendor A"
-      },
+      "vendorId": "vendor-a",
       "summary": {
         "zh-CN": "厂商 A 发布的通用模型。各评测基准分别排名，不计算综合分。",
         "en": "A general-purpose model from Vendor A. Each benchmark ranks it separately; there is no composite score."
@@ -204,15 +214,11 @@
     },
     {
       "id": "geng",
-      "slot": "B",
       "name": {
         "zh-CN": "模型庚",
         "en": "Model Eta"
       },
-      "vendor": {
-        "zh-CN": "厂商 B",
-        "en": "Vendor B"
-      },
+      "vendorId": "vendor-b",
       "summary": {
         "zh-CN": "厂商 B 发布的通用模型。各评测基准分别排名，不计算综合分。",
         "en": "A general-purpose model from Vendor B. Each benchmark ranks it separately; there is no composite score."

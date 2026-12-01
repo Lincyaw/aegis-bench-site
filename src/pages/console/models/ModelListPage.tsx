@@ -29,7 +29,7 @@ export function ModelListPage() {
           cells: [
             <span key="model" role="cell" className={styles.model}>
               <VendorBadge model={model} />
-              <span className={styles.name}><LocaleLink to={consoleModelPath(benchmark.id, model.id)} className={clsx(table.primary, 't-label')}>{model.name}</LocaleLink><span className="t-micro c-faint">{model.vendor}</span></span>
+              <span className={styles.name}><LocaleLink to={consoleModelPath(benchmark.id, model.id)} className={clsx(table.primary, 't-label')}>{model.name}</LocaleLink><span className="t-micro c-faint">{model.vendor.name}</span></span>
             </span>,
             <span key="harnesses" role="cell" className={styles.tags}>{harnesses.map(harness => <Tag key={harness.id}>{harness.name}</Tag>)}</span>,
           ],

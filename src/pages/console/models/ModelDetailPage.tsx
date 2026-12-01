@@ -48,7 +48,7 @@ export function ModelDetailPage() {
     <div className={styles.page} data-half={benchmark.stage.half}>
       <ConsoleHeader
         crumbs={[{ label: benchmark.name, to: consoleBenchmarkPath(benchmark.id) }, { label: t('console.models.title'), to: consoleModelsPath(benchmark.id) }, { label: detail.model.name }]}
-        title={detail.model.name} lead={t('console.model.lead', { vendor: detail.model.vendor, count: detail.byHarness.length })}
+        title={detail.model.name} lead={t('console.model.lead', { vendor: detail.model.vendor.name, count: detail.byHarness.length })}
       />
       <div className={styles.scope}>
         <VendorBadge model={detail.model} />

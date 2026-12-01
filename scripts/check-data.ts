@@ -1,6 +1,7 @@
 import { compile } from '@mdx-js/mdx';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -345,6 +346,9 @@ checkAgainst('Catalog', 'catalog.json', catalog);
 await checkConsoleFiles(members, settings, reports, new Set(runs.keys()));
 benchmarks.forEach((benchmark, index) => checkIndexes(catalog, benchmark, catalog.benchmarks[index]));
 catalog.models.forEach(model => expect(benchmarks.some(benchmark => benchmark.runs.some(fact => fact.modelId === model.id)), 'catalog.json', `model ${model.id} has no run on any benchmark`));
+catalog.models.forEach(model => expect(catalog.vendors.some(vendor => vendor.id === model.vendorId), 'catalog.json', `model ${model.id} names vendor ${model.vendorId}, which catalog.json does not list`));
+// A vendor's logo is a file of the site's public directory, beside the data directory.
+catalog.vendors.forEach(vendor => expect(!vendor.logo || existsSync(new URL(`..${vendor.logo}`, directory)), 'catalog.json', `vendor ${vendor.id} names logo ${vendor.logo}, which the site does not have`));
 const fileReads = benchmarks.map(fileReadsOf);
 const reads = fileReads.flatMap(benchmark => benchmark.reads);
 for (let start = 0; start < reads.length; start += READS_AT_ONCE) {

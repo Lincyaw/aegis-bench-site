@@ -20,7 +20,11 @@ export function modelRecordOf(modelId: string) {
 
 export function modelRef(modelId: string, locale: Locale): ModelRef {
   const model = modelRecordOf(modelId);
-  return { id: model.id, slot: model.slot, name: model.name[locale], vendor: model.vendor[locale] };
+  const vendor = openedIndexes().catalog.vendors.find(candidate => candidate.id === model.vendorId);
+  if (!vendor) {
+    throw new Error(`model ${modelId} names vendor ${model.vendorId}, which the catalog does not list`);
+  }
+  return { id: model.id, name: model.name[locale], vendor: { ...vendor, name: vendor.name[locale] } };
 }
 
 /** Whether two entrants name the same model and harness pair. */

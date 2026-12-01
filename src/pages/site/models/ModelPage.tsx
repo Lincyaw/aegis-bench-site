@@ -25,7 +25,7 @@ export function ModelPage() {
         <div className={styles.intro}>
           <h1 className={clsx('t-display', styles.name)}><VendorBadge model={profile.model} />{profile.model.name}</h1>
           <p className="t-lead c-muted">{profile.summary}</p>
-          <p className="t-micro c-faint">{t('models.meta', { date: profile.lastEvaluatedOn, count: profile.harnessCount, vendor: profile.model.vendor })}</p>
+          <p className="t-micro c-faint">{t('models.meta', { date: profile.lastEvaluatedOn, count: profile.harnessCount, vendor: profile.model.vendor.name })}</p>
         </div>
         <div className={styles.map}>
           <LifecycleMap stages={stages} labels={modelStageLabels(profile, rank => t('models.rank', { rank }))} />

@@ -81,7 +81,7 @@ uv run python -m harbor.utils.trajectory_validator path/to/trajectory.json
 
 ```
 public/data/
-  catalog.json                          环节、模型、框架，以及评测基准的目录名和顺序
+  catalog.json                          环节、厂商、模型、框架，以及评测基准的目录名和顺序
   members.json                          中台打开时的成员；演示中的改动只在内存里，刷新后还原
   settings.json                         中台打开时的设置
   reports.json                          中台打开时的报告草稿，其中引用的运行都在 runs.json 里
@@ -153,7 +153,7 @@ public/data/
 
 站点没有后端：mock 服务端运行在浏览器的 service worker 里，直接读站点 `data/` 下的文件。接入一个评测基准只需要准备数据，不用改代码；数据检查通过后，本地运行 `npm run dev` 就能查看，推送到 main 就会发布。
 
-1. **准备数据。** 在 `public/data/catalog.json` 的 `benchmarks` 里加上评测基准的目录名，运行用到的模型和框架也要在其中登记；再按上文「数据」一节的目录结构准备 `benchmarks/<评测基准>/` 下的文件。`hunts.json` 可以是空数组，`releases.json` 必须恰好有一个当前版本。每种文件的格式在 `spec/data.tsp` 中声明，也可以对照 `npm run gen` 生成的 JSON Schema `public/schema/data-files.json`。运行和任务文件多时可以放在 Hugging Face 上，见上文。
+1. **准备数据。** 在 `public/data/catalog.json` 的 `benchmarks` 里加上评测基准的目录名，运行用到的模型和框架也要在其中登记，模型指明它的厂商；厂商写明品牌色，有标识的把单色 SVG 放在 `public/vendors/` 下并写明路径；再按上文「数据」一节的目录结构准备 `benchmarks/<评测基准>/` 下的文件。`hunts.json` 可以是空数组，`releases.json` 必须恰好有一个当前版本。每种文件的格式在 `spec/data.tsp` 中声明，也可以对照 `npm run gen` 生成的 JSON Schema `public/schema/data-files.json`。运行和任务文件多时可以放在 Hugging Face 上，见上文。
 2. **写介绍页。** 在 `content/benchmarks/<评测基准>/` 下放 `zh-CN.mdx` 和 `en.mdx`，对外站点的评测基准页以它为正文，可以照现有评测基准的写法。
 3. **需要回放时**，在 `benchmark.json` 里声明 `worldLayers` 和 `blocks.replayPanel`，再用自己的离线程序生成每道任务的 `worlds/<任务>.json` 和每次运行的 `footprint.json`；侧栏显示指标、日志或调用链时，每次运行还要有 `signals.json`。下面的 Bench E 生成程序是一个完整的例子。
 4. **检查。** 运行 `npm run check:data`；放在 Hugging Face 上的数据用 `npm run check:data -- --hugging-face` 一并检查。

@@ -34,9 +34,10 @@ using AegisBench.Console;
 @jsonSchema
 namespace AegisBench.Data;
 
-/** catalog.json: the lifecycle stages, every model and harness, and the benchmarks in the order the site lists them. */
+/** catalog.json: the lifecycle stages, every vendor, model and harness, and the benchmarks in the order the site lists them. */
 model Catalog {
   stages: StageRecord[];
+  vendors: VendorRecord[];
   models: ModelRecord[];
   harnesses: HarnessRecord[];
 
@@ -57,11 +58,18 @@ model StageRecord {
   summary: TextByLocale;
 }
 
+model VendorRecord {
+  ...OmitProperties<VendorRef, "name">;
+  name: TextByLocale;
+}
+
 model ModelRecord {
   id: string;
-  slot: VendorSlot;
   name: TextByLocale;
-  vendor: TextByLocale;
+
+  /** The vendor's id, as catalog.json lists it */
+  vendorId: string;
+
   summary: TextByLocale;
 }
 

@@ -1,4 +1,5 @@
 import { clsx } from 'clsx';
+import type { CSSProperties } from 'react';
 import type { Combination, CombinationScope, HarnessRef, ModelRef } from '../../api/types';
 import { LocaleLink } from '../../i18n/LocaleRouting';
 import { modelPath } from '../../routes/site';
@@ -6,9 +7,14 @@ import { ScopeChip } from '../../ui/controls';
 import { combinationName } from '../result/presentation';
 import styles from './ModelBadge.module.css';
 
-/** The vendor's slot letter on the slot's colour. */
+/** The vendor's mark: its logo, or else its name's first letter, white on its brand colour. */
 export function VendorBadge({ model }: { model: ModelRef }) {
-  return <span className={styles.vendor} data-slot={model.slot} title={model.vendor}>{model.slot}</span>;
+  const { vendor } = model;
+  return (
+    <span className={styles.vendor} style={{ '--vendor-colour': vendor.colour } as CSSProperties} title={vendor.name}>
+      {vendor.logo ? <img src={vendor.logo} alt="" /> : vendor.name.slice(0, 1)}
+    </span>
+  );
 }
 
 /** A model's badge and name. */

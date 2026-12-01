@@ -341,7 +341,7 @@ export const en: Messages = {
     legend: {
       runs: 'Runs',
       numeral: 'Runs are numbered in the order they were chosen',
-      vendor: 'The model’s vendor; the same letter stands for the same vendor',
+      vendor: 'The model’s vendor, its logo on its brand colour',
       items: 'Changes and checks',
       differs: 'The runs differ on this item',
       sameAs: 'Exactly the change run {{run}} made',

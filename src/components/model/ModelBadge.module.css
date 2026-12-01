@@ -1,4 +1,4 @@
-/* The vendor's slot letter on the slot's colour; a badge's container may set --badge-size. */
+/* The vendor's mark on its brand colour, which the data gives; a badge's container may set --badge-size. */
 .vendor {
   display: inline-grid;
   place-items: center;
@@ -6,13 +6,12 @@
   width: var(--badge-size, var(--space-5));
   height: var(--badge-size, var(--space-5));
   border-radius: var(--radius-sm);
+  background: var(--vendor-colour, var(--text-muted));
   color: var(--text-on-inverted);
   font: 600 calc(var(--badge-size, var(--space-5)) * .55)/1 var(--font-text);
 }
-.vendor[data-slot="A"] { background: var(--series-openai); }
-.vendor[data-slot="B"] { background: var(--series-anthropic); }
-.vendor[data-slot="C"] { background: var(--series-google); }
-.vendor[data-slot="D"] { background: var(--series-moonshot); }
+/* A logo is drawn white, so it reads on the colour in both themes. */
+.vendor img { width: 65%; height: 65%; }
 
 .model { display: inline-flex; align-items: center; gap: var(--space-3); color: var(--text-main); }
 .combination { display: inline-flex; align-items: center; gap: var(--space-2); }

@@ -77,19 +77,26 @@ model Metric {
   higherIsBetter: boolean;
 }
 
-/** Placeholder vendor slot that decides the model badge letter and colour. */
-enum VendorSlot {
-  A,
-  B,
-  C,
-  D,
+/** A colour as CSS writes it in hexadecimal, such as #D97757. */
+@pattern("^#[0-9A-Fa-f]{6}$")
+scalar HexColour extends string;
+
+/** The company that makes a model, marked by its logo on its brand colour. */
+model VendorRef {
+  id: string;
+  name: string;
+
+  /** The brand colour the vendor's mark is drawn on */
+  colour: HexColour;
+
+  /** The site's path of the vendor's logo, a one-colour SVG drawn white on the colour; without one the mark shows the name's first letter */
+  logo?: string;
 }
 
 model ModelRef {
   id: string;
   name: string;
-  vendor: string;
-  slot: VendorSlot;
+  vendor: VendorRef;
 }
 
 model HarnessRef {

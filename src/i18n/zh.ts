@@ -341,7 +341,7 @@ export const zh = {
     legend: {
       runs: '运行',
       numeral: '按选择的顺序为运行编号',
-      vendor: '模型的厂商，同一字母表示同一厂商',
+      vendor: '模型的厂商，标识画在厂商的品牌色上',
       items: '改动与检查',
       differs: '各次运行在这一项上不同',
       sameAs: '与运行 {{run}} 的改动完全相同',

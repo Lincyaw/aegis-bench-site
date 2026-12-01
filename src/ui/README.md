@@ -99,7 +99,7 @@
 | 循环两半 | `--brand-dev`、`--brand-ops` | 研发一半为蓝，运维一半为琥珀；容器写 `data-half="dev"` 或 `"ops"`，内部统一读取 `--half-color` 和 `--half-color-soft` |
 | 状态 | `--accent-success`、`--accent-warning`、`--ink-warn` 及对应的 `*-soft` 底色 | 只表示真实的状态：通过、失败或告警、需要留意 |
 | 焦点 | `--accent-brand` | 焦点环 |
-| 数据 | `--data-*`、`--series-*`、`--replay-*` | 图表系列、模型厂商位、轨迹步骤的类别 |
+| 数据 | `--data-*`、`--replay-*` | 图表系列、轨迹步骤的类别；模型厂商的颜色由数据给出（`catalog.json` 的 `vendors`） |
 
 循环两半的颜色不用来表示状态，状态色也不用于装饰。
 
