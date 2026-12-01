@@ -279,6 +279,7 @@ export type SignalsFile = Schemas['Data.SignalsFile'];
 export type StepSpan = Schemas['Data.StepSpan'];
 export type TaskRecord = Schemas['Data.TaskRecord'];
 export type TaskFileRecord = Schemas['Data.TaskFileRecord'];
+export type FileTagKindRecord = Schemas['Data.FileTagKindRecord'];
 export type RunFact = Schemas['Data.RunFact'];
 export type RunFile = Schemas['Data.RunFile'];
 export type HuntRecord = Schemas['Data.HuntRecord'];

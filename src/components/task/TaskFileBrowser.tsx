@@ -130,14 +130,14 @@ export function EntryRow({ tree, entry }: { tree: Tree; entry: BrowsedEntry }) {
   );
 }
 
-/** The tags a task gives a file or directory, each saying what it means when the reader rests on it. */
+/** The tags a task gives a file or directory, each saying what it means when the reader rests on it; a partial tag lists what it holds. */
 export function FileTags({ tags }: { tags: FileTag[] }) {
   const { t } = useTranslation();
   return tags.map(tag => (
-    <Hint key={`${tag.name}:${tag.label}`} content={tag.partial ? <>{tag.about}<br />{t('tasks.partialAbout')}</> : tag.about}>
+    <Hint key={`${tag.name}:${tag.label}`} content={tag.partial ? <span className={styles.lines}>{t('tasks.partialAbout', { name: tag.name })}{'\n'}{tag.about}</span> : tag.about}>
       <span className={styles.tag}>
         <Tag accent={tag.tone === 'accent'} dashed={tag.tone === 'dashed' || tag.partial}>
-          {t(tag.partial ? 'tasks.partialTag' : 'tasks.tag', { name: tag.name, label: tag.label })}
+          {tag.partial ? t('tasks.partialTag', { name: tag.name }) : t('tasks.tag', { name: tag.name, label: tag.label })}
         </Tag>
       </span>
     </Hint>
@@ -148,14 +148,12 @@ export function FileTags({ tags }: { tags: FileTag[] }) {
 export function FileView({ source, path, reading, addressOf }: { source: TaskFileSource; path: string; reading: TableReadingView; addressOf: TaskFileAddress }) {
   const { t } = useTranslation();
   const file = source.useFile(path);
+  const kind = file.table ? `${t('tasks.asTable')} · ${t('tasks.tableSize', { rows: file.table.rows.toLocaleString(), columns: file.table.columns.length })}` : file.mediaType;
   return (
     <div className={styles.file}>
       <header className={styles.fileHead}>
         <span className={styles.filePath}><span className="t-mono">{file.path}</span><FileTags tags={file.tags} /></span>
-        <span className="t-micro c-faint">
-          {formatSize(file.size)} · {file.mediaType}
-          {file.table && ` · ${t('tasks.asTable')} · ${t('tasks.tableSize', { rows: file.table.rows.toLocaleString(), columns: file.table.columns.length })}`}
-        </span>
+        <span className={clsx(styles.fileKind, 't-micro c-faint')}>{formatSize(file.size)} · {kind}</span>
       </header>
       {file.truncated && <p className="t-micro c-faint">{t('tasks.truncated')}</p>}
       {file.table && <TableFile source={source} path={file.path} table={file.table} reading={reading} addressOf={addressOf} />}

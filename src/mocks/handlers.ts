@@ -14,7 +14,7 @@ import { openedIndexes } from './records';
 import { reportHandlers } from './reportHandlers';
 import { runDetailOf } from './runs';
 import { currentSettings } from './settings';
-import { directoryEntriesOf, fileTagsOf, taskFileOf, withheldUnder } from './taskFiles';
+import { directoryEntriesOf, entryTagsOf, taskFileOf, withheldUnder } from './taskFiles';
 import { rowConditionsOf, tableRowsOf } from './tables';
 import { combinationTasksOf, keepingOutcome, taskRunsOf, taskSummaryOf } from './tasks';
 import { traceOf, trajectoryOf } from './trajectories';
@@ -108,7 +108,7 @@ export const publicHandlers = [
     const task = hasBenchmark(params.benchmarkId) ? taskOf(params.benchmarkId, params.taskId) : undefined;
     const locale = localeOf(request);
     const directory = query.get('dir') ?? '';
-    const entries = task && directoryEntriesOf(task.files, directory, path => fileTagsOf(params.benchmarkId, task, path, locale));
+    const entries = task && directoryEntriesOf(task.files, directory, path => entryTagsOf(params.benchmarkId, task, path, locale));
     if (!task || !entries) {
       return response(404).json({ message: `no directory "${directory}" in ${params.taskId} of ${params.benchmarkId}` });
     }

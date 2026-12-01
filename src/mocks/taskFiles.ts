@@ -1,5 +1,5 @@
 import { MAX_FILE_TEXT_LENGTH } from '../api/constraints';
-import type { FileTag, Locale, TaskEntry, TaskFile, TaskFileRecord, TaskRecord, WithheldReason } from '../api/types';
+import type { FileTag, FileTagKindRecord, Locale, TaskEntry, TaskFile, TaskFileRecord, TaskRecord, WithheldReason } from '../api/types';
 import { benchmarkOf } from './benchmarks';
 import { readTaskFile } from './records';
 import { tableShapeOf } from './tables';
@@ -28,18 +28,40 @@ export function withheldUnder(files: TaskFileRecord[], directory: string): Withh
   return reasons.size === 1 ? reason : undefined;
 }
 
-/** The tags a task puts on an entry: those naming it or a directory holding it, and on a directory those naming some of what it holds. */
+/** The kind of tag a task's tag is of, as its benchmark declares it. */
+export function tagKindOf(benchmarkId: string, task: TaskRecord, kind: string): FileTagKindRecord {
+  const declared = benchmarkOf(benchmarkId).record.fileTagKinds?.find(candidate => candidate.id === kind);
+  if (!declared) {
+    throw new Error(`${task.id} tags its files with kind ${kind}, which ${benchmarkId} does not declare`);
+  }
+  return declared;
+}
+
+/** The tags that hold for a file: those naming it or a directory that holds it. */
 export function fileTagsOf(benchmarkId: string, task: TaskRecord, path: string, locale: Locale): FileTag[] {
-  const kinds = benchmarkOf(benchmarkId).record.fileTagKinds ?? [];
-  return (task.fileTags ?? []).flatMap(tag => {
-    const whole = tag.paths.some(named => path === named || path.startsWith(`${named}/`));
-    const partial = !whole && tag.paths.some(named => named.startsWith(`${path}/`));
-    const kind = kinds.find(candidate => candidate.id === tag.kind);
-    if (!kind) {
-      throw new Error(`${task.id} tags its files with kind ${tag.kind}, which ${benchmarkId} does not declare`);
-    }
-    return whole || partial ? [{ name: kind.name[locale], label: tag.label, about: tag.about, tone: kind.tone, partial }] : [];
+  return (task.fileTags ?? []).filter(tag => tag.paths.some(named => path === named || path.startsWith(`${named}/`))).map(tag => {
+    const kind = tagKindOf(benchmarkId, task, tag.kind);
+    return { name: kind.name[locale], label: tag.label, about: tag.about, tone: kind.tone, partial: false };
   });
+}
+
+/**
+ * The tags the tree shows on an entry: those naming the entry itself, since what a tagged directory holds shares its
+ * tag, and on a directory that holds tagged entries, one partial tag of each kind, which lists them.
+ */
+export function entryTagsOf(benchmarkId: string, task: TaskRecord, path: string, locale: Locale): FileTag[] {
+  const tags = task.fileTags ?? [];
+  const own = tags.filter(tag => tag.paths.includes(path)).map(tag => {
+    const kind = tagKindOf(benchmarkId, task, tag.kind);
+    return { name: kind.name[locale], label: tag.label, about: tag.about, tone: kind.tone, partial: false };
+  });
+  const held = Map.groupBy(tags.filter(tag => !tag.paths.includes(path) && tag.paths.some(named => named.startsWith(`${path}/`))), tag => tag.kind);
+  const partial = [...held].map(([kindId, kindTags]) => {
+    const kind = tagKindOf(benchmarkId, task, kindId);
+    const labels = kindTags.map(tag => tag.label);
+    return { name: kind.name[locale], label: labels.join(', '), about: labels.join('\n'), tone: kind.tone, partial: true };
+  });
+  return [...own, ...partial];
 }
 
 /** A directory's entries with their tags, directories first and each group by name, or nothing when the task has no such directory. */

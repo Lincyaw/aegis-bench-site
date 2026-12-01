@@ -9,7 +9,7 @@ import { Loading } from '../../ui/content';
 import { ScopeChip, SearchField, SegmentedControl, Select, TextLink } from '../../ui/controls';
 import { Pager } from '../../ui/navigation';
 import { TraceWaterfall } from '../replay/TraceWaterfall';
-import { cellText, spansOf } from './tableRows';
+import { cellText, clockText, spansOf } from './tableRows';
 import type { TaskFileAddress, TaskFileSource } from './TaskFileBrowser';
 import styles from './TableFile.module.css';
 
@@ -45,7 +45,7 @@ export function TableFile(context: TableContext) {
             choices={readings.map(value => ({ value, label: t(`tasks.readings.${value}`) }))}
           />
         )}
-        <ColumnSearch context={context} onSearch={(searchIn, search) => go({ searchIn, search: search || undefined })} />
+        <ColumnSearch key={reading.reading} context={context} onSearch={(searchIn, search) => go({ searchIn, search: search || undefined })} />
         {reading.equals.map(condition => (
           <ScopeChip key={condition} name={condition} to={addressOf(path, { ...reading, offset: 0, equals: reading.equals.filter(other => other !== condition) })} />
         ))}
@@ -57,12 +57,19 @@ export function TableFile(context: TableContext) {
   );
 }
 
-/** A column to search and the text to search it for; the search runs when the reader presses Enter. */
+/** A column to search, at first the text the reading shows, and the text to search it for; the search runs when the reader presses Enter. */
 export function ColumnSearch({ context, onSearch }: { context: TableContext; onSearch: (column: string, text: string) => void }) {
   const { t } = useTranslation();
   const { table, reading } = context;
-  const textColumns = table.columns.filter(column => column.type === 'STRING');
-  const [column, setColumn] = useState(reading.searchIn ?? textColumns[0]?.name ?? table.columns[0].name);
+  const view = table.views.find(candidate => candidate.kind === reading.reading);
+  const shown = (() => {
+    switch (view?.kind) {
+      case 'logs': return view.message;
+      case 'traces': return view.name;
+      case undefined: return table.columns.find(column => column.type === 'STRING')?.name ?? table.columns[0].name;
+    }
+  })();
+  const [column, setColumn] = useState(reading.searchIn ?? shown);
   const [text, setText] = useState(reading.search ?? '');
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -152,7 +159,7 @@ export function LogRows({ context, view, page }: { context: TableContext; view: 
         return (
           <li key={index} className={styles.log} data-open={open === index ? '' : undefined}>
             <button type="button" className={styles.logLine} aria-expanded={open === index} onClick={() => setOpen(open === index ? undefined : index)}>
-              <span className="t-mono c-faint">{cellText(row[view.time])}</span>
+              <span className="t-mono c-faint" title={cellText(row[view.time])}>{clockText(row[view.time])}</span>
               <span className="t-small">{cellText(row[view.source])}</span>
               <span className={clsx(styles.level, 't-mono')} data-level={cellText(row[view.level]).toLowerCase()}>{cellText(row[view.level])}</span>
               <span className={clsx(styles.message, 't-mono')}>{cellText(row[view.message])}</span>
@@ -202,7 +209,7 @@ export function TraceRows({ context, view, page }: { context: TableContext; view
           const milliseconds = Date.parse(span.end) - Date.parse(span.start);
           return (
             <li key={`${span.traceId}:${span.spanId}`} className={styles.span} data-status={span.status}>
-              <span className="t-mono c-faint">{span.start.slice(11, 23)}</span>
+              <span className="t-mono c-faint">{clockText(span.start)}</span>
               <span className="t-small">{span.node}</span>
               <span className={clsx(styles.message, 't-mono')}>{span.name}</span>
               <span className="t-mono c-muted">{milliseconds.toFixed(1)} ms</span>

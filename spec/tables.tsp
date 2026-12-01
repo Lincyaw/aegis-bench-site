@@ -21,20 +21,23 @@ enum FileTagTone {
   dashed,
 }
 
-/** A tag on a task's file or directory. */
+/**
+ * A tag on a task's file or directory. A file has its own tags and those of the directories that hold it; the tree
+ * shows a tag on the entry it names, and on a directory that holds tagged entries, one partial tag of each kind.
+ */
 model FileTag {
   /** The kind of tag, as the benchmark names it, such as "On request" */
   name: string;
 
-  /** What sets the entry apart within the kind, such as the source of data it belongs to */
+  /** What sets the entry apart within the kind, such as the source of data it belongs to; for a partial tag, every one the directory holds */
   label: string;
 
-  /** What the tag means for the entry, in the language the task was written in */
+  /** What the tag means for the entry, in the language the task was written in; for a partial tag, the labels it holds, a line each */
   about: string;
 
   tone: FileTagTone;
 
-  /** Only some of what the directory holds has the tag */
+  /** Only some of what the directory holds has a tag of the kind */
   partial: boolean;
 }
 

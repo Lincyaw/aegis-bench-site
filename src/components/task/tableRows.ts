@@ -8,6 +8,13 @@ export function cellText(value: unknown): string {
   return typeof value === 'string' ? value : JSON.stringify(value) ?? '';
 }
 
+/** A moment a cell holds, as a clock reads it to the millisecond; the cell's text when it holds none. */
+export function clockText(value: unknown): string {
+  const text = cellText(value);
+  const time = Date.parse(text);
+  return Number.isNaN(time) ? text : new Date(time).toISOString().slice(11, 23);
+}
+
 /** Rows of spans as the replay draws spans: a span whose parent the rows do not hold starts a branch of its own. */
 export function spansOf(view: TracesView, rows: Record<string, unknown>[]): Span[] {
   const ids = new Set(rows.map(row => cellText(row[view.span])));
