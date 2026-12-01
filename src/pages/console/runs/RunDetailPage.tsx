@@ -54,7 +54,7 @@ export function RunDetailPage() {
         actions={(
           <>
             <ButtonLink to={consoleTaskPath(benchmark.id, run.task.id, combination)} variant="quiet">{t('console.run.toTask')}</ButtonLink>
-            {benchmark.replayable && <ButtonLink to={consoleRunReplayPath(benchmark.id, run.id, { step: view.step })} variant="quiet">{t('console.replay.open')}</ButtonLink>}
+            {run.replayable && <ButtonLink to={consoleRunReplayPath(benchmark.id, run.id, { step: view.step })} variant="quiet">{t('console.replay.open')}</ButtonLink>}
             <ButtonLink to={consoleTaskPath(benchmark.id, run.task.id, { tab: 'compare', compared: [run.id] })} variant="line">{t('console.run.compare')}</ButtonLink>
           </>
         )}

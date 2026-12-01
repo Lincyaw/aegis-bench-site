@@ -8,11 +8,17 @@ import { keepsSignals, openedIndexes, readFootprint, readSignals, readWorld } fr
  * panel shows no signals keeps none, and its replays report nothing.
  */
 
-/** The run's replay, or nothing when there is no such run or its benchmark declares no world layers. */
+/** Whether a run replays: its benchmark declares world layers and its task has a world. */
+export function isReplayable(benchmarkId: string, taskId: string): boolean {
+  const { record, tasks } = benchmarkOf(benchmarkId);
+  return record.worldLayers !== undefined && !tasks.find(task => task.id === taskId)?.withoutWorld;
+}
+
+/** The run's replay, or nothing when there is no such run or it does not replay. */
 export async function replayOf(runId: string, locale: Locale): Promise<RunReplay | undefined> {
   const located = openedIndexes().runs.get(runId);
   const record = located && benchmarkOf(located.benchmarkId).record;
-  if (!located || !record?.worldLayers) {
+  if (!located || !record?.worldLayers || !isReplayable(located.benchmarkId, located.fact.taskId)) {
     return undefined;
   }
   const panel = record.blocks.replayPanel;

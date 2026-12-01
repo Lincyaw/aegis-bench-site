@@ -107,7 +107,6 @@ export function consoleBenchmarkOf(benchmarkId: string, locale: Locale): Console
     entrants: rankingOf(benchmarkId).map(ranked => ({ model: modelRef(ranked.modelId, locale), harness: harnessRef(ranked.harnessId, locale) })),
     modelCount: new Set(rankingOf(benchmarkId).map(ranked => ranked.modelId)).size, runCount: runs.length,
     timelineLegend: { action: action[locale], change: change[locale], submitPassed: submitPassed[locale], submitFailed: submitFailed[locale] },
-    replayable: record.worldLayers !== undefined,
   };
 }
 

@@ -3,6 +3,7 @@ import { MAX_EXCERPT_LENGTH } from '../api/constraints';
 import { benchmarkOf, costOf, matchesTaskSearch, taskRefOf } from './benchmarks';
 import { harnessRef, keepsTo, modelRef } from './catalog';
 import { openedIndexes, readRunFile, readTrajectory } from './records';
+import { isReplayable } from './replays';
 import { runDetailOf } from './runs';
 
 /*
@@ -86,6 +87,7 @@ export async function consoleRunOf(runId: string, locale: Locale): Promise<Omit<
   return {
     ...detail, taskVersion: fact.taskVersion, batch: fact.batch, startedAt: run.startedAt, finishedAt: fact.finishedAt, usage: usageOf(trajectory),
     ...(fact.failureClass && { failureClass: fact.failureClass }), ...(run.reviewer && { reviewer: run.reviewer }),
+    replayable: isReplayable(benchmarkId, fact.taskId),
   };
 }
 

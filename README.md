@@ -131,7 +131,7 @@ public/data/
 
   一层可以用 `statuses` 给节点的状态起自己的名字，例如测试层把 `down` 叫作「失败」；没起名的状态沿用回放的「降级」「中断」。
 
-  声明之后，每道任务都要有 `worlds/<任务>.json`，每次运行都要有 `footprint.json`。两者都由离线的映射程序从环境和轨迹生成，站点只负责回放：
+  声明之后，每道任务都要有 `worlds/<任务>.json`，每次运行都要有 `footprint.json`；运行留不下各层能画的东西的任务在 `tasks.json` 里写 `withoutWorld: true`，它没有世界，它的运行也没有足迹和回放。两者都由离线的映射程序从环境和轨迹生成，站点只负责回放：
   - 节点的编号写成 `<类型>:<路径>`，例如 `file:config/payment.yaml`、`svc:payment`、`pod:payment-7d9f4-x2k`、`sym:src/ledger/report/table.py::render_table`，映射程序从工具调用的参数就能写出它碰到的节点；
   - 两端在不同层的边就是层与层的关联，例如配置文件到服务、服务到它的 pod；
   - 足迹里的 `touches` 记录每一步碰到的节点和方式（`seen` 只在输出里出现、`read` 读取、`write` 修改），`events` 记录世界的变化（增删节点和边、改变状态、属性或文件内容），由工具调用引起的写明调用的编号。

@@ -342,12 +342,13 @@ export function fileReadsOf(benchmark: BenchmarkIndexes): { reads: (() => Promis
   const categories = new Set(record.annotationCategories?.map(category => category.id));
   const layerIds = new Set(record.worldLayers?.map(layer => layer.id));
   const worldFile = (taskId: string) => dataDirectoryPathOf(record.id, `${WORLD_DIRECTORY}/${taskId}.json`);
-  const worldReads = record.worldLayers ? tasks.map(task => async () => checkWorld(await readWorld(record.id, task.id), task, layerIds, worldFile(task.id))) : [];
+  const worlded = new Set(record.worldLayers ? tasks.filter(task => !task.withoutWorld).map(task => task.id) : []);
+  const worldReads = tasks.filter(task => worlded.has(task.id)).map(task => async () => checkWorld(await readWorld(record.id, task.id), task, layerIds, worldFile(task.id)));
   const runReads = runs.map(fact => async () => {
     const [run, trajectory, annotations] = await Promise.all([
       readRunFile(record, fact.id), readTrajectory(record, fact.id), record.annotationCategories ? readAnnotations(record, fact.id) : [],
     ]);
-    if (record.worldLayers) {
+    if (worlded.has(fact.taskId)) {
       const [footprint, world] = await Promise.all([readFootprint(record, fact.id), readWorld(record.id, fact.taskId)]);
       checkFootprint(footprint, trajectory, world, named(`${runDirectoryOf(fact.id)}/footprint.json`));
       if (keepsSignals(record)) {
@@ -376,8 +377,9 @@ export function fileReadsOf(benchmark: BenchmarkIndexes): { reads: (() => Promis
   const taskFiles = tasks.flatMap(task => task.files.map(file => ({ task, file })));
   const readable = taskFiles.filter(({ file }) => file.withheld || !leaveKept);
   const taskReads = readable.map(({ task, file }) => () => checkTaskFile(record, task, file, named));
-  const filesPerRun = 2 + (record.annotationCategories ? 1 : 0) + (record.worldLayers ? 1 : 0) + (keepsSignals(record) ? 1 : 0);
-  return { reads: [...worldReads, ...(leaveKept ? [] : runReads), ...taskReads], unread: (leaveKept ? runs.length * filesPerRun : 0) + taskFiles.length - readable.length };
+  const filesPerRun = 2 + (record.annotationCategories ? 1 : 0);
+  const unreadRuns = runs.length * filesPerRun + runs.filter(fact => worlded.has(fact.taskId)).length * (keepsSignals(record) ? 2 : 1);
+  return { reads: [...worldReads, ...(leaveKept ? [] : runReads), ...taskReads], unread: (leaveKept ? unreadRuns : 0) + taskFiles.length - readable.length };
 }
 
 await openRecords(dataReaderAt(directory), fileOpenerAt(directory));

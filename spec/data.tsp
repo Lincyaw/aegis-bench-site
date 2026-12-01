@@ -126,9 +126,10 @@ model BenchmarkFile {
   annotationCategories?: AnnotationCategoryRecord[];
 
   /**
-   * The layers of the benchmark's worlds, in the order a replay stacks them; when present, every task has a world, every
-   * run a footprint, and the blocks name the replay's panel. A benchmark may declare any layers its worlds have, such as
-   * only modules and code for a coding task; every run also keeps signals when the panel shows metrics, logs or traces.
+   * The layers of the benchmark's worlds, in the order a replay stacks them; when present, every task not marked
+   * withoutWorld has a world and each of its runs a footprint, and the blocks name the replay's panel. A benchmark may
+   * declare any layers its worlds have, such as only modules and code for a coding task; every run with a footprint also
+   * keeps signals when the panel shows metrics, logs or traces.
    */
   @minItems(1)
   worldLayers?: WorldLayerRecord[];
@@ -267,6 +268,12 @@ model TaskRecord {
   revisions: RevisionRecord[];
 
   validations: ValidationRun[];
+
+  /**
+   * Whether the task has no world although its benchmark declares world layers, such as a task whose runs leave nothing
+   * the layers can show; its runs have no footprint and no replay
+   */
+  withoutWorld?: boolean;
 }
 
 /** A check of the task's grading, with the path of its code (or, for a model review, its rubric) in the task's directory. */
