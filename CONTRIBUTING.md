@@ -16,7 +16,7 @@
 | `src/i18n` | 语言路由与界面文案 |
 | `src/api` | 由 spec 生成的 OpenAPI 文档与类型、模型类型（`types.ts`）、spec 声明的格式与上限（`constraints.ts`）、接口的错误（`errors.ts`）、接口路径（`server.ts`）、请求客户端（对外站点 `client.ts`，中台 `consoleClient.ts`） |
 | `src/mocks` | mock 服务端，实现接口声明的全部操作；数据目录的格式与读取在 `records.ts` |
-| `public/data` | mock 服务端读取的评测记录，随站点原样发布 |
+| `public/data` | mock 服务端读取的评测记录；构建不复制，预览服务器原地提供，发布时复制进站点 |
 
 只按 props 渲染的函数组件放在 `components`，哪怕只有一个页面用它。组件要在内部按需取数据（例如点开一行才取那一行）时，由页面传入类型名为 `*Source` 的数据源对象，组件只通过 `source.useXxx(...)` 调用，不把 hook 单独作为 prop 传入。各层之间能引用什么，由 `.oxlintrc.json` 的 `no-restricted-imports` 检查。
 

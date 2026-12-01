@@ -2,13 +2,16 @@ import mdx from '@mdx-js/rollup';
 import rehypeExtractToc from '@stefanprobst/rehype-extract-toc';
 import rehypeExportToc from '@stefanprobst/rehype-extract-toc/mdx';
 import react from '@vitejs/plugin-react';
+import { cpSync } from 'node:fs';
 import rehypeSlug from 'rehype-slug';
 import remarkFrontmatter from 'remark-frontmatter';
 import remarkGfm from 'remark-gfm';
 import remarkMdxFrontmatter from 'remark-mdx-frontmatter';
-import { defineConfig } from 'vite';
+import sirv from 'sirv';
+import { defineConfig, type Plugin } from 'vite';
 import { MOCK_ORIGIN } from './scripts/mockAddress';
 import { API_ROOT } from './src/api/server';
+import { DATA_DIRECTORY } from './src/mocks/records';
 
 // A page opened outside a secure context cannot run the mock service worker; its API requests reach the server that
 // served it, which forwards them to `npm run mock`.
@@ -25,6 +28,25 @@ if (typeof compileDocument !== 'function') {
   throw new Error('@mdx-js/rollup compiles in a transform function');
 }
 
+/**
+ * The data directory stays where it is rather than in every build, which a real benchmark's tens of gigabytes would
+ * make slow: the build copies public/ without it, and the preview server answers its files from public/ itself. A
+ * static host that has no such server, as GitHub Pages, gets the directory copied into the build by its deployment.
+ */
+const dataInPlace: Plugin = {
+  name: 'data-in-place',
+  writeBundle(options) {
+    const outDir = options.dir;
+    if (outDir === undefined) {
+      throw new Error('the build writes into no directory');
+    }
+    cpSync('public', outDir, { recursive: true, filter: source => source !== `public/${DATA_DIRECTORY}` });
+  },
+  configurePreviewServer(server) {
+    server.middlewares.use(`${server.config.base}${DATA_DIRECTORY}`, sirv(`public/${DATA_DIRECTORY}`, { dev: true }));
+  },
+};
+
 export default defineConfig({
   plugins: [
     {
@@ -36,7 +58,9 @@ export default defineConfig({
       },
     },
     react({ include: /\.(mdx|md|tsx|ts|jsx|js)$/ }),
+    dataInPlace,
   ],
+  build: { copyPublicDir: false },
   server: { proxy: apiForwarding },
   preview: { proxy: apiForwarding },
 });

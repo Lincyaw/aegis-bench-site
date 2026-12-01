@@ -77,7 +77,7 @@ uv run python -m harbor.utils.trajectory_validator path/to/trajectory.json
 
 ## 数据
 
-站点展示的评测记录都是静态文件：目录、索引和发布记录在 `public/data/` 下，运行详情、轨迹和任务文件也可以放在 Hugging Face 上（见下文）。构建把 `public/data/` 原样复制到站点的 `data/` 下；mock 服务端启动时读入目录和索引，运行详情、轨迹和任务文件在第一次被请求时才读取。现有数据是占位内容：评测基准、模型与数值都不是真实结果，规模也只有每个评测基准 4 到 8 道任务。
+站点展示的评测记录都是静态文件：目录、索引和发布记录在 `public/data/` 下，运行详情、轨迹和任务文件也可以放在 Hugging Face 上（见下文）。构建不复制 `public/data/`，真实评测基准的数据有几十 GB，每次构建都复制太慢：`npx vite preview` 直接从 `public/data/` 提供站点 `data/` 下的文件，发布到 GitHub Pages 时由工作流把它复制进构建结果。mock 服务端启动时读入目录和索引，运行详情、轨迹和任务文件在第一次被请求时才读取。现有数据是占位内容：评测基准、模型与数值都不是真实结果，规模也只有每个评测基准 4 到 8 道任务。
 
 ```
 public/data/
@@ -157,7 +157,7 @@ public/data/
 2. **写介绍页。** 在 `content/benchmarks/<评测基准>/` 下放 `zh-CN.mdx` 和 `en.mdx`，对外站点的评测基准页以它为正文，可以照现有评测基准的写法。
 3. **需要回放时**，在 `benchmark.json` 里声明 `worldLayers` 和 `blocks.replayPanel`，再用自己的离线程序生成每道任务的 `worlds/<任务>.json` 和每次运行的 `footprint.json`；侧栏显示指标、日志或调用链时，每次运行还要有 `signals.json`。下面的 Bench E 生成程序是一个完整的例子。
 4. **检查。** 运行 `npm run check:data`；放在 Hugging Face 上的数据用 `npm run check:data -- --hugging-face` 一并检查。
-5. **查看与发布。** `npm run dev` 在本地查看；推送到 main 后由 GitHub Actions 发布到 GitHub Pages。部署到别处时，用 `npm run build -- --base=/<路径>/` 构建，把 `dist/index.html` 复制为 `dist/404.html`（站内的深层地址才能直接打开），再用任意静态服务器托管 `dist/`。service worker 只能在 HTTPS 或 localhost 下运行。
+5. **查看与发布。** `npm run dev` 在本地查看；推送到 main 后由 GitHub Actions 发布到 GitHub Pages。部署到别处时，用 `npm run build -- --base=/<路径>/` 构建，把 `dist/index.html` 复制为 `dist/404.html`（站内的深层地址才能直接打开），把 `public/data/` 复制为 `dist/data/`，再用任意静态服务器托管 `dist/`。service worker 只能在 HTTPS 或 localhost 下运行。
 
 只有这几种情况需要改代码：
 - 新的对照或侧栏 block：新增一个组件，登记到对应的登记表，并加入 spec 中的枚举。

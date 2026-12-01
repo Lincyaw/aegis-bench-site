@@ -32,6 +32,8 @@ jobs:
       - run: npm run check
       - run: npm run build -- --base=${{ steps.pages.outputs.base_path }}/
       - run: cp dist/index.html dist/404.html
+      # Pages only serves files, so the data directory the build leaves in place goes in with them.
+      - run: cp -r public/data dist/data
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
