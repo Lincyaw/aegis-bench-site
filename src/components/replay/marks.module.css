@@ -34,6 +34,7 @@
 
 .status { display: inline-flex; align-items: center; gap: var(--space-1); font: var(--type-micro); white-space: nowrap; }
 .status::before { content: ""; width: var(--size-dot-sm); height: var(--size-dot-sm); border-radius: var(--radius-full); background: currentcolor; }
+.status[data-status="healthy"] { color: var(--accent-success); }
 .status[data-status="degraded"] { color: var(--ink-warn); }
 .status[data-status="down"] { color: var(--accent-warning); }
 .node:is([data-current="read"], [data-current="write"]) .status { color: var(--text-on-inverted); }

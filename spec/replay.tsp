@@ -34,14 +34,17 @@ model WorldLayer {
   statuses?: StatusWords;
 }
 
-/** What a layer calls each status it gives its own word; a status it leaves out keeps the replay's word. */
+/**
+ * What a layer calls each status it gives its own word; a status it leaves out keeps the replay's word. A layer that
+ * names healthy has its healthy nodes marked too, such as tests that all passed.
+ */
 model StatusWords {
   healthy?: string;
   degraded?: string;
   down?: string;
 }
 
-/** How healthy a node is, where the world records it; a replay marks every status but healthy. */
+/** How healthy a node is, where the world records it; a replay marks healthy only in a layer that names it. */
 enum NodeStatus {
   healthy,
   degraded,

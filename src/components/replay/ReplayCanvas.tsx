@@ -72,12 +72,13 @@ export function ReplayCanvas({ layers, frame, nodes, parents, folded, hidden, to
   const { t } = useTranslation();
   const [scroller, width] = useWidth<HTMLDivElement>();
   const [zoom, setZoom] = useState(1);
-  // A layer may have its own words for statuses, such as passed and failed for tests.
+  // A layer may have its own words for statuses, such as passed and failed for tests; healthy is marked only where it has one.
   const statusOf = useCallback((node: WorldNode) => {
-    if (!node.status || node.status === 'healthy') {
+    const words = layers.find(layer => layer.id === node.layer)?.statuses;
+    if (!node.status || (node.status === 'healthy' && words?.healthy === undefined)) {
       return undefined;
     }
-    return layers.find(layer => layer.id === node.layer)?.statuses?.[node.status] ?? t(`console.replay.status.${node.status}`);
+    return words?.[node.status] ?? t(`console.replay.status.${node.status}`);
   }, [layers, t]);
   const widthOf = useCallback((node: WorldNode) => nodeWidth(node.label, statusOf(node), parents.has(node.id)), [statusOf, parents]);
   const drawing = useMemo(() => layoutBands(layers, nodes, frame.edges, width / zoom, widthOf), [layers, nodes, frame.edges, width, zoom, widthOf]);
