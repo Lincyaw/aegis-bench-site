@@ -44,7 +44,7 @@ export function filteredRunsOf(benchmarkId: string, filter: RunFilter): RunFact[
       && keepsTo(filter, fact.modelId, fact.harnessId)
       && (!filter.outcome || fact.outcome === filter.outcome)
       && (!filter.review || matchesReview(fact, filter.review)))
-    .toSorted((a, b) => b.finishedAt.localeCompare(a.finishedAt));
+    .toSorted((a, b) => (b.finishedAt ?? '').localeCompare(a.finishedAt ?? ''));
 }
 
 /** Whether an observation result reports a failed call, as the trajectory marks it. */

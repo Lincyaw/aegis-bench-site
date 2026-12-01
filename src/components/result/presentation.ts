@@ -38,7 +38,7 @@ export function formatRate(rate: number): string {
 
 const CURRENCY_SYMBOLS: Record<Currency, string> = { USD: '$', CNY: '¥' };
 
-/** An amount to the cent, with its currency's symbol. */
-export function formatCost(cost: Cost): string {
-  return `${CURRENCY_SYMBOLS[cost.currency]}${cost.amount.toFixed(2)}`;
+/** An amount to the cent, with its currency's symbol; NO_VALUE for a cost the records do not give. */
+export function formatCost(cost: Cost | undefined): string {
+  return cost ? `${CURRENCY_SYMBOLS[cost.currency]}${cost.amount.toFixed(2)}` : NO_VALUE;
 }

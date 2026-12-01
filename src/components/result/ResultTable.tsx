@@ -7,7 +7,7 @@ import { groupedNumber } from '../../i18n/locales';
 import table from '../../ui/table.module.css';
 import { FailureBar } from './FailureBar';
 import { PassRate } from './PassRate';
-import { NO_VALUE, formatCost } from './presentation';
+import { formatCost } from './presentation';
 import styles from './ResultTable.module.css';
 
 /** A row of the table: the cells that say whose result it is, and the result; a row can be marked as the one in view. */
@@ -44,7 +44,7 @@ export function ResultTable({ label, heads, lead, rows }: { label: string; heads
           <span role="cell" className="t-numeric c-muted">{t('console.overview.tasksOf', { solved: result.solvedEveryTime, total: result.tasks })}</span>
           <span role="cell" className="t-numeric c-muted">{t('console.overview.tasksOf', { solved: result.solvedOnce, total: result.tasks })}</span>
           <span role="cell" className="t-numeric c-muted">{groupedNumber(locale, result.passed + result.failed)}</span>
-          <span role="cell" className="t-numeric c-muted">{result.meanCost === undefined ? NO_VALUE : formatCost(result.meanCost)}</span>
+          <span role="cell" className="t-numeric c-muted">{formatCost(result.meanCost)}</span>
           <span role="cell"><FailureBar result={result} /></span>
         </div>
       ))}

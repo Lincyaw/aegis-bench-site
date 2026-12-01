@@ -71,7 +71,7 @@ export function huntTrialOf(benchmarkId: string, trial: TrialRecord, locale: Loc
 
 /** The trials of a hunt a filter keeps, in list order: the verdicts in the order the spec declares them, each newest first. */
 export function filteredTrialsOf(hunt: HuntRecord, facet: string, verdict: HuntVerdict | undefined): TrialRecord[] {
-  const finishedAt = (trial: TrialRecord) => recordedRunOf(trial.runId).fact.finishedAt;
+  const finishedAt = (trial: TrialRecord) => recordedRunOf(trial.runId).fact.finishedAt ?? '';
   return hunt.trials
     .filter(trial => (!facet || trial.markedFacets.includes(facet) || trial.confirmedFacets.includes(facet)) && (!verdict || verdictOf(trial) === verdict))
     .toSorted((a, b) => consoleHuntVerdictValues.indexOf(verdictOf(a)) - consoleHuntVerdictValues.indexOf(verdictOf(b)) || finishedAt(b).localeCompare(finishedAt(a)));

@@ -6,7 +6,7 @@ import { useBenchmark, useRun } from '../api/client';
 import { ApiError, HuggingFaceUnreachableError } from '../api/errors';
 import type { RunDetail } from '../api/types';
 import { ModelLabel } from '../components/model/ModelBadge';
-import { formatCost } from '../components/result/presentation';
+import { NO_VALUE, formatCost } from '../components/result/presentation';
 import { OutcomeBadge } from '../components/run/Outcome';
 import { OUTCOME_LEGEND_KEY, OutcomeLegend } from '../components/run/OutcomeLegend';
 import { RunTimeline, TimelineLegendGroup } from '../components/run/RunTimeline';
@@ -31,10 +31,17 @@ export function RunCard({ run }: { run: string }) {
   return <RunBlock run={run}>{detail => <RunSummary detail={detail} />}</RunBlock>;
 }
 
-/** One figure of a run, such as its steps, set inside a sentence. */
+/** One figure of a run, such as its steps, set inside a sentence; NO_VALUE for a figure the run's records do not give. */
 export function RunNumber({ run, field }: { run: string; field: RunFigureField }) {
   const locale = useLocale();
-  return <RunBlock run={run}>{detail => <span className="t-numeric">{field === 'cost' ? formatCost(detail.metrics.cost) : groupedNumber(locale, detail.metrics[field])}</span>}</RunBlock>;
+  return (
+    <RunBlock run={run}>
+      {detail => {
+        const value = detail.metrics[field];
+        return <span className="t-numeric">{field === 'cost' ? formatCost(detail.metrics.cost) : typeof value === 'number' ? groupedNumber(locale, value) : NO_VALUE}</span>;
+      }}
+    </RunBlock>
+  );
 }
 
 /** Reads the run a block cites, saying so in place while it loads, when the id is empty and when it names no run. */

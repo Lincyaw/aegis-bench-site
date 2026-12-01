@@ -63,7 +63,7 @@ export function ModelDetailPage() {
         <StatTile label={t('console.model.stats.passRate')} value={shownResult.passRate === undefined ? NO_VALUE : formatRate(shownResult.passRate)} />
         <StatTile label={t('console.model.stats.everyTime')} value={t('console.overview.tasksOf', { solved: shownResult.solvedEveryTime, total: shownResult.tasks })} />
         <StatTile label={t('console.model.stats.steps')} value={shownResult.meanSteps === undefined ? NO_VALUE : groupedNumber(locale, Math.round(shownResult.meanSteps))} />
-        <StatTile label={t('console.model.stats.cost')} value={shownResult.meanCost === undefined ? NO_VALUE : formatCost(shownResult.meanCost)} />
+        <StatTile label={t('console.model.stats.cost')} value={formatCost(shownResult.meanCost)} />
       </StatTiles>
       <section className={styles.section}>
         <h2 className="t-heading">{t('console.model.byHarness')}</h2>

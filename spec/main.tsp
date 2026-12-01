@@ -115,7 +115,9 @@ model LeaderboardEntry {
   score: float64;
 
   runsPerTask: int32;
-  avgCost: Cost;
+
+  /** The mean of the costs the combination's counted runs record; absent when none records one */
+  avgCost?: Cost;
 
   /** Month of evaluation, "YYYY-MM" */
   evaluatedIn: string;
@@ -203,7 +205,7 @@ model RecentRun {
   resultLabel: string;
 
   stepCount: int32;
-  durationMinutes: int32;
+  durationMinutes?: int32;
 
   /** One entry per agent step, in step order */
   timeline: TimelineStep[];
@@ -363,10 +365,12 @@ model RunMetrics {
   /** Steps in the run's trajectory */
   steps: int32;
 
-  durationMinutes: int32;
+  /** The duration, output tokens and cost are absent when the run's records do not say */
+  durationMinutes?: int32;
+
   submissions: int32;
-  outputTokens: int32;
-  cost: Cost;
+  outputTokens?: int32;
+  cost?: Cost;
   endReason: RunEndReason;
 }
 

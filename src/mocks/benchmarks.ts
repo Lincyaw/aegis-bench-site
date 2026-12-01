@@ -1,4 +1,4 @@
-import type { BenchmarkDetail, BenchmarkRef, Cost, BenchmarkSummary, LeaderboardEntry, LeaderboardView, Locale, Stage, TaskRecord, TaskRef } from '../api/types';
+import type { BenchmarkDetail, BenchmarkRef, Cost, BenchmarkSummary, LeaderboardEntry, LeaderboardView, Locale, RunFact, Stage, TaskRecord, TaskRef } from '../api/types';
 import { stageRef } from './catalog';
 import { openedIndexes, type BenchmarkIndexes } from './records';
 
@@ -15,9 +15,15 @@ export function benchmarkOf(benchmarkId: string): BenchmarkIndexes {
   return benchmark;
 }
 
-/** An amount the benchmark's runs.json records, in the benchmark's currency. */
-export function costOf(benchmarkId: string, amount: number): Cost {
-  return { amount, currency: benchmarkOf(benchmarkId).record.costCurrency };
+/** An amount the benchmark's runs.json records, in the benchmark's currency; none for a run that records no cost. */
+export function costOf(benchmarkId: string, amount: number | undefined): Cost | undefined {
+  return amount === undefined ? undefined : { amount, currency: benchmarkOf(benchmarkId).record.costCurrency };
+}
+
+/** The mean of the costs the runs record, in the benchmark's currency; none when no run records one. */
+export function meanCostOf(benchmarkId: string, facts: readonly RunFact[]): Cost | undefined {
+  const costs = facts.flatMap(fact => fact.cost === undefined ? [] : [fact.cost]);
+  return costOf(benchmarkId, costs.length === 0 ? undefined : costs.reduce((sum, cost) => sum + cost, 0) / costs.length);
 }
 
 export function benchmarkRef(benchmarkId: string): BenchmarkRef {

@@ -65,7 +65,7 @@ export function RunDetailPage() {
         <FactList layout="inline" facts={[
           { label: t('console.run.facts.version'), value: run.taskVersion, format: 'code' },
           { label: t('console.run.facts.batch'), value: run.batch, format: 'code' },
-          { label: t('console.run.facts.finished'), value: dateTimeOf(locale, run.finishedAt), format: 'code' },
+          ...(run.finishedAt ? [{ label: t('console.run.facts.finished'), value: dateTimeOf(locale, run.finishedAt), format: 'code' as const }] : []),
           ...(run.reviewer ? [{ label: t('console.run.facts.reviewer'), value: run.reviewer, format: 'code' as const }] : []),
         ]} />
       </div>

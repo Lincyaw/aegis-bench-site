@@ -333,9 +333,11 @@ model RunFact {
 
   steps: int32;
 
-  /** What the run cost, in the benchmark's costCurrency */
-  cost: float64;
-  finishedAt: utcDateTime;
+  /** What the run cost, in the benchmark's costCurrency; absent when the run's records do not say */
+  cost?: float64;
+
+  /** Absent when the run's records do not say */
+  finishedAt?: utcDateTime;
 
   /** The task version the run answered */
   taskVersion: string;
@@ -352,7 +354,8 @@ model RunFact {
 
 /** benchmarks/<benchmark>/runs/<run>/run.json: the rest of a run's record; runs.json holds its facts, trajectory.json its steps. */
 model RunFile {
-  startedAt: utcDateTime;
+  /** Absent when the run's records do not say */
+  startedAt?: utcDateTime;
 
   /** Who reviewed the run's failure */
   reviewer?: string;

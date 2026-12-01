@@ -38,7 +38,7 @@ export function EntrantTable({ benchmarkId, entrants }: { benchmarkId: string; e
           <span role="cell"><PassRate rate={result.passRate} /></span>
           <span role="cell" className="t-numeric c-muted">{t('console.overview.tasksOf', { solved: result.solvedEveryTime, total: result.tasks })}</span>
           <span role="cell" className="t-numeric c-muted">{t('console.overview.tasksOf', { solved: result.solvedOnce, total: result.tasks })}</span>
-          <span role="cell" className="t-numeric c-muted">{result.meanCost === undefined ? NO_VALUE : formatCost(result.meanCost)}</span>
+          <span role="cell" className="t-numeric c-muted">{formatCost(result.meanCost)}</span>
           <span role="cell" className="t-numeric c-muted">{result.meanSteps === undefined ? NO_VALUE : groupedNumber(locale, Math.round(result.meanSteps))}</span>
         </div>
       ))}
@@ -53,7 +53,7 @@ export function RecentFailure({ benchmarkId, run }: { benchmarkId: string; run: 
       <LocaleLink className={styles.failure} to={consoleRunPath(benchmarkId, run.id)}>
         <span className={styles.who}><ModelLabel model={run.model} /><span className="t-small c-muted">{run.harness.name}</span></span>
         <span className="t-small"><span className="t-mono c-faint">{run.task.id}</span> {run.task.title}</span>
-        <span className={styles.meta}><FailureClassTag failureClass={run.failureClass} /><span className="t-mono c-faint">{dateTimeOf(locale, run.finishedAt)}</span></span>
+        <span className={styles.meta}><FailureClassTag failureClass={run.failureClass} /><span className="t-mono c-faint">{run.finishedAt ? dateTimeOf(locale, run.finishedAt) : NO_VALUE}</span></span>
       </LocaleLink>
     </li>
   );

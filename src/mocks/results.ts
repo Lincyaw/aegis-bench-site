@@ -1,7 +1,7 @@
 import { combinationKey } from '../api/constraints';
 import { consolePendingKindValues } from '../api/schema';
-import type { BenchmarkOverview, CombinationScope, ConsoleBenchmark, EntrantKey, EntrantResult, LeaderboardEntry, Locale, PendingKind, PendingWork, ResultCounts, RunFact, RunOutcome } from '../api/types';
-import { benchmarkOf, benchmarkRef, costOf } from './benchmarks';
+import type { BenchmarkOverview, CombinationScope, ConsoleBenchmark, Cost, EntrantKey, EntrantResult, LeaderboardEntry, Locale, PendingKind, PendingWork, ResultCounts, RunFact, RunOutcome } from '../api/types';
+import { benchmarkOf, benchmarkRef, meanCostOf } from './benchmarks';
 import { harnessRef, isSameCombination, keepsTo, modelRef, stageRef } from './catalog';
 import { runRowOf } from './consoleRuns';
 import { recordedRunOf } from './records';
@@ -39,7 +39,7 @@ export function resultCountsOf(facts: readonly RunFact[]): ResultCounts {
     solvedOnce: tasks.filter(runs => runs.some(fact => fact.outcome === 'passed')).length,
     ...(counted.length > 0 && {
       passRate: passRateOf(facts),
-      meanCost: costOf(recordedRunOf(counted[0].id).benchmarkId, mean(fact => fact.cost)),
+      meanCost: meanCostOf(recordedRunOf(counted[0].id).benchmarkId, counted),
       meanSteps: mean(fact => fact.steps),
     }),
     modelErrors: failed.filter(fact => fact.failureClass === 'modelError').length,
@@ -49,10 +49,10 @@ export function resultCountsOf(facts: readonly RunFact[]): ResultCounts {
   };
 }
 
-/** A combination's result in the benchmark's metric and its average cost, both over its counted runs. */
+/** A combination's result in the benchmark's metric and its average cost, both over its counted runs; no cost when none records one. */
 export interface RankedEntrant extends EntrantKey {
   score: number;
-  avgCost: number;
+  avgCost?: Cost;
 }
 
 const rankingCache = new Map<string, RankedEntrant[]>();
@@ -70,7 +70,7 @@ export function rankingOf(benchmarkId: string): RankedEntrant[] {
     .map(facts => ({
       modelId: facts[0].modelId, harnessId: facts[0].harnessId,
       score: facts.reduce((sum, fact) => sum + fact.score, 0) / facts.length,
-      avgCost: facts.reduce((sum, fact) => sum + fact.cost, 0) / facts.length,
+      avgCost: meanCostOf(benchmarkId, facts),
     }))
     .sort((a, b) => better * (a.score - b.score) || a.modelId.localeCompare(b.modelId) || a.harnessId.localeCompare(b.harnessId));
   rankingCache.set(benchmarkId, ranking);
@@ -94,7 +94,7 @@ export function leaderboardOf(benchmarkId: string, entrants: EntrantKey[], local
     .filter(ranked => entrants.some(entrant => isSameCombination(entrant, ranked)))
     .map((ranked, index) => ({
       rank: index + 1, model: modelRef(ranked.modelId, locale), harness: harnessRef(ranked.harnessId, locale), score: ranked.score,
-      runsPerTask: record.runsPerTask, avgCost: { amount: ranked.avgCost, currency: record.costCurrency }, evaluatedIn: record.evaluatedIn,
+      runsPerTask: record.runsPerTask, avgCost: ranked.avgCost, evaluatedIn: record.evaluatedIn,
     }));
 }
 
@@ -132,7 +132,7 @@ export function overviewOf(benchmarkId: string, locale: Locale): BenchmarkOvervi
   const facts = benchmarkOf(benchmarkId).runs;
   const totals = resultCountsOf(facts);
   const recentFailures = facts.filter(fact => fact.outcome === 'failed')
-    .toSorted((a, b) => b.finishedAt.localeCompare(a.finishedAt)).slice(0, RECENT_FAILURE_COUNT)
+    .toSorted((a, b) => (b.finishedAt ?? '').localeCompare(a.finishedAt ?? '')).slice(0, RECENT_FAILURE_COUNT)
     .map(fact => runRowOf(benchmarkId, fact, locale));
   return {
     benchmark: consoleBenchmarkOf(benchmarkId, locale), totals, entrants: entrantResultsOf(benchmarkId, locale), recentFailures,

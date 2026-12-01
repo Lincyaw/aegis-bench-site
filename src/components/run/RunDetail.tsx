@@ -42,11 +42,11 @@ export function RunMetrics({ run, inputTokens }: { run: RunDetail; inputTokens?:
     <>
       <FactList layout="inline" facts={[
         { label: t('runs.metrics.steps'), value: run.metrics.steps },
-        { label: t('runs.metrics.duration'), value: t('benchmarks.minutes', { count: run.metrics.durationMinutes }) },
+        ...(run.metrics.durationMinutes === undefined ? [] : [{ label: t('runs.metrics.duration'), value: t('benchmarks.minutes', { count: run.metrics.durationMinutes }) }]),
         { label: t('runs.metrics.submissions'), value: t('benchmarks.times', { count: run.metrics.submissions }) },
         ...(inputTokens === undefined ? [] : [{ label: t('runs.metrics.inputTokens'), value: groupedNumber(locale, inputTokens) }]),
-        { label: t('runs.metrics.outputTokens'), value: groupedNumber(locale, run.metrics.outputTokens) },
-        { label: t('runs.metrics.cost'), value: formatCost(run.metrics.cost) },
+        ...(run.metrics.outputTokens === undefined ? [] : [{ label: t('runs.metrics.outputTokens'), value: groupedNumber(locale, run.metrics.outputTokens) }]),
+        ...(run.metrics.cost === undefined ? [] : [{ label: t('runs.metrics.cost'), value: formatCost(run.metrics.cost) }]),
         { label: t('runs.metrics.endReason'), value: t(`runs.endReason.${run.metrics.endReason}`) },
       ]} />
       {run.huggingFaceUrl && <HuggingFaceLink about={t('runs.huggingFace')} url={run.huggingFaceUrl} />}

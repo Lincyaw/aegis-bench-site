@@ -13,9 +13,9 @@ model RunRow {
   harness: HarnessRef;
   attempt: int32;
   outcome: RunOutcome;
-  finishedAt: utcDateTime;
+  finishedAt?: utcDateTime;
   steps: int32;
-  cost: Cost;
+  cost?: Cost;
 
   /** The version of the task the run answered, a short content hash */
   taskVersion: string;
@@ -79,8 +79,8 @@ model ConsoleRunDetail {
   ...RunDetail;
   taskVersion: string;
   batch: string;
-  startedAt: utcDateTime;
-  finishedAt: utcDateTime;
+  startedAt?: utcDateTime;
+  finishedAt?: utcDateTime;
   usage: RunUsage;
 
   /** The class the review gives a failed run; absent while the failure is unreviewed */

@@ -13,7 +13,7 @@ import { SearchField, Select } from '../../ui/controls';
 import table from '../../ui/table.module.css';
 import { ModelLabel } from '../model/ModelBadge';
 import { FailureClassTag } from '../result/FailureClassTag';
-import { combinationName, formatCost } from '../result/presentation';
+import { NO_VALUE, combinationName, formatCost } from '../result/presentation';
 import { OutcomeBadge } from './Outcome';
 import styles from './RunTable.module.css';
 
@@ -84,7 +84,7 @@ export function RunTable({ benchmarkId, rows }: { benchmarkId: string; rows: Run
             <span role="cell">{run.outcome === 'failed' && <FailureClassTag failureClass={run.failureClass} />}</span>
             <span role="cell" className="t-numeric c-muted">{groupedNumber(locale, run.steps)}</span>
             <span role="cell" className="t-numeric c-muted">{formatCost(run.cost)}</span>
-            <span role="cell" className="t-mono c-faint">{dateTimeOf(locale, run.finishedAt)}</span>
+            <span role="cell" className="t-mono c-faint">{run.finishedAt ? dateTimeOf(locale, run.finishedAt) : NO_VALUE}</span>
           </div>
         );
       })}
