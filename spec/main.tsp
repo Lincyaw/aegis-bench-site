@@ -4,6 +4,7 @@ import "./atif.tsp";
 import "./comparison.tsp";
 import "./replay.tsp";
 import "./trace.tsp";
+import "./tables.tsp";
 import "./console/session.tsp";
 import "./console/results.tsp";
 import "./console/tasks.tsp";
@@ -287,6 +288,8 @@ model TaskEntry {
 
   /** Present when the entry is listed but not published: a withheld file cannot be read, nor a withheld directory listed */
   withheld?: WithheldReason;
+
+  tags: FileTag[];
 }
 
 model TaskEntryPage is Page<TaskEntry>;
@@ -309,6 +312,11 @@ model TaskFile {
 
   /** Whether text holds only the start of the file */
   truncated: boolean;
+
+  tags: FileTag[];
+
+  /** Present when the file can be read as a table; its rows are read a page at a time */
+  table?: TableShape;
 }
 
 model LeaderboardPage is Page<LeaderboardEntry>;
@@ -722,7 +730,8 @@ interface Benchmarks {
     @query(#{ explode: true }) dir?: string = "",
 
     ...PageQuery<50>,
-  ): TaskEntryPage | NotFoundError | WithheldError;
+    ...LanguageHeader,
+  ): Localized<TaskEntryPage> | NotFoundError | WithheldError;
 
   /** One file of the task's Harbor directory */
   @get
@@ -733,7 +742,19 @@ interface Benchmarks {
 
     /** Path of the file from the task's root, such as "tests/test.sh" */
     @query(#{ explode: true }) path: string,
-  ): TaskFile | NotFoundError | WithheldError | HuggingFaceUnreachableError;
+
+    ...LanguageHeader,
+  ): Localized<TaskFile> | NotFoundError | WithheldError | HuggingFaceUnreachableError;
+
+  /** A page of the rows of a task's file that can be read as a table, in the file's order */
+  @get
+  @route("/{benchmarkId}/tasks/{taskId}/rows")
+  taskFileRows(
+    @path benchmarkId: string,
+    @path taskId: string,
+    ...TableRowQuery,
+    ...PageQuery<50>,
+  ): TableRowPage | NotFoundError | WithheldError | HuggingFaceUnreachableError;
 
   /** The task's runs by published combination */
   @get

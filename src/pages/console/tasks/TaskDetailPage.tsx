@@ -1,7 +1,7 @@
 import { Suspense, useDeferredValue } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { useConsoleBenchmark, useConsoleTask, useConsoleTaskEntryPages, useConsoleTaskFile } from '../../../api/consoleClient';
+import { useConsoleBenchmark, useConsoleTask, useConsoleTaskEntryPages, useConsoleTaskFile, useConsoleTaskFileRows } from '../../../api/consoleClient';
 import type { ConsoleTaskDetail } from '../../../api/types';
 import { CombinationScopeChip } from '../../../components/model/ModelBadge';
 import { EntrantDots } from '../../../components/task/EntrantDots';
@@ -14,6 +14,7 @@ import { searchOf } from '../../../routes/address';
 import { consoleBenchmarkPath } from '../../../routes/console';
 import { TASK_PAGE_PARAMS, TASK_TABS, consoleTaskPath, consoleTasksPath, parseTaskPageView, type TaskPageView, type TaskTab } from '../../../routes/consoleTasks';
 import { ENTRY_PAGE_SIZE, INSTRUCTION_PATH } from '../../../routes/site';
+import { TABLE_READING_PARAMS } from '../../../routes/tables';
 import { Loading, Tag } from '../../../ui/content';
 import { Tab, TabRow } from '../../../ui/navigation';
 import { TaskComparisonTab } from './TaskComparisonTab';
@@ -88,11 +89,13 @@ export function TaskFilesTab({ task, view }: { task: ConsoleTaskDetail; view: Ta
       entry => entry.withheldFromPublic ? { label: t('console.task.files.withheld'), closed: false } : undefined,
     ),
     useFile: path => useConsoleTaskFile(task.benchmark.id, task.id, path),
+    useRows: query => useConsoleTaskFileRows(task.benchmark.id, task.id, query),
   };
   return (
     <TaskFileBrowser
       className={styles.browser} source={source} about={t('console.task.files.note')} huggingFaceUrl={task.huggingFaceUrl} open={view.file ?? INSTRUCTION_PATH}
-      onOpen={next => setParams(searchOf(TASK_PAGE_PARAMS, { ...view, tab: 'files', file: next }), { replace: true, preventScrollReset: true })}
+      reading={view} addressOf={(file, reading) => consoleTaskPath(task.benchmark.id, task.id, { ...view, ...reading, tab: 'files', file })}
+      onOpen={next => setParams(searchOf(TASK_PAGE_PARAMS, { ...view, ...TABLE_READING_PARAMS, tab: 'files', file: next }), { replace: true, preventScrollReset: true })}
     />
   );
 }

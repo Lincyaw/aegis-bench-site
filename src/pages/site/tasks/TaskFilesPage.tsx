@@ -1,12 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { useBenchmark, useTask, useTaskEntryPages, useTaskFile } from '../../../api/client';
+import { useBenchmark, useTask, useTaskEntryPages, useTaskFile, useTaskFileRows } from '../../../api/client';
 import { benchmarkCrumbs } from '../../../components/benchmark/crumbs';
 import { directoryPagesOf } from '../../../components/task/files';
 import { TaskFileBrowser, type TaskFileSource } from '../../../components/task/TaskFileBrowser';
 import { searchOf } from '../../../routes/address';
 import { runRecordsPath } from '../../../routes/runRecords';
-import { ENTRY_PAGE_SIZE, TASK_FILES_PARAMS, parseTaskFilesView } from '../../../routes/site';
+import { ENTRY_PAGE_SIZE, TASK_FILES_PARAMS, parseTaskFilesView, taskFilesPath } from '../../../routes/site';
 import { Breadcrumbs } from '../../../ui/navigation';
 import styles from './TaskFilesPage.module.css';
 
@@ -23,7 +23,9 @@ export function TaskFilesPage() {
       entry => entry.withheld && { label: t(`tasks.withheld.${entry.withheld}`), closed: true },
     ),
     useFile: path => useTaskFile(benchmark.id, task.id, path),
+    useRows: query => useTaskFileRows(benchmark.id, task.id, query),
   };
+  const view = parseTaskFilesView(search);
   return (
     <div className={styles.workspace} data-half={benchmark.stage.half}>
       <header className={styles.toolbar}>
@@ -32,7 +34,7 @@ export function TaskFilesPage() {
       </header>
       <TaskFileBrowser
         className={styles.browser} source={source} about={t('tasks.harbor')} huggingFaceUrl={task.huggingFaceUrl}
-        open={parseTaskFilesView(search).path}
+        open={view.path} reading={view} addressOf={(file, reading) => taskFilesPath(benchmark.id, task.id, file, reading)}
         onOpen={file => setSearch(searchOf(TASK_FILES_PARAMS, { path: file }), { replace: true, preventScrollReset: true })}
       />
     </div>

@@ -2,6 +2,7 @@ import { generatePath } from 'react-router-dom';
 import type { LeaderboardView } from '../api/types';
 import { leaderboardViewValues } from '../api/schema';
 import { parseChoice, pathWithSearch, searchOf, type AddressTable } from './address';
+import { TABLE_READING_PARAMS, parseTableReading, type TableReadingView } from './tables';
 
 export const BENCHMARKS_PATH = '/benchmarks';
 export const LEADERBOARD_PATH = '/leaderboard';
@@ -74,22 +75,22 @@ export function reportPath(slug: string): string {
 /** The file a task's page opens on: the task text the model receives. */
 export const INSTRUCTION_PATH = 'instruction.md';
 
-/** What a task's files page keeps in its address: the open file. */
-export interface TaskFilesView {
+/** What a task's files page keeps in its address: the open file, and how its table is read when it is one. */
+export interface TaskFilesView extends TableReadingView {
   path: string;
 }
 
 /** The task's files page opens on the task text unless its address names another file. */
-export const TASK_FILES_PARAMS: AddressTable<TaskFilesView> = { path: INSTRUCTION_PATH };
+export const TASK_FILES_PARAMS: AddressTable<TaskFilesView> = { path: INSTRUCTION_PATH, ...TABLE_READING_PARAMS };
 
 export function parseTaskFilesView(params: URLSearchParams): TaskFilesView {
-  return { path: params.get('path') ?? TASK_FILES_PARAMS.path };
+  return { path: params.get('path') ?? TASK_FILES_PARAMS.path, ...parseTableReading(params) };
 }
 
 /** Entries a directory shows at first and adds each time the reader asks for more. */
 export const ENTRY_PAGE_SIZE = 50;
 
-/** A task's files, opened on one file when given. */
-export function taskFilesPath(benchmarkId: string, taskId: string, file?: string): string {
-  return pathWithSearch(generatePath(SITE_ROUTES.taskFiles, { benchmarkId, taskId }), searchOf(TASK_FILES_PARAMS, { path: file }));
+/** A task's files, opened on one file when given, and on its table read as given. */
+export function taskFilesPath(benchmarkId: string, taskId: string, file?: string, reading: Partial<TableReadingView> = {}): string {
+  return pathWithSearch(generatePath(SITE_ROUTES.taskFiles, { benchmarkId, taskId }), searchOf(TASK_FILES_PARAMS, { path: file, ...reading }));
 }

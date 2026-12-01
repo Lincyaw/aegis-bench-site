@@ -6,16 +6,20 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import remarkFrontmatter from 'remark-frontmatter';
-import type { Catalog, Currency, FootprintFile, Member, ReportDraftRecord, RunFact, RunFile, Settings, SignalsFile, TaskRecord, TraceSpan, Trajectory, WorldFile } from '../src/api/types';
+import type {
+  BenchmarkFile, Catalog, Currency, FootprintFile, Member, ReportDraftRecord, RunFact, RunFile, Settings, SignalsFile, TableView, TaskFileRecord, TaskRecord, TraceSpan,
+  Trajectory, WorldFile,
+} from '../src/api/types';
 import { isSameCombination } from '../src/mocks/catalog';
 import { sourcesProblemOf } from '../src/mocks/reports';
 import { isCounted } from '../src/mocks/results';
+import { tableShapeOf } from '../src/mocks/tables';
 import { traceOf } from '../src/mocks/trajectories';
 import {
-  DATA_DIRECTORY, WORLD_DIRECTORY, dataDirectoryPathOf, keepsSignals, openRecords, openedIndexes, readAnnotations, readFootprint, readRunFile, readSignals, readTaskFile,
-  readTrajectory, readWorld, runDirectoryOf, taskDirectoryOf, type BenchmarkIndexes,
+  DATA_DIRECTORY, WORLD_DIRECTORY, dataDirectoryPathOf, keepsSignals, openRecords, openedIndexes, openedOpener, readAnnotations, readFootprint, readFromDirectory, readRunFile,
+  readSignals, readTaskFile, readTrajectory, readWorld, runDirectoryOf, taskDirectoryOf, type BenchmarkIndexes,
 } from '../src/mocks/records';
-import { dataReaderAt } from './dataReader';
+import { dataReaderAt, fileOpenerAt } from './dataReader';
 
 /*
  * Checks a data directory against spec/data.tsp: every file against the JSON Schema of its kind, and what files say of
@@ -82,10 +86,17 @@ export function checkIndexes(catalog: Catalog, benchmark: BenchmarkIndexes, dire
   expect(!record.worldLayers || record.blocks.replayPanel !== undefined, at('benchmark.json'), 'declares world layers but no blocks for the replay\'s panel');
   const taskIds = new Set(tasks.map(task => task.id));
   expect(taskIds.size === tasks.length, at('tasks.json'), 'a task id appears twice');
+  const tagKinds = new Set(record.fileTagKinds?.map(kind => kind.id));
+  expect(tagKinds.size === (record.fileTagKinds?.length ?? 0), at('benchmark.json'), 'a file tag kind id appears twice');
   for (const task of tasks) {
     const paths = new Set(task.files.map(file => file.path));
     task.checks.filter(check => !paths.has(check.path)).forEach(check => expect(false, at('tasks.json'), `${task.id} check ${check.id} names ${check.path}, which its files do not list`));
     expect(task.revisions[0]?.version === task.version, at('tasks.json'), `${task.id} is at version ${task.version}, which is not the first of its revisions`);
+    for (const tag of task.fileTags ?? []) {
+      expect(tagKinds.has(tag.kind), at('tasks.json'), `${task.id} tags its files with kind ${tag.kind}, which benchmark.json does not declare`);
+      tag.paths.filter(named => !paths.has(named) && !task.files.some(file => file.path.startsWith(`${named}/`)))
+        .forEach(named => expect(false, at('tasks.json'), `${task.id} tags ${named}, which its files do not hold`));
+    }
   }
   const runIds = new Set(runs.map(fact => fact.id));
   expect(runIds.size === runs.length, at('runs.json'), 'a run id appears twice');
@@ -292,6 +303,37 @@ export function checkStepSpans(trajectory: Trajectory, file: string) {
  * Reads of every run's and task's files, each noting what it finds, and how many files are left unread: the runs and
  * published task files a benchmark keeps on Hugging Face, unless the flag asks for them.
  */
+/** The columns a view of a table reads. */
+export function viewColumnsOf(view: TableView): string[] {
+  switch (view.kind) {
+    case 'logs': return [view.time, view.source, view.level, view.message, ...(view.trace ? [view.trace] : [])];
+    case 'traces': return [view.trace, view.span, view.parent, view.name, view.source, view.start, view.duration, view.status];
+  }
+}
+
+/**
+ * A task file against tasks.json: its size, and for a file read as a table, that the table opens and has the columns
+ * every view of it reads.
+ */
+export async function checkTaskFile(record: BenchmarkFile, task: TaskRecord, file: TaskFileRecord, named: (path: string) => string) {
+  const at = named(`${taskDirectoryOf(task.id)}/${file.path}`);
+  const { table } = file;
+  if (!table) {
+    const text = await readTaskFile(record, task.id, file);
+    expect(new TextEncoder().encode(text).length === file.size, at, `is not the ${file.size} bytes tasks.json says`);
+    return;
+  }
+  const opened = await readFromDirectory(record, taskDirectoryOf(task.id), file.path, openedOpener());
+  expect(opened.byteLength === file.size, at, `is not the ${file.size} bytes tasks.json says`);
+  const shape = await tableShapeOf(record, file.path, table);
+  const columns = new Set(shape.columns.map(column => column.name));
+  for (const view of shape.views) {
+    viewColumnsOf(view).filter(column => !columns.has(column)).forEach(column => expect(false, named(table), `has no column ${column}, which a ${view.kind} view of benchmark.json reads`));
+    const traceFile = view.kind === 'logs' ? view.traceFile : undefined;
+    expect(!traceFile || task.files.some(other => other.path === traceFile && other.table), at, `is read in a logs view whose trace file ${traceFile} is not a table of the task`);
+  }
+}
+
 export function fileReadsOf(benchmark: BenchmarkIndexes): { reads: (() => Promise<void>)[]; unread: number } {
   const { record, tasks, runs } = benchmark;
   const leaveKept = record.huggingFace !== undefined && !withHuggingFace;
@@ -332,15 +374,12 @@ export function fileReadsOf(benchmark: BenchmarkIndexes): { reads: (() => Promis
   });
   const taskFiles = tasks.flatMap(task => task.files.map(file => ({ task, file })));
   const readable = taskFiles.filter(({ file }) => file.withheld || !leaveKept);
-  const taskReads = readable.map(({ task, file }) => async () => {
-    const text = await readTaskFile(record, task.id, file);
-    expect(new TextEncoder().encode(text).length === file.size, named(`${taskDirectoryOf(task.id)}/${file.path}`), `is not the ${file.size} bytes tasks.json says`);
-  });
+  const taskReads = readable.map(({ task, file }) => () => checkTaskFile(record, task, file, named));
   const filesPerRun = 2 + (record.annotationCategories ? 1 : 0) + (record.worldLayers ? 1 : 0) + (keepsSignals(record) ? 1 : 0);
   return { reads: [...worldReads, ...(leaveKept ? [] : runReads), ...taskReads], unread: (leaveKept ? runs.length * filesPerRun : 0) + taskFiles.length - readable.length };
 }
 
-await openRecords(dataReaderAt(directory));
+await openRecords(dataReaderAt(directory), fileOpenerAt(directory));
 const { catalog, members, settings, reports, benchmarks, runs } = openedIndexes();
 checkAgainst('Catalog', 'catalog.json', catalog);
 await checkConsoleFiles(members, settings, reports, new Set(runs.keys()));

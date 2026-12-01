@@ -8,7 +8,7 @@ import { harnessRef, isSameCombination, keepsTo, modelRef } from './catalog';
 import { runRowOf } from './consoleRuns';
 import { huggingFacePageOf, readTaskFile, taskDirectoryOf } from './records';
 import { byPassRate, isCounted, rankingIn, resultCountsOf } from './results';
-import { directoryEntriesOf, taskFileOf } from './taskFiles';
+import { directoryEntriesOf, fileTagsOf, taskFileOf } from './taskFiles';
 
 /*
  * The console's view of a benchmark's tasks: every run that answered them, how their grading decides, the files the
@@ -138,9 +138,9 @@ export async function taskGradingOf(benchmarkId: string, task: TaskRecord): Prom
 }
 
 /** The files the public site withholds, whole. */
-export function referenceFilesOf(benchmarkId: string, task: TaskRecord): Promise<ReferenceFile[]> {
+export function referenceFilesOf(benchmarkId: string, task: TaskRecord, locale: Locale): Promise<ReferenceFile[]> {
   return Promise.all(task.files.flatMap(file => (file.withheld ? [{ file, reason: file.withheld }] : []))
-    .map(async ({ file, reason }) => ({ reason, file: await taskFileOf(benchmarkId, task.id, file) })));
+    .map(async ({ file, reason }) => ({ reason, file: await taskFileOf(benchmarkId, task, file, locale) })));
 }
 
 /** The runs on a task of each combination a scope keeps to, best pass rate first, and the runs that check the task. */
@@ -182,12 +182,12 @@ export function revisionsOf(benchmarkId: string, task: TaskRecord): TaskRevision
   });
 }
 
-/** A directory's entries as the console lists them: every file with its size, and what the public site withholds marked. */
-export function consoleEntriesOf(task: TaskRecord, directory: string): ConsoleTaskEntry[] | undefined {
-  return directoryEntriesOf(task.files, directory)?.map(entry => {
+/** A directory's entries as the console lists them: every file with its size, its tags, and what the public site withholds marked. */
+export function consoleEntriesOf(benchmarkId: string, task: TaskRecord, directory: string, locale: Locale): ConsoleTaskEntry[] | undefined {
+  return directoryEntriesOf(task.files, directory, path => fileTagsOf(benchmarkId, task, path, locale))?.map(entry => {
     const file = task.files.find(candidate => candidate.path === entry.path);
     return {
-      path: entry.path, kind: entry.kind, ...(file && { size: file.size }), ...(entry.withheld && { withheldFromPublic: entry.withheld }),
+      path: entry.path, kind: entry.kind, ...(file && { size: file.size }), ...(entry.withheld && { withheldFromPublic: entry.withheld }), tags: entry.tags,
     };
   });
 }

@@ -241,6 +241,8 @@ model ConsoleTaskEntry {
 
   /** Why the public site withholds the entry; absent for what it publishes */
   withheldFromPublic?: WithheldReason;
+
+  tags: FileTag[];
 }
 
 model ConsoleTaskEntryPage is Page<ConsoleTaskEntry>;
@@ -278,7 +280,7 @@ interface ConsoleTasks {
   /** The reference solution and reference answers, which the public site withholds */
   @get
   @route("/{taskId}/reference")
-  reference(@path benchmarkId: string, @path taskId: string): ReferenceFile[] | SignInRequiredError | NotFoundError;
+  reference(@path benchmarkId: string, @path taskId: string, ...LanguageHeader): Localized<ReferenceFile[]> | SignInRequiredError | NotFoundError;
 
   /** The runs on the task of each combination a scope keeps to, and the runs that check the task itself */
   @get
@@ -306,7 +308,8 @@ interface ConsoleTasks {
     @query(#{ explode: true }) dir?: string = "",
 
     ...PageQuery<50>,
-  ): ConsoleTaskEntryPage | SignInRequiredError | NotFoundError;
+    ...LanguageHeader,
+  ): Localized<ConsoleTaskEntryPage> | SignInRequiredError | NotFoundError;
 
   @get
   @route("/{taskId}/file")
@@ -316,5 +319,17 @@ interface ConsoleTasks {
 
     /** Path of the file from the task's root */
     @query(#{ explode: true }) path: string,
-  ): TaskFile | SignInRequiredError | NotFoundError | HuggingFaceUnreachableError;
+
+    ...LanguageHeader,
+  ): Localized<TaskFile> | SignInRequiredError | NotFoundError | HuggingFaceUnreachableError;
+
+  /** A page of the rows of a task's file that can be read as a table, in the file's order */
+  @get
+  @route("/{taskId}/rows")
+  rows(
+    @path benchmarkId: string,
+    @path taskId: string,
+    ...TableRowQuery,
+    ...PageQuery<50>,
+  ): TableRowPage | SignInRequiredError | NotFoundError | HuggingFaceUnreachableError;
 }

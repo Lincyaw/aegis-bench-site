@@ -1,0 +1,40 @@
+/* A table of a task file: its controls on a line, then its rows, which scroll sideways inside the table when they are wide. */
+.table { display: grid; gap: var(--space-3); min-width: 0; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.search { display: flex; align-items: center; gap: var(--space-1); }
+.searchField { width: 20rem; }
+
+.scroll { overflow-x: auto; overscroll-behavior-x: contain; }
+.grid { border-collapse: collapse; font-size: inherit; }
+.grid th, .grid td { padding: var(--space-2) var(--space-3); border-bottom: var(--rule-hairline); text-align: left; vertical-align: top; }
+.grid th { display: table-cell; white-space: nowrap; }
+.grid th > span { display: block; }
+.grid tbody tr:hover { background: var(--bg-muted); }
+.cell { display: inline-block; max-width: 28rem; overflow-wrap: anywhere; }
+.keep { color: inherit; text-decoration: underline; text-decoration-color: transparent; transition: text-decoration-color var(--duration-fast); }
+.keep:hover { text-decoration-color: var(--border-emphasis); }
+
+/* Logs and spans: a line to a row, its columns in a fixed order. */
+.logs, .spans { display: grid; margin: 0; padding: 0; list-style: none; }
+.log { border-bottom: var(--rule-hairline); }
+.log[data-open] { background: var(--bg-muted); }
+.logLine, .span {
+  display: grid;
+  grid-template-columns: 12rem 9rem 4rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-2) var(--space-1);
+  text-align: left;
+}
+.logLine:hover { background: var(--bg-muted); }
+.span { grid-template-columns: 7rem 9rem minmax(0, 1fr) 6rem 18rem; border-bottom: var(--rule-hairline); }
+.span[data-status="error"] .message { color: var(--accent-warning); }
+.level { color: var(--text-muted); }
+.level:is([data-level="warn"], [data-level="warning"]) { color: var(--ink-warn); }
+.level:is([data-level="error"], [data-level="fatal"]) { color: var(--accent-warning); }
+.message { overflow-wrap: anywhere; }
+.logDetail { display: grid; gap: var(--space-2); padding: var(--space-2) var(--space-4) var(--space-3); background: var(--bg-panel); }
+.fields { display: grid; gap: var(--space-1); margin: 0; }
+.fields > div { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: var(--space-3); }
+.fields dd { margin: 0; }

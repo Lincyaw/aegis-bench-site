@@ -3,6 +3,7 @@ import type { CombinationScope, ConsoleTaskQuery, TaskOrder } from '../api/types
 import { parseChoice, parseOffset, pathWithSearch, searchOf, type AddressTable } from './address';
 import { EMPTY_COMPARISON, parseComparisonView, type ComparisonView } from './comparison';
 import { benchmarkSectionPath, parseCombinationScope } from './console';
+import { TABLE_READING_PARAMS, parseTableReading, type TableReadingView } from './tables';
 
 /** Tasks per page of the console's task list. */
 export const TASK_LIST_PAGE_SIZE = 20;
@@ -38,7 +39,7 @@ export const TASK_RUN_VIEWS = ['entrants', 'checks'] as const;
 export type TaskRunView = (typeof TASK_RUN_VIEWS)[number];
 
 /** A task's page: the part it shows, and the combinations it keeps to, as the page the reader came from did. */
-export interface TaskPageView extends ComparisonView, CombinationScope {
+export interface TaskPageView extends ComparisonView, CombinationScope, TableReadingView {
   tab: TaskTab;
   view: TaskRunView;
 
@@ -51,13 +52,14 @@ export interface TaskPageView extends ComparisonView, CombinationScope {
 
 /** Every parameter a task's page keeps in its address, with the value the address leaves unsaid. */
 export const TASK_PAGE_PARAMS: AddressTable<TaskPageView> = {
-  tab: 'content', view: 'entrants', file: undefined, version: undefined, model: undefined, harness: undefined, ...EMPTY_COMPARISON,
+  tab: 'content', view: 'entrants', file: undefined, version: undefined, model: undefined, harness: undefined, ...EMPTY_COMPARISON, ...TABLE_READING_PARAMS,
 };
 
 export function parseTaskPageView(params: URLSearchParams): TaskPageView {
   return {
     tab: parseChoice(params, 'tab', TASK_TABS) ?? TASK_PAGE_PARAMS.tab, view: parseChoice(params, 'view', TASK_RUN_VIEWS) ?? TASK_PAGE_PARAMS.view,
     file: params.get('file') ?? undefined, version: params.get('version') ?? undefined, ...parseCombinationScope(params), ...parseComparisonView(params),
+    ...parseTableReading(params),
   };
 }
 

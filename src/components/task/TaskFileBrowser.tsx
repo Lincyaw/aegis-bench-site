@@ -1,20 +1,26 @@
 import { clsx } from 'clsx';
 import { Suspense, useDeferredValue, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { TaskFile } from '../../api/types';
+import type { FileTag, TableRowPage, TableRowQuery, TaskFile } from '../../api/types';
+import type { TableReadingView } from '../../routes/tables';
 import { Loading, Tag } from '../../ui/content';
 import content from '../../ui/content.module.css';
 import { ChevronIcon, MoreButton } from '../../ui/controls';
-import { InfoHint } from '../../ui/hint';
+import { Hint, InfoHint } from '../../ui/hint';
 import { HuggingFaceBoundary, HuggingFaceLink } from '../run/HuggingFace';
 import { directoriesHolding, formatSize, nameOf, type BrowsedEntry, type DirectoryPages } from './files';
+import { TableFile } from './TableFile';
 import styles from './TaskFileBrowser.module.css';
 
 /** Where the browser reads a task's directory from: the public site's or the console's API, each with its own hooks. */
 export interface TaskFileSource {
   useDirectory: (directory: string) => DirectoryPages;
   useFile: (path: string) => TaskFile;
+  useRows: (query: TableRowQuery) => TableRowPage;
 }
+
+/** Where a page shows a task's file, and its table read as given; the address the browser's links and controls go to. */
+export type TaskFileAddress = (file: string, reading: Partial<TableReadingView>) => string;
 
 /** What the tree needs to draw an entry and to report a choice. */
 interface Tree {
@@ -28,10 +34,12 @@ interface Tree {
 /**
  * A task's Harbor directory: its tree on one side, the open file on the other. The directories that hold the open file
  * start expanded; `className` sizes the browser for the page it sits in, and `about` explains the directory beneath
- * its tree. A task whose files are kept on Hugging Face links its directory there.
+ * its tree. A task whose files are kept on Hugging Face links its directory there. A file read as a table is read as
+ * the page's address says, and `addressOf` writes the address of another reading or another file.
  */
-export function TaskFileBrowser({ source, open, onOpen, about, huggingFaceUrl, className }: {
-  source: TaskFileSource; open: string; onOpen: (file: string) => void; about: string; huggingFaceUrl?: string; className?: string;
+export function TaskFileBrowser({ source, open, onOpen, reading, addressOf, about, huggingFaceUrl, className }: {
+  source: TaskFileSource; open: string; onOpen: (file: string) => void; reading: TableReadingView; addressOf: TaskFileAddress; about: string;
+  huggingFaceUrl?: string; className?: string;
 }) {
   const { t } = useTranslation();
   // The open file stays in view until the next one arrives.
@@ -66,7 +74,7 @@ export function TaskFileBrowser({ source, open, onOpen, about, huggingFaceUrl, c
       <section className={styles.viewer} aria-label={t('tasks.file')}>
         <HuggingFaceBoundary resetKey={shown}>
           <Suspense fallback={<Loading />}>
-            <FileView source={source} path={shown} />
+            <FileView source={source} path={shown} reading={reading} addressOf={addressOf} />
           </Suspense>
         </HuggingFaceBoundary>
       </section>
@@ -114,6 +122,7 @@ export function EntryRow({ tree, entry }: { tree: Tree; entry: BrowsedEntry }) {
       <span className={styles.chevron}>{directory && !closed && <ChevronIcon />}</span>
       <span className={clsx(styles.name, 't-small')}>{nameOf(entry.path)}{directory && '/'}</span>
       <span className={styles.aside}>
+        <FileTags tags={entry.tags} />
         {entry.mark && <Tag dashed>{entry.mark.label}</Tag>}
         {entry.size !== undefined && <span className="t-micro c-faint">{formatSize(entry.size)}</span>}
       </span>
@@ -121,18 +130,36 @@ export function EntryRow({ tree, entry }: { tree: Tree; entry: BrowsedEntry }) {
   );
 }
 
-/** A file's text as it is, with its size and type; a long file shows its start. */
-export function FileView({ source, path }: { source: TaskFileSource; path: string }) {
+/** The tags a task gives a file or directory, each saying what it means when the reader rests on it. */
+export function FileTags({ tags }: { tags: FileTag[] }) {
+  const { t } = useTranslation();
+  return tags.map(tag => (
+    <Hint key={`${tag.name}:${tag.label}`} content={tag.partial ? <>{tag.about}<br />{t('tasks.partialAbout')}</> : tag.about}>
+      <span className={styles.tag}>
+        <Tag accent={tag.tone === 'accent'} dashed={tag.tone === 'dashed' || tag.partial}>
+          {t(tag.partial ? 'tasks.partialTag' : 'tasks.tag', { name: tag.name, label: tag.label })}
+        </Tag>
+      </span>
+    </Hint>
+  ));
+}
+
+/** A file as it is, with its tags, size and type: its text, of which a long file shows its start, or its table. */
+export function FileView({ source, path, reading, addressOf }: { source: TaskFileSource; path: string; reading: TableReadingView; addressOf: TaskFileAddress }) {
   const { t } = useTranslation();
   const file = source.useFile(path);
   return (
     <div className={styles.file}>
       <header className={styles.fileHead}>
-        <span className="t-mono">{file.path}</span>
-        <span className="t-micro c-faint">{formatSize(file.size)} · {file.mediaType}</span>
+        <span className={styles.filePath}><span className="t-mono">{file.path}</span><FileTags tags={file.tags} /></span>
+        <span className="t-micro c-faint">
+          {formatSize(file.size)} · {file.mediaType}
+          {file.table && ` · ${t('tasks.asTable')} · ${t('tasks.tableSize', { rows: file.table.rows.toLocaleString(), columns: file.table.columns.length })}`}
+        </span>
       </header>
       {file.truncated && <p className="t-micro c-faint">{t('tasks.truncated')}</p>}
-      {file.text === undefined ? <p className="t-small c-faint">{t('tasks.binary')}</p> : <pre className={clsx(content.panel, styles.text)}>{file.text}</pre>}
+      {file.table && <TableFile source={source} path={file.path} table={file.table} reading={reading} addressOf={addressOf} />}
+      {!file.table && (file.text === undefined ? <p className="t-small c-faint">{t('tasks.binary')}</p> : <pre className={clsx(content.panel, styles.text)}>{file.text}</pre>)}
     </div>
   );
 }

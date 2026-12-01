@@ -30,6 +30,13 @@ export type TaskPage = Schemas['TaskPage'];
 export type TaskEntry = Schemas['TaskEntry'];
 export type TaskEntryKind = Schemas['TaskEntryKind'];
 export type TaskFile = Schemas['TaskFile'];
+export type FileTag = Schemas['FileTag'];
+export type TableShape = Schemas['TableShape'];
+export type TableColumn = Schemas['TableColumn'];
+export type TableView = Schemas['TableView'];
+export type LogsView = Schemas['LogsView'];
+export type TracesView = Schemas['TracesView'];
+export type TableRowPage = Schemas['TableRowPage'];
 export type WithheldReason = Schemas['WithheldReason'];
 export type TaskRuns = Schemas['TaskRuns'];
 export type CombinationRuns = Schemas['CombinationRuns'];
@@ -199,6 +206,15 @@ export interface ConsoleTaskQuery {
   spread?: TaskSpread;
   order: TaskOrder;
   offset: number;
+}
+
+/** What a table of a task's file asks for: the file, the conditions as the spec's TableRowQuery writes them, and the page. */
+export interface TableRowQuery {
+  path: string;
+  equals: string[];
+  contains: string[];
+  offset: number;
+  limit: number;
 }
 
 /** What the console's run list asks for: the task and the combinations it keeps to, the filters and the page. */

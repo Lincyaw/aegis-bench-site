@@ -6,7 +6,7 @@ import {
 } from './benchmarks';
 import { consoleHandlers } from './consoleHandlers';
 import { modelProfile } from './models';
-import { answeringUnreachableRecords, http, localeOf, pageOf, writtenIn } from './protocol';
+import { answeringUnreachableRecords, http, localeOf, pageOf, pageRangeOf, writtenIn } from './protocol';
 import {
   publishedEntrantOf, publishedEntriesOf, publishedRecentRunsOf, publishedRunRefsOf, publishedShowingOf, publishedTaskComparisonOf, publishedTaskRuns, publishedTaskSummariesOf, publishesRun,
 } from './published';
@@ -14,7 +14,8 @@ import { openedIndexes } from './records';
 import { reportHandlers } from './reportHandlers';
 import { runDetailOf } from './runs';
 import { currentSettings } from './settings';
-import { directoryEntriesOf, taskFileOf, withheldUnder } from './taskFiles';
+import { directoryEntriesOf, fileTagsOf, taskFileOf, withheldUnder } from './taskFiles';
+import { rowConditionsOf, tableRowsOf } from './tables';
 import { combinationTasksOf, keepingOutcome, taskRunsOf, taskSummaryOf } from './tasks';
 import { traceOf, trajectoryOf } from './trajectories';
 import { workspaceHandlers } from './workspaceHandlers';
@@ -103,33 +104,49 @@ export const publicHandlers = [
     return task ? response(200).json(task) : response(404).json({ message: `no task ${params.taskId} in ${params.benchmarkId}` });
   }),
 
-  http.get('/benchmarks/{benchmarkId}/tasks/{taskId}/files', async ({ params, query, response }) => {
-    const files = hasBenchmark(params.benchmarkId) ? taskOf(params.benchmarkId, params.taskId)?.files : undefined;
+  http.get('/benchmarks/{benchmarkId}/tasks/{taskId}/files', async ({ params, query, request, response }) => {
+    const task = hasBenchmark(params.benchmarkId) ? taskOf(params.benchmarkId, params.taskId) : undefined;
+    const locale = localeOf(request);
     const directory = query.get('dir') ?? '';
-    const entries = files && directoryEntriesOf(files, directory);
-    if (!files || !entries) {
+    const entries = task && directoryEntriesOf(task.files, directory, path => fileTagsOf(params.benchmarkId, task, path, locale));
+    if (!task || !entries) {
       return response(404).json({ message: `no directory "${directory}" in ${params.taskId} of ${params.benchmarkId}` });
     }
-    const withheld = directory === '' ? undefined : withheldUnder(files, directory);
+    const withheld = directory === '' ? undefined : withheldUnder(task.files, directory);
     if (withheld) {
       return response(403).json({ message: `${directory} is not published`, reason: withheld });
     }
     await delay(60);
-    return response(200).json(pageOf(entries, query, '/benchmarks/{benchmarkId}/tasks/{taskId}/files'));
+    return response(200).json(pageOf(entries, query, '/benchmarks/{benchmarkId}/tasks/{taskId}/files'), writtenIn(locale));
   }),
 
-  http.get('/benchmarks/{benchmarkId}/tasks/{taskId}/file', async ({ params, query, response }) => {
+  http.get('/benchmarks/{benchmarkId}/tasks/{taskId}/file', async ({ params, query, request, response }) => {
     const path = query.get('path');
-    const file = (hasBenchmark(params.benchmarkId) ? taskOf(params.benchmarkId, params.taskId)?.files : undefined)?.find(candidate => candidate.path === path);
-    if (!file) {
+    const task = hasBenchmark(params.benchmarkId) ? taskOf(params.benchmarkId, params.taskId) : undefined;
+    const file = task?.files.find(candidate => candidate.path === path);
+    if (!task || !file) {
       return response(404).json({ message: `no file "${path}" in ${params.taskId} of ${params.benchmarkId}` });
     }
     if (file.withheld) {
       return response(403).json({ message: `${file.path} is not published`, reason: file.withheld });
     }
-    const published = await taskFileOf(params.benchmarkId, params.taskId, file);
+    const locale = localeOf(request);
+    const published = await taskFileOf(params.benchmarkId, task, file, locale);
     await delay(60);
-    return response(200).json(published);
+    return response(200).json(published, writtenIn(locale));
+  }),
+
+  http.get('/benchmarks/{benchmarkId}/tasks/{taskId}/rows', async ({ params, query, response }) => {
+    const path = query.get('path');
+    const file = (hasBenchmark(params.benchmarkId) ? taskOf(params.benchmarkId, params.taskId)?.files : undefined)?.find(candidate => candidate.path === path);
+    if (!file?.table) {
+      return response(404).json({ message: `no file "${path}" read as a table in ${params.taskId} of ${params.benchmarkId}` });
+    }
+    if (file.withheld) {
+      return response(403).json({ message: `${file.path} is not published`, reason: file.withheld });
+    }
+    const { offset, limit } = pageRangeOf(query, '/benchmarks/{benchmarkId}/tasks/{taskId}/rows');
+    return response(200).json(await tableRowsOf(benchmarkOf(params.benchmarkId).record, file.table, rowConditionsOf(query), offset, limit));
   }),
 
   http.get('/benchmarks/{benchmarkId}/tasks/{taskId}/runs', async ({ params, query, request, response }) => {

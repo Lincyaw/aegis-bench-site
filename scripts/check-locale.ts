@@ -18,6 +18,7 @@ export const SAME_TEXT_ALLOWED = new Map<string, string>([
   ['landing.updates.0.date', 'a date in ISO form'],
   ['landing.updates.1.date', 'a date in ISO form'],
   ['landing.updates.2.date', 'a date in ISO form'],
+  ['tasks.tag', 'only placeholders and a separator'],
 ]);
 
 /** Every text of a catalogue, keyed by its dotted path. */

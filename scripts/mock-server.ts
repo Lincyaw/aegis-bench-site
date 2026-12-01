@@ -8,7 +8,7 @@ import { contractHandler } from '../src/mocks/contract';
 import { handlers } from '../src/mocks/handlers';
 import { DATA_DIRECTORY, openRecords } from '../src/mocks/records';
 import { lockConsole } from '../src/mocks/session';
-import { dataReaderAt } from './dataReader';
+import { dataReaderAt, fileOpenerAt } from './dataReader';
 import { MOCK_HOST, MOCK_ORIGIN, MOCK_PORT } from './mockAddress';
 
 /*
@@ -23,7 +23,8 @@ export const DOCS_PATH = '/docs';
 export const CONSOLE_PASSWORD_VARIABLE = 'CONSOLE_PASSWORD';
 
 // The site's public directory holds the data directory the build publishes.
-await openRecords(dataReaderAt(new URL(`../public/${DATA_DIRECTORY}/`, import.meta.url)));
+const dataDirectory = new URL(`../public/${DATA_DIRECTORY}/`, import.meta.url);
+await openRecords(dataReaderAt(dataDirectory), fileOpenerAt(dataDirectory));
 
 // A server that shows real records opens its console only to the password it is given.
 const consolePassword = process.env[CONSOLE_PASSWORD_VARIABLE];

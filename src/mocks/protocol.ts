@@ -53,9 +53,13 @@ export function combinationScopeOf(query: { get(name: 'model' | 'harness'): stri
   return { model: query.get('model') ?? undefined, harness: query.get('harness') ?? undefined };
 }
 
+/** Where the page a request asks for with the spec's PageQuery parameters starts and how long it is, as the operation at the path declares them. */
+export function pageRangeOf(query: { get(name: 'offset' | 'limit'): string | null }, path: keyof paths) {
+  return { offset: Number(query.get('offset') ?? queryDefaultOf<number>(path, 'offset')), limit: Number(query.get('limit') ?? defaultPageSizeOf(path)) };
+}
+
 /** The page of a list a request asks for with the spec's PageQuery parameters, which the operation at the path declares, and the length of the whole list. */
 export function pageOf<Item>(list: readonly Item[], query: { get(name: 'offset' | 'limit'): string | null }, path: keyof paths) {
-  const offset = Number(query.get('offset') ?? queryDefaultOf<number>(path, 'offset'));
-  const limit = Number(query.get('limit') ?? defaultPageSizeOf(path));
+  const { offset, limit } = pageRangeOf(query, path);
   return { items: list.slice(offset, offset + limit), total: list.length };
 }

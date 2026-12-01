@@ -18,6 +18,7 @@ using AegisBench.Console;
  *   benchmarks/<benchmark>/benchmark.json     BenchmarkFile
  *   benchmarks/<benchmark>/tasks.json         TaskListFile
  *   benchmarks/<benchmark>/tasks/<task>/…     the task's Harbor directory, files as they are
+ *   benchmarks/<benchmark>/tables/<task>/…    Parquet copies of task files the site reads as tables, at the files' paths
  *   benchmarks/<benchmark>/runs.json          RunIndexFile
  *   benchmarks/<benchmark>/runs/<run>/run.json         RunFile
  *   benchmarks/<benchmark>/runs/<run>/trajectory.json  TrajectoryFile
@@ -28,7 +29,7 @@ using AegisBench.Console;
  *   benchmarks/<benchmark>/hunts.json         HuntListFile
  *   benchmarks/<benchmark>/releases.json      ReleaseListFile
  *
- * A benchmark that keeps its runs/ and tasks/ on Hugging Face lays them out the same way under the directory its
+ * A benchmark that keeps its runs/, tasks/ and tables/ on Hugging Face lays them out the same way under the directory its
  * benchmark.json names; the task files the public site withholds stay in the data directory.
  */
 @jsonSchema
@@ -132,8 +133,27 @@ model BenchmarkFile {
   @minItems(1)
   worldLayers?: WorldLayerRecord[];
 
-  /** Where the benchmark keeps its runs/ and tasks/ when they are not in the data directory */
+  /** The kinds of tag the benchmark's tasks put on their files */
+  fileTagKinds?: FileTagKindRecord[];
+
+  /** The views the benchmark's tables are read in besides the plain table, each for the files its pattern matches */
+  fileViews?: FileViewRecord[];
+
+  /** Where the benchmark keeps its runs/, tasks/ and tables/ when they are not in the data directory */
   huggingFace?: HuggingFaceDirectory;
+}
+
+model FileTagKindRecord {
+  id: string;
+  name: TextByLocale;
+  tone: FileTagTone;
+}
+
+model FileViewRecord {
+  /** A glob over paths from a task's root, such as "**\/telemetry/otel_logs.native" */
+  pattern: string;
+
+  view: TableView;
 }
 
 /** The pages whose parts differ by benchmark, each with the blocks it is made of for this benchmark. */
@@ -240,6 +260,9 @@ model TaskRecord {
   /** Every file of the task's Harbor directory */
   files: TaskFileRecord[];
 
+  /** The tags the task puts on its files, of the kinds benchmark.json declares */
+  fileTags?: FileTagRecord[];
+
   /** Every version the task went through, newest first; the first is the current one */
   revisions: RevisionRecord[];
 
@@ -261,6 +284,25 @@ model TaskFileRecord {
 
   /** Why the public site withholds the file, if it does */
   withheld?: WithheldReason;
+
+  /**
+   * Where the site reads the file as a table: a Parquet file in the benchmark's directory, which for a Parquet file of
+   * the task is the file itself under tasks/<task>/, and for a file in another format its copy under tables/<task>/
+   */
+  table?: string;
+}
+
+/** A tag on the files and directories its paths name, and on everything a named directory holds. */
+model FileTagRecord {
+  /** A kind benchmark.json declares */
+  kind: string;
+
+  label: string;
+  about: string;
+
+  /** Paths from the task's root */
+  @minItems(1)
+  paths: string[];
 }
 
 /** A version of the task; the runs that answered it are counted from runs.json. */

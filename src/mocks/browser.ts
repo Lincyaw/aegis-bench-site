@@ -1,3 +1,4 @@
+import { asyncBufferFromUrl } from 'hyparquet';
 import { setupWorker } from 'msw/browser';
 import { handlers } from './handlers';
 import { DATA_DIRECTORY, openRecords } from './records';
@@ -11,7 +12,7 @@ await openRecords(async path => {
     throw new Error(`${url.href} answered ${response.status}`);
   }
   return response.text();
-});
+}, path => asyncBufferFromUrl({ url: new URL(path, dataDirectory).href }));
 
 /*
  * During development every exchange is checked against the spec; the published demo answers without the check, so

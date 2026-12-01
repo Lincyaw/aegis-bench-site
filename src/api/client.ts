@@ -4,7 +4,7 @@ import { useLocale } from '../i18n/localeContext';
 import { ApiError, HUGGING_FACE_UNREACHABLE_STATUS, HuggingFaceUnreachableError } from './errors';
 import type { paths } from './schema';
 import { API_ROOT } from './server';
-import type { HuggingFaceUnreachableAnswer, LeaderboardView, Locale, RunOutcome, TaskPage } from './types';
+import type { HuggingFaceUnreachableAnswer, LeaderboardView, Locale, RunOutcome, TableRowQuery, TaskPage } from './types';
 
 export type * from './types';
 
@@ -142,18 +142,30 @@ export function useTask(benchmarkId: string, taskId: string) {
 
 /** One directory of a task's Harbor directory, a page of entries at a time; the root when dir is empty. */
 export function useTaskEntryPages(benchmarkId: string, taskId: string, dir: string, pageSize: number) {
+  const locale = useLocale();
   return useSuspenseInfiniteQuery({
-    queryKey: ['taskEntries', benchmarkId, taskId, dir, pageSize],
-    queryFn: ({ pageParam }) => responseBody(api.GET('/benchmarks/{benchmarkId}/tasks/{taskId}/files', { params: { path: { benchmarkId, taskId }, query: { dir, offset: pageParam, limit: pageSize } } })),
+    queryKey: ['taskEntries', benchmarkId, taskId, dir, pageSize, locale],
+    queryFn: ({ pageParam }) => responseBody(api.GET('/benchmarks/{benchmarkId}/tasks/{taskId}/files', {
+      params: { path: { benchmarkId, taskId }, query: { dir, offset: pageParam, limit: pageSize }, header: languageHeader(locale) },
+    })),
     initialPageParam: 0,
     getNextPageParam: nextPageOffset,
   });
 }
 
 export function useTaskFile(benchmarkId: string, taskId: string, path: string) {
+  const locale = useLocale();
   return useSuspenseQuery({
-    queryKey: ['taskFile', benchmarkId, taskId, path],
-    queryFn: () => responseBody(api.GET('/benchmarks/{benchmarkId}/tasks/{taskId}/file', { params: { path: { benchmarkId, taskId }, query: { path } } })),
+    queryKey: ['taskFile', benchmarkId, taskId, path, locale],
+    queryFn: () => responseBody(api.GET('/benchmarks/{benchmarkId}/tasks/{taskId}/file', { params: { path: { benchmarkId, taskId }, query: { path }, header: languageHeader(locale) } })),
+  }).data;
+}
+
+/** A page of the rows of a task file read as a table, of those the query keeps. */
+export function useTaskFileRows(benchmarkId: string, taskId: string, query: TableRowQuery) {
+  return useSuspenseQuery({
+    queryKey: ['taskFileRows', benchmarkId, taskId, query],
+    queryFn: () => responseBody(api.GET('/benchmarks/{benchmarkId}/tasks/{taskId}/rows', { params: { path: { benchmarkId, taskId }, query } })),
   }).data;
 }
 

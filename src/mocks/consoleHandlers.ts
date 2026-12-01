@@ -11,7 +11,7 @@ import {
   tagCountsOf, taskEntrantRunsOf, taskGradingOf, taskRowOf,
 } from './consoleTasks';
 import { filteredTrialsOf, huntById, huntOf, huntTrialOf, runHuntFindingsOf } from './hunts';
-import { combinationScopeOf, http, localeOf, pageOf, writtenIn } from './protocol';
+import { combinationScopeOf, http, localeOf, pageOf, pageRangeOf, writtenIn } from './protocol';
 import { benchmarksPublishingModel, publishesRun } from './published';
 import { openedIndexes } from './records';
 import { contentProblemOf, createDraft, discardDraft, draftOf, makeCurrent, releaseById, releaseDetailOf, releaseSummaryOf, releasesOf, restoreRelease, updateDraft } from './releases';
@@ -20,6 +20,7 @@ import { replayOf } from './replays';
 import { releaseOverview } from './workspace';
 import { consoleBenchmarkOf, overviewOf, rankingIn, unknownScopeMessage } from './results';
 import { taskFileOf } from './taskFiles';
+import { rowConditionsOf, tableRowsOf } from './tables';
 import { traceOf, trajectoryOf } from './trajectories';
 import { SIGN_IN_REQUIRED, sessionUserOf } from './session';
 
@@ -95,12 +96,15 @@ export const consoleHandlers = [
     return task ? response(200).json(await taskGradingOf(params.benchmarkId, task)) : response(404).json({ message: `no task ${params.taskId} in ${params.benchmarkId}` });
   }),
 
-  http.get('/console/benchmarks/{benchmarkId}/tasks/{taskId}/reference', async ({ cookies, params, response }) => {
+  http.get('/console/benchmarks/{benchmarkId}/tasks/{taskId}/reference', async ({ cookies, params, request, response }) => {
     if (!sessionUserOf(cookies)) {
       return response(401).json(SIGN_IN_REQUIRED);
     }
+    const locale = localeOf(request);
     const task = namedTaskOf(params.benchmarkId, params.taskId);
-    return task ? response(200).json(await referenceFilesOf(params.benchmarkId, task)) : response(404).json({ message: `no task ${params.taskId} in ${params.benchmarkId}` });
+    return task
+      ? response(200).json(await referenceFilesOf(params.benchmarkId, task, locale), writtenIn(locale))
+      : response(404).json({ message: `no task ${params.taskId} in ${params.benchmarkId}` });
   }),
 
   http.get('/console/benchmarks/{benchmarkId}/tasks/{taskId}/results', async ({ cookies, params, query, request, response }) => {
@@ -158,18 +162,19 @@ export const consoleHandlers = [
     return task ? response(200).json(revisionsOf(params.benchmarkId, task)) : response(404).json({ message: `no task ${params.taskId} in ${params.benchmarkId}` });
   }),
 
-  http.get('/console/benchmarks/{benchmarkId}/tasks/{taskId}/files', async ({ cookies, params, query, response }) => {
+  http.get('/console/benchmarks/{benchmarkId}/tasks/{taskId}/files', async ({ cookies, params, query, request, response }) => {
     if (!sessionUserOf(cookies)) {
       return response(401).json(SIGN_IN_REQUIRED);
     }
+    const locale = localeOf(request);
     const directory = query.get('dir') ?? '';
     const task = namedTaskOf(params.benchmarkId, params.taskId);
-    const entries = task && consoleEntriesOf(task, directory);
+    const entries = task && consoleEntriesOf(params.benchmarkId, task, directory, locale);
     if (!entries) {
       return response(404).json({ message: `no directory "${directory}" in ${params.taskId} of ${params.benchmarkId}` });
     }
     await delay(60);
-    return response(200).json(pageOf(entries, query, '/console/benchmarks/{benchmarkId}/tasks/{taskId}/files'));
+    return response(200).json(pageOf(entries, query, '/console/benchmarks/{benchmarkId}/tasks/{taskId}/files'), writtenIn(locale));
   }),
 
   http.get('/console/benchmarks/{benchmarkId}/models', async ({ cookies, params, request, response }) => {
@@ -527,17 +532,32 @@ export const consoleHandlers = [
     return event ? response(200).json(event) : response(404).json({ message: `run ${params.runId} has no event ${params.index}` });
   }),
 
-  http.get('/console/benchmarks/{benchmarkId}/tasks/{taskId}/file', async ({ cookies, params, query, response }) => {
+  http.get('/console/benchmarks/{benchmarkId}/tasks/{taskId}/file', async ({ cookies, params, query, request, response }) => {
+    if (!sessionUserOf(cookies)) {
+      return response(401).json(SIGN_IN_REQUIRED);
+    }
+    const locale = localeOf(request);
+    const path = query.get('path');
+    const task = namedTaskOf(params.benchmarkId, params.taskId);
+    const file = task?.files.find(candidate => candidate.path === path);
+    if (!task || !file) {
+      return response(404).json({ message: `no file "${path}" in ${params.taskId} of ${params.benchmarkId}` });
+    }
+    const whole = await taskFileOf(params.benchmarkId, task, file, locale);
+    await delay(60);
+    return response(200).json(whole, writtenIn(locale));
+  }),
+
+  http.get('/console/benchmarks/{benchmarkId}/tasks/{taskId}/rows', async ({ cookies, params, query, response }) => {
     if (!sessionUserOf(cookies)) {
       return response(401).json(SIGN_IN_REQUIRED);
     }
     const path = query.get('path');
-    const file = namedTaskOf(params.benchmarkId, params.taskId)?.files.find(candidate => candidate.path === path);
-    if (!file) {
-      return response(404).json({ message: `no file "${path}" in ${params.taskId} of ${params.benchmarkId}` });
+    const table = namedTaskOf(params.benchmarkId, params.taskId)?.files.find(candidate => candidate.path === path)?.table;
+    if (!table) {
+      return response(404).json({ message: `no file "${path}" read as a table in ${params.taskId} of ${params.benchmarkId}` });
     }
-    const whole = await taskFileOf(params.benchmarkId, params.taskId, file);
-    await delay(60);
-    return response(200).json(whole);
+    const { offset, limit } = pageRangeOf(query, '/console/benchmarks/{benchmarkId}/tasks/{taskId}/rows');
+    return response(200).json(await tableRowsOf(benchmarkOf(params.benchmarkId).record, table, rowConditionsOf(query), offset, limit));
   }),
 ];

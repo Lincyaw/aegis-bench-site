@@ -5,8 +5,8 @@ import { InfoHint } from './hint';
 import styles from './content.module.css';
 
 /** A label that is not clickable, such as a version or a state. */
-export function Tag({ children, dashed = false }: { children: ReactNode; dashed?: boolean }) {
-  return <span className={clsx(styles.tag, dashed && styles.dashed, 't-micro')}>{children}</span>;
+export function Tag({ children, dashed = false, accent = false }: { children: ReactNode; dashed?: boolean; accent?: boolean }) {
+  return <span className={clsx(styles.tag, dashed && styles.dashed, accent && styles.accent, 't-micro')}>{children}</span>;
 }
 
 /**

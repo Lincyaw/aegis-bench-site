@@ -1,3 +1,4 @@
+import type { AsyncBuffer } from 'hyparquet';
 import type {
   BenchmarkFile, Catalog, FootprintFile, HuntRecord, Member, PublishedRelease, ReplayPanelBlock, ReportDraftRecord, RunFact, RunFile, Settings, SignalsFile, StepAnnotation,
   TaskFileRecord, TaskRecord, Trajectory, WorldFile,
@@ -18,6 +19,9 @@ export const HUGGING_FACE_ORIGIN = 'https://huggingface.co';
 
 /** Reads the text of a file, given its path in the data directory or its URL elsewhere; it fails when the file cannot be read. */
 export type DataReader = (path: string) => Promise<string>;
+
+/** Opens a file, given as a DataReader's files are, to be read a byte range at a time, as a large table is read. */
+export type FileOpener = (path: string) => Promise<AsyncBuffer>;
 
 /** One benchmark's indexes. */
 export interface BenchmarkIndexes {
@@ -58,6 +62,7 @@ export class HuggingFaceReadError extends Error {
 }
 
 let reader: DataReader | undefined;
+let opener: FileOpener | undefined;
 let indexes: Indexes | undefined;
 
 /*
@@ -75,6 +80,13 @@ export function openedReader(): DataReader {
     throw new Error('the data directory is not open');
   }
   return reader;
+}
+
+export function openedOpener(): FileOpener {
+  if (!opener) {
+    throw new Error('the data directory is not open');
+  }
+  return opener;
 }
 
 /** A read kept for the path until it fails or falls out of the most recently read files. */
@@ -101,8 +113,9 @@ export function readJson<Value>(path: string): Promise<Value> {
 }
 
 /** Reads the catalog and every benchmark's indexes; the server answers no request before this has finished. */
-export async function openRecords(read: DataReader): Promise<void> {
+export async function openRecords(read: DataReader, open: FileOpener): Promise<void> {
   reader = read;
+  opener = open;
   const [catalog, members, settings, reports] = await Promise.all([
     readJson<Catalog>('catalog.json'), readJson<Member[]>('members.json'), readJson<Settings>('settings.json'), readJson<ReportDraftRecord[]>('reports.json'),
   ]);
@@ -217,4 +230,10 @@ export function readTaskFile(record: BenchmarkFile, taskId: string, file: TaskFi
   return file.withheld
     ? readText(dataDirectoryPathOf(record.id, `${taskDirectoryOf(taskId)}/${file.path}`))
     : readFromDirectory(record, taskDirectoryOf(taskId), file.path, readText);
+}
+
+/** A Parquet file a task file is read as, by its path in the benchmark's directory, opened where the benchmark keeps its tables. */
+export function openTable(record: BenchmarkFile, table: string): Promise<AsyncBuffer> {
+  const slash = table.lastIndexOf('/');
+  return readFromDirectory(record, table.slice(0, slash), table.slice(slash + 1), location => openedOpener()(location));
 }

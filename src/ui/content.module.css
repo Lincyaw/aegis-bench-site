@@ -9,6 +9,8 @@
   white-space: nowrap;
 }
 .dashed { border-style: dashed; }
+/* A tag that sets apart how something is reached, such as data the agent must request. */
+.accent { border-color: var(--accent-info); background: var(--bg-info-soft); color: var(--accent-info); }
 
 .sectionHeading { margin-bottom: var(--space-10); }
 
