@@ -113,7 +113,7 @@ export function consoleTaskOf(benchmarkId: string, task: TaskRecord, scope: Comb
     instruction: task.instruction, reportSchema: task.reportSchema, environment: task.environment, tools: task.tools,
     acceptance: task.checks.map(check => ({ checkId: check.id, requirement: check.title })), result, ...(spread && { spread }),
     entrants, solvedEntrants: entrants.filter(entrant => entrant.solved).length,
-    sizes: { checks: task.checks.length, files: task.files.length, revisions: task.revisions.length },
+    sizes: { checks: task.checks.length, files: task.files.length, revisions: task.revisions.length, references: task.files.filter(file => file.withheld).length },
     ...(huggingFaceUrl && { huggingFaceUrl }),
   };
 }

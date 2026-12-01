@@ -70,6 +70,9 @@ model TaskSizes {
   checks: int32;
   files: int32;
   revisions: int32;
+
+  /** Files the public site withholds, the reference solution and answers; a task without any has no reference tab */
+  references: int32;
 }
 
 model ConsoleTaskDetail {
