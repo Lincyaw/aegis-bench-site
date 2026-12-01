@@ -3,7 +3,7 @@ import { hasBenchmark } from './benchmarks';
 import { changeRole, inviteMember, leavesNoAdministrator, mayAdminister, memberOf, membersInOrder, recordSignIn, refusalFor, removeMember } from './members';
 import { http, localeOf, pageOf, writtenIn } from './protocol';
 import { openedIndexes } from './records';
-import { DEMO_ACCOUNT, DEMO_PASSWORD, SIGN_IN_REQUIRED, consoleUserOf, demoHint, sessionUserOf, signedInCookie, signedOut, signedOutCookie } from './session';
+import { DEMO_ACCOUNT, SIGN_IN_REQUIRED, consoleUserOf, demoHint, isDemo, opensConsole, sessionUserOf, signedInCookie, signedOut, signedOutCookie } from './session';
 import { currentSettings, updateSettings } from './settings';
 import { changelogOf, workbenchOf } from './workspace';
 
@@ -13,30 +13,31 @@ import { changelogOf, workbenchOf } from './workspace';
  */
 export const workspaceHandlers = [
   http.get('/console/session', ({ cookies, response }) => {
+    const hint = isDemo() ? { demo: demoHint() } : {};
     const user = sessionUserOf(cookies);
     if (user) {
-      return response(200).json({ user, demo: demoHint() });
+      return response(200).json({ user, ...hint });
     }
     const member = memberOf(DEMO_ACCOUNT);
-    if (signedOut(cookies) || !member) {
-      return response(200).json({ demo: demoHint() });
+    if (!isDemo() || signedOut(cookies) || !member) {
+      return response(200).json(hint);
     }
     recordSignIn(member);
-    return response(200).json({ user: consoleUserOf(member), demo: demoHint() }, { headers: { 'Set-Cookie': signedInCookie(member.account) } });
+    return response(200).json({ user: consoleUserOf(member), ...hint }, { headers: { 'Set-Cookie': signedInCookie(member.account) } });
   }),
 
   http.post('/console/session', async ({ request, response }) => {
     const { account, password } = await request.json();
     const member = memberOf(account);
     await delay(240);
-    if (!member || password !== DEMO_PASSWORD) {
+    if (!member || !opensConsole(password)) {
       return response(401).json({ message: 'the account is not a member, or the password does not match' });
     }
     recordSignIn(member);
-    return response(200).json({ user: consoleUserOf(member), demo: demoHint() }, { headers: { 'Set-Cookie': signedInCookie(account) } });
+    return response(200).json({ user: consoleUserOf(member), ...(isDemo() && { demo: demoHint() }) }, { headers: { 'Set-Cookie': signedInCookie(account) } });
   }),
 
-  http.delete('/console/session', ({ response }) => response(200).json({ demo: demoHint() }, { headers: { 'Set-Cookie': signedOutCookie() } })),
+  http.delete('/console/session', ({ response }) => response(200).json(isDemo() ? { demo: demoHint() } : {}, { headers: { 'Set-Cookie': signedOutCookie() } })),
 
   http.get('/console/members', async ({ cookies, response }) => {
     if (!sessionUserOf(cookies)) {

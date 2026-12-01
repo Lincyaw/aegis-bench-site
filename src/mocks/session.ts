@@ -20,6 +20,34 @@ export const SESSION_SECONDS = 8 * 60 * 60;
 /** The answer of every console operation but the session's own when the request carries no session. */
 export const SIGN_IN_REQUIRED = { message: 'sign in to use the console' };
 
+/**
+ * A console that is not a demo: members sign in with its password, nobody is signed in unasked, nothing hints at the
+ * password, and a session cookie carries a random token rather than the account it signs in.
+ */
+interface ConsoleLock {
+  password: string;
+
+  /** The account each token signs in */
+  sessions: Map<string, string>;
+}
+
+let lock: ConsoleLock | undefined;
+
+/** Turns the demo into a console that only its password opens, as a server that shows real records does on starting. */
+export function lockConsole(password: string) {
+  lock = { password, sessions: new Map() };
+}
+
+/** Whether the console opens to its demo account and tells its password, which a locked console never does. */
+export function isDemo(): boolean {
+  return lock === undefined;
+}
+
+/** Whether a password signs a member in. */
+export function opensConsole(password: string): boolean {
+  return password === (lock?.password ?? DEMO_PASSWORD);
+}
+
 export function consoleUserOf(member: Member): ConsoleUser {
   const initials = member.account.split(/[._-]+/).filter(Boolean).slice(0, 2).map(part => part[0].toUpperCase()).join('');
   return { account: member.account, name: member.name, initials, role: member.role, can: abilitiesOf(member.role) };
@@ -36,7 +64,8 @@ export function demoHint(): DemoHint {
 
 /** The signed-in user a request's cookies carry, if any; a session ends once its account is no longer a member. */
 export function sessionUserOf(cookies: Record<string, string>): ConsoleUser | undefined {
-  const member = memberOf(cookies[SESSION_COOKIE] ?? '');
+  const value = cookies[SESSION_COOKIE] ?? '';
+  const member = memberOf(lock ? lock.sessions.get(value) ?? '' : value);
   return member && consoleUserOf(member);
 }
 
@@ -45,8 +74,11 @@ export function signedOut(cookies: Record<string, string>): boolean {
   return cookies[SESSION_COOKIE] === '';
 }
 
+/** A new session for the account: the account itself in the demo, a token only this server knows on a locked console. */
 export function signedInCookie(account: string): string {
-  return `${SESSION_COOKIE}=${account}; Path=/; Max-Age=${SESSION_SECONDS}; SameSite=Lax`;
+  const token = crypto.randomUUID();
+  lock?.sessions.set(token, account);
+  return `${SESSION_COOKIE}=${lock ? token : account}; Path=/; Max-Age=${SESSION_SECONDS}; SameSite=Lax`;
 }
 
 /** Empties the session cookie for as long as the browser's session lasts, which tells a sign-out from no sign-in yet. */

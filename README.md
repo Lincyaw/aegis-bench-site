@@ -14,7 +14,7 @@ npm run check    # 类型检查、oxlint、样式检查、译文检查与数据�
 npm run mock     # 在本地启动 mock 服务：接口 http://127.0.0.1:4010/api，接口文档 http://127.0.0.1:4010/docs
 ```
 
-mock 的 service worker 只能在 HTTPS 或 localhost 下运行。从别的机器用 HTTP 地址打开时，页面不启动 service worker，接口请求由开发或预览服务器转发给 `npm run mock`，所以要同时运行两者，例如 `npm run mock` 加上 `npx vite preview --host`。同一台机器上并排运行两份站点时，用环境变量 `MOCK_PORT` 给每份的 mock 服务和它的预览服务器指定同一个端口。
+mock 的 service worker 只能在 HTTPS 或 localhost 下运行。从别的机器用 HTTP 地址打开时，页面不启动 service worker，接口请求由开发或预览服务器转发给 `npm run mock`，所以要同时运行两者，例如 `npm run mock` 加上 `npx vite preview --host`。同一台机器上并排运行两份站点时，用环境变量 `MOCK_PORT` 给每份的 mock 服务和它的预览服务器指定同一个端口。展示真实评测记录的站点用环境变量 `CONSOLE_PASSWORD` 启动 `npm run mock`：中台不再自动登录、不提示演示密码，成员要用这个密码登录。它只管经 mock 服务端的访问；在 localhost 打开时，浏览器里的 mock 仍是演示中台。
 
 ## 规范
 
