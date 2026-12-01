@@ -560,6 +560,7 @@ export const consoleEn: ConsoleMessages = {
       close: 'Close the details',
       maximize: 'Widen the panel over the canvas',
       restore: 'Restore the panel’s width',
+      openFile: 'Open in the task files',
       scope: 'What the panel shows',
       seen: 'As it appeared at step {{step}}',
       whole: 'Whole',

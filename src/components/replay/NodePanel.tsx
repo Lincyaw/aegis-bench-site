@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { ReplayPanelBlock } from '../../api/types';
 import { PANEL_SCOPES, type PanelScope } from '../../routes/consoleReplay';
-import { IconButton, SegmentedControl } from '../../ui/controls';
+import { IconButton, SegmentedControl, TextLink } from '../../ui/controls';
 import { CloseIcon, MaximizeIcon } from '../../ui/icons';
 import { PANEL_BLOCKS } from './blocks';
 import type { PanelBlockProps } from './panel';
@@ -11,12 +11,14 @@ import styles from './NodePanel.module.css';
 /**
  * A node in full, in the side panel. When the agent saw some of the node's data, the panel shows either what it saw at
  * the step that last showed it, the call's output first as the trajectory records it, or the node's data whole; the
- * benchmark's blocks follow in its order. The panel widens to the whole canvas for a node with much to read.
+ * benchmark's blocks follow in its order. The panel widens to the whole canvas for a node with much to read. A node
+ * whose data a task file holds links to it at `fileAddress`.
  */
-export function NodePanel({ layerName, blocks, maximized, onScope, onMaximize, onClose, ...props }: PanelBlockProps & {
+export function NodePanel({ layerName, blocks, maximized, fileAddress, onScope, onMaximize, onClose, ...props }: PanelBlockProps & {
   layerName: string;
   blocks: ReplayPanelBlock[];
   maximized: boolean;
+  fileAddress: string | undefined;
   onScope: (scope: PanelScope) => void;
   onMaximize: (maximized: boolean) => void;
   onClose: () => void;
@@ -29,6 +31,7 @@ export function NodePanel({ layerName, blocks, maximized, onScope, onMaximize, o
         <div className={styles.title}>
           <span className="t-mono">{node.id}</span>
           <span className="t-micro c-faint">{layerName}</span>
+          {fileAddress && <TextLink className="t-micro" to={fileAddress}>{t('console.replay.panel.openFile')}</TextLink>}
         </div>
         <span className={styles.actions}>
           <IconButton label={t(maximized ? 'console.replay.panel.restore' : 'console.replay.panel.maximize')} onClick={() => onMaximize(!maximized)} variant="quiet">

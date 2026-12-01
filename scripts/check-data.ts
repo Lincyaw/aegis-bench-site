@@ -174,14 +174,15 @@ export async function checkConsoleFiles(members: Member[], settings: Settings, r
   }
 }
 
-/** What a task's world says of itself: every node in a declared layer, parents in their child's layer, edges between nodes it has. */
-export function checkWorld(world: WorldFile, layerIds: Set<string>, file: string) {
+/** What a task's world says of itself and of its task: every node in a declared layer, parents in their child's layer, edges between nodes it has, task files the task has. */
+export function checkWorld(world: WorldFile, task: TaskRecord, layerIds: Set<string>, file: string) {
   checkAgainst('WorldFile', file, world);
   const nodes = new Map(world.nodes.map(node => [node.id, node]));
   expect(nodes.size === world.nodes.length, file, 'a node id appears twice');
   for (const node of world.nodes) {
     expect(layerIds.has(node.layer), file, `${node.id} lies in layer ${node.layer}, which benchmark.json does not declare`);
     expect(node.parent === undefined || nodes.get(node.parent)?.layer === node.layer, file, `${node.id} sits in ${node.parent}, which is not a node of its layer`);
+    expect(node.taskFile === undefined || task.files.some(taskFile => taskFile.path === node.taskFile), file, `${node.id} names task file ${node.taskFile}, which tasks.json does not list`);
   }
   expect(world.edges.every(edge => nodes.has(edge.from) && nodes.has(edge.to)), file, 'an edge ends at a node the world does not have');
 }
@@ -341,7 +342,7 @@ export function fileReadsOf(benchmark: BenchmarkIndexes): { reads: (() => Promis
   const categories = new Set(record.annotationCategories?.map(category => category.id));
   const layerIds = new Set(record.worldLayers?.map(layer => layer.id));
   const worldFile = (taskId: string) => dataDirectoryPathOf(record.id, `${WORLD_DIRECTORY}/${taskId}.json`);
-  const worldReads = record.worldLayers ? tasks.map(task => async () => checkWorld(await readWorld(record.id, task.id), layerIds, worldFile(task.id))) : [];
+  const worldReads = record.worldLayers ? tasks.map(task => async () => checkWorld(await readWorld(record.id, task.id), task, layerIds, worldFile(task.id))) : [];
   const runReads = runs.map(fact => async () => {
     const [run, trajectory, annotations] = await Promise.all([
       readRunFile(record, fact.id), readTrajectory(record, fact.id), record.annotationCategories ? readAnnotations(record, fact.id) : [],

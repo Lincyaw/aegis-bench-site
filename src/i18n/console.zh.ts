@@ -556,6 +556,7 @@ export const consoleZh = {
       close: '关闭详情',
       maximize: '侧栏铺满画布',
       restore: '侧栏恢复原宽度',
+      openFile: '在任务文件中打开',
       scope: '显示的内容',
       seen: '第 {{step}} 步中出现的',
       whole: '全部',

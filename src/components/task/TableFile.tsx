@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { LogsView, TableRowPage, TableShape, TracesView } from '../../api/types';
 import { useLocalizedNavigate } from '../../i18n/localeContext';
 import { LocaleLink } from '../../i18n/LocaleRouting';
+import { LIST_SEPARATOR } from '../../routes/comparison';
 import { TABLE_PAGE_SIZE, type TableReading, type TableReadingView } from '../../routes/tables';
 import { Loading } from '../../ui/content';
 import { ScopeChip, SearchField, SegmentedControl, Select, TextLink } from '../../ui/controls';
@@ -122,7 +123,8 @@ export function Cell({ context, column, value }: { context: TableContext; column
   const text = cellText(value);
   const shown = text.length > CELL_TEXT_LENGTH ? `${text.slice(0, CELL_TEXT_LENGTH)}…` : text;
   const condition = `${column}=${text}`;
-  const keeps = text !== '' && text.length <= CELL_TEXT_LENGTH && !reading.equals.includes(condition);
+  // The address joins conditions with the list separator, so a value holding it cannot be one.
+  const keeps = text !== '' && text.length <= CELL_TEXT_LENGTH && !text.includes(LIST_SEPARATOR) && !reading.equals.includes(condition);
   return keeps
     ? <LocaleLink className={clsx(styles.cell, styles.keep)} title={t('tasks.keepValue', { column })} to={addressOf(path, { ...reading, offset: 0, equals: [...reading.equals, condition] })}>{shown}</LocaleLink>
     : <span className={styles.cell} title={text}>{shown}</span>;
@@ -213,7 +215,7 @@ export function TraceRows({ context, view, page }: { context: TableContext; view
               <span className="t-small">{span.node}</span>
               <span className={clsx(styles.message, 't-mono')}>{span.name}</span>
               <span className="t-mono c-muted">{milliseconds.toFixed(1)} ms</span>
-              <span className="t-mono"><Cell context={context} column={view.trace} value={span.traceId} /></span>
+              <LocaleLink className={clsx(styles.cell, styles.keep, 't-mono')} to={addressOf(path, { reading: 'traces', equals: [`${view.trace}=${span.traceId}`] })}>{span.traceId}</LocaleLink>
             </li>
           );
         })}

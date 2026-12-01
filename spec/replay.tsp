@@ -76,6 +76,9 @@ model WorldNode {
   /** Everything else the world records about the node, shown as it is */
   attrs?: Record<unknown>;
 
+  /** The file of the task's directory that holds the node's data, such as a table's dump; the replay links to it */
+  taskFile?: string;
+
   /**
    * A file's text, or the text of a part of one, such as a function's in its file. A part's lines are numbered as they
    * stand in the nearest node above it whose text holds them.

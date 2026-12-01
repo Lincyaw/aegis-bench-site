@@ -17,6 +17,7 @@ import { OutcomeBadge } from '../../../components/run/Outcome';
 import { consoleBenchmarkPath } from '../../../routes/console';
 import { REPLAY_VIEWS, parseReplayView, replaySearch, type ReplayView } from '../../../routes/consoleReplay';
 import { consoleRunPath, consoleRunsPath } from '../../../routes/consoleRuns';
+import { consoleTaskPath } from '../../../routes/consoleTasks';
 import { publicRunCounterpartOf } from '../../../routes/publicCounterpart';
 import { FullscreenIcon, IconButton, SegmentedControl, ToggleChip } from '../../../ui/controls';
 import { useFullscreen } from '../../../ui/fullscreen';
@@ -194,6 +195,7 @@ export function RunReplayPage() {
               members={frame.nodes.filter(node => node.parent === selected.id)}
               firstLine={firstLineOf(selected, frame.nodes)} edit={edited && { ...edited, firstLine: editedNode ? firstLineOf(editedNode, editedNodes) : 1 }}
               maximized={maximized} onMaximize={setMaximized} onScope={value => onView({ scope: value })}
+              fileAddress={selected.taskFile && consoleTaskPath(benchmark.id, run.task.id, { tab: 'files', file: selected.taskFile })}
               onStep={id => onView({ step: id })} onSelect={id => onView({ node: id, scope: undefined })} onClose={() => onView({ node: undefined, scope: undefined })}
             />
           </>
