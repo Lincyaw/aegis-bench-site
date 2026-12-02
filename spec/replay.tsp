@@ -32,6 +32,12 @@ model WorldLayer {
 
   /** The layer's own words for statuses, where the replay's would not fit, such as passed and failed for tests */
   statuses?: StatusWords;
+
+  /**
+   * Whether the footprint view draws the layer whole rather than only what the run touched, such as a reference the run
+   * is read against
+   */
+  drawnWhole?: boolean;
 }
 
 /**

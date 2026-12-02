@@ -129,7 +129,7 @@ public/data/
   - `graph` 是有向图，例如模块导入、服务调用；父节点画成框，框住它的子节点，例如包框住它的模块。
   - `groups` 把节点画在父节点的框里，例如主机上的 pod、测试文件里的用例，只嵌套一级。
 
-  一层可以用 `statuses` 给节点的状态起自己的名字，例如测试层把 `down` 叫作「失败」；没起名的状态沿用回放的「降级」「中断」。
+  一层可以用 `statuses` 给节点的状态起自己的名字，例如测试层把 `down` 叫作「失败」；没起名的状态沿用回放的「降级」「中断」。写了 `drawnWhole: true` 的层在「足迹」视图里也整层画出，例如运行要对照的参考。
 
   声明之后，每道任务都要有 `worlds/<任务>.json`，每次运行都要有 `footprint.json`；运行留不下各层能画的东西的任务在 `tasks.json` 里写 `withoutWorld: true`，它没有世界，它的运行也没有足迹和回放。两者都由离线的映射程序从环境和轨迹生成，站点只负责回放：
   - 节点的编号写成 `<类型>:<路径>`，例如 `file:config/payment.yaml`、`svc:payment`、`pod:payment-7d9f4-x2k`、`sym:src/ledger/report/table.py::render_table`，映射程序从工具调用的参数就能写出它碰到的节点；

@@ -98,7 +98,8 @@ export function RunReplayPage() {
     ...world.nodes.map(node => [node.id, node] as const),
     ...footprint.events.flatMap(({ change }) => (change.type === 'addNode' ? [[change.node.id, change.node] as const] : [])),
   ]);
-  const inView = (view.view === 'footprint' ? footprintNodes(frame) : frame.nodes).filter(node => !view.hidden.includes(node.layer));
+  const wholeLayers = new Set(layers.filter(layer => layer.drawnWhole).map(layer => layer.id));
+  const inView = (view.view === 'footprint' ? footprintNodes(frame, wholeLayers) : frame.nodes).filter(node => !view.hidden.includes(node.layer));
   const folded = new Set(view.folded);
   const unfolded = unfoldedNodes(inView, folded);
   const touchesByNode = Map.groupBy(footprint.touches.filter(touch => touch.step <= step), touch => touch.node);

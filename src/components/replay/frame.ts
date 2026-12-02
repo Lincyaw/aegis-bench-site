@@ -129,10 +129,13 @@ export function frameAt(world: World, footprint: Footprint, step: number): Repla
   return { nodes: [...nodes.values()], edges, marks, history, current, changes, links };
 }
 
-/** Nodes worth drawing in the footprint view: those the run has touched, linked or changed, and every node they sit in. */
-export function footprintNodes(frame: ReplayFrame): WorldNode[] {
+/**
+ * Nodes worth drawing in the footprint view: those the run has touched, linked or changed, every node of a layer drawn
+ * whole, and every node they sit in.
+ */
+export function footprintNodes(frame: ReplayFrame, wholeLayers: ReadonlySet<string>): WorldNode[] {
   const byId = new Map(frame.nodes.map(node => [node.id, node]));
-  const kept = new Set(frame.nodes.filter(node => frame.marks.get(node.id) !== 'untouched' || frame.current.has(node.id) || frame.changes.has(node.id)).map(node => node.id));
+  const kept = new Set(frame.nodes.filter(node => wholeLayers.has(node.layer) || frame.marks.get(node.id) !== 'untouched' || frame.current.has(node.id) || frame.changes.has(node.id)).map(node => node.id));
   for (const id of [...kept]) {
     for (let parent = byId.get(id)?.parent; parent !== undefined && !kept.has(parent); parent = byId.get(parent)?.parent) {
       kept.add(parent);
