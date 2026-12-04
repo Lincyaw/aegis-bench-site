@@ -93,8 +93,12 @@ export interface Placement {
   height: number;
 }
 
-/** How a layer of one shape lays out its nodes within a width, given each node's width and whether it holds others in the world, though its fold may hide them. */
-export type LayerLayout = (nodes: WorldNode[], edges: WorldEdge[], width: number, widthOf: (node: WorldNode) => number, holds: (node: WorldNode) => boolean) => Placement;
+/**
+ * How a layer of one shape lays out its nodes, given each node's width and whether it holds others in the world, though
+ * its fold may hide them. A layer's places do not depend on the room: a wide layer is the zoom's to fit, so laying a
+ * world out once serves every scale and every step that draws the same nodes.
+ */
+export type LayerLayout = (nodes: WorldNode[], edges: WorldEdge[], widthOf: (node: WorldNode) => number, holds: (node: WorldNode) => boolean) => Placement;
 
 /** About how wide a text is at the micro size. */
 export function microTextWidth(text: string): number {
@@ -177,7 +181,7 @@ function treeEdges(placed: Placed[], edges: WorldEdge[]): PlacedEdge[] {
  * its place as the run goes on, and a wide row is the zoom's to fit. A line across layers runs in the lane right of
  * the block a node stands in.
  */
-export function layoutTree(nodes: WorldNode[], edges: WorldEdge[], _width: number, widthOf: (node: WorldNode) => number): Placement {
+export function layoutTree(nodes: WorldNode[], edges: WorldEdge[], widthOf: (node: WorldNode) => number): Placement {
   const children = childrenOf(nodes);
   const ids = new Set(nodes.map(node => node.id));
   const roots = nodes.filter(node => node.parent === undefined || !ids.has(node.parent));
@@ -227,7 +231,7 @@ export function layoutTree(nodes: WorldNode[], edges: WorldEdge[], _width: numbe
  * the zoom's to fit. A line across layers runs in the lane right of the column a node stands in, which nothing below
  * the node's own row crosses.
  */
-export function layoutTower(nodes: WorldNode[], edges: WorldEdge[], _width: number, widthOf: (node: WorldNode) => number, holds: (node: WorldNode) => boolean): Placement {
+export function layoutTower(nodes: WorldNode[], edges: WorldEdge[], widthOf: (node: WorldNode) => number, holds: (node: WorldNode) => boolean): Placement {
   const children = childrenOf(nodes);
   const ids = new Set(nodes.map(node => node.id));
   const roots = nodes.filter(node => node.parent === undefined || !ids.has(node.parent));
@@ -281,7 +285,7 @@ export function layoutTower(nodes: WorldNode[], edges: WorldEdge[], _width: numb
  * label in the box's head; the layout makes room for each head by moving down what lies below the box's top. Edges join
  * the nodes that are not boxes.
  */
-export function layoutGraph(nodes: WorldNode[], edges: WorldEdge[], _width: number, widthOf: (node: WorldNode) => number): Placement {
+export function layoutGraph(nodes: WorldNode[], edges: WorldEdge[], widthOf: (node: WorldNode) => number): Placement {
   const ids = new Set(nodes.map(node => node.id));
   const parents = new Set(nodes.flatMap(node => (node.parent !== undefined && ids.has(node.parent) ? [node.parent] : [])));
   const graph = new Graph<GraphLabel, NodeLabel, EdgeLabel>({ compound: parents.size > 0 });
@@ -336,7 +340,7 @@ export function layoutGraph(nodes: WorldNode[], edges: WorldEdge[], _width: numb
  * Groups: the nodes in no box stacked in a column at the left, then every parent a box with its children listed inside,
  * the boxes in one row from left to right. The row does not wrap, so a box keeps its place as the run goes on.
  */
-export function layoutGroups(nodes: WorldNode[], edges: WorldEdge[], _width: number, widthOf: (node: WorldNode) => number): Placement {
+export function layoutGroups(nodes: WorldNode[], edges: WorldEdge[], widthOf: (node: WorldNode) => number): Placement {
   const children = childrenOf(nodes);
   const ids = new Set(nodes.map(node => node.id));
   const tops = nodes.filter(node => node.parent === undefined || !ids.has(node.parent));
@@ -391,7 +395,12 @@ export interface Band {
   placement: Placement;
 }
 
-/** The layers' bands down the canvas, each laid out by its shape within the canvas's width, a tree as arranged, and the canvas's whole size. */
+/**
+ * The layers' bands down the canvas, each laid out by its shape, a tree as arranged, and the canvas's whole size. The
+ * drawing is at least as wide as the room, so every band's head spans it. The scale does not enter the layout: a
+ * drawing wider than its room is the zoom's to fit, so the same nodes laid out once keep their places at every scale
+ * and need laying out anew only when what is drawn or the room changes.
+ */
 export function layoutBands(layers: WorldLayer[], nodes: WorldNode[], edges: WorldEdge[], width: number, widthOf: (node: WorldNode) => number, holds: (node: WorldNode) => boolean, arrangement: TreeArrangement): { bands: Band[]; width: number; height: number } {
   let top = 0;
   let widest = width;
@@ -402,7 +411,7 @@ export function layoutBands(layers: WorldLayer[], nodes: WorldNode[], edges: Wor
     // A layer with nothing to draw, such as one the run never touched in a footprint, is an empty band; dagre would size it as -Infinity.
     const placement = own.length === 0
       ? { nodes: [], boxes: [], edges: [], guides: [], lanes: new Map<string, number>(), height: 0 }
-      : layout(own, edges.filter(edge => ids.has(edge.from) && ids.has(edge.to)), width - 2 * CANVAS_MARGIN, widthOf, holds);
+      : layout(own, edges.filter(edge => ids.has(edge.from) && ids.has(edge.to)), widthOf, holds);
     const band = { layer, top, height: BAND_HEAD + placement.height + BAND_FOOT, origin: { x: CANVAS_MARGIN, y: top + BAND_HEAD }, placement };
     widest = Math.max(widest, ...[...placement.nodes, ...placement.boxes].map(entry => 2 * CANVAS_MARGIN + entry.x + entry.width));
     top += band.height;

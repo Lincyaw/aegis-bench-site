@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useConsoleBenchmark, useConsoleRun, useConsoleRunReplay, useConsoleTrajectories } from '../../../api/consoleClient';
@@ -125,28 +125,34 @@ export function RunReplayPage() {
     return () => clearTimeout(timer);
   }, [playing, next, last, speed]);
 
-  const frame = frameAt(world, footprint, step);
-  const clock = stepClockOf(trajectory.steps);
-  const layerTouches = layerTouchesByStep(world, footprint);
-  const events = eventsByStep(footprint);
-  const everyNode = new Map<string, WorldNode>([
+  const frame = useMemo(() => frameAt(world, footprint, step), [world, footprint, step]);
+  const clock = useMemo(() => stepClockOf(trajectory.steps), [trajectory.steps]);
+  const layerTouches = useMemo(() => layerTouchesByStep(world, footprint), [world, footprint]);
+  const events = useMemo(() => eventsByStep(footprint), [footprint]);
+  const everyNode = useMemo(() => new Map<string, WorldNode>([
     ...world.nodes.map(node => [node.id, node] as const),
     ...footprint.events.flatMap(({ change }) => (change.type === 'addNode' ? [[change.node.id, change.node] as const] : [])),
-  ]);
-  const wholeLayers = new Set(layers.filter(layer => layer.drawnWhole).map(layer => layer.id));
+  ]), [world, footprint]);
+  const wholeLayers = useMemo(() => new Set(layers.filter(layer => layer.drawnWhole).map(layer => layer.id)), [layers]);
   // What stands at a layer's root and holds nothing is drawn in the layer's root directory, in both views.
-  const rooted = rootedNodes(frame.nodes, layers);
+  const rooted = useMemo(() => rootedNodes(frame.nodes, layers), [frame.nodes, layers]);
   // The footprint draws what the run touched in the legend's cells the reader tracks, and what holds it.
-  const tracked = view.view === 'footprint' ? trackedFrame(frame, new Set(view.untracked)) : frame;
-  const inView = (view.view === 'footprint' ? rootedNodes(footprintNodes(tracked, wholeLayers), layers) : rooted).filter(node => !view.hidden.includes(node.layer));
-  const drawn = view.view === 'footprint' ? footprintFrame(tracked) : frame;
-  const touchesByNode = Map.groupBy(footprint.touches.filter(touch => touch.step <= step), touch => touch.node);
-  const lastStep = new Map([...touchesByNode].map(([id, touches]) => [id, touches[touches.length - 1].step]));
+  const untracked = useMemo(() => new Set(view.untracked), [view.untracked]);
+  const tracked = useMemo(() => (view.view === 'footprint' ? trackedFrame(frame, untracked) : frame), [view.view, frame, untracked]);
+  const inView = useMemo(() => (view.view === 'footprint' ? rootedNodes(footprintNodes(tracked, wholeLayers), layers) : rooted)
+    .filter(node => !view.hidden.includes(node.layer)), [view.view, rooted, tracked, wholeLayers, layers, view.hidden]);
+  const drawn = useMemo(() => (view.view === 'footprint' ? footprintFrame(tracked) : frame), [view.view, tracked, frame]);
+  const touchesByNode = useMemo(() => Map.groupBy(footprint.touches.filter(touch => touch.step <= step), touch => touch.node), [footprint, step]);
+  const lastStep = useMemo(() => new Map([...touchesByNode].map(([id, touches]) => [id, touches[touches.length - 1].step])), [touchesByNode]);
   // The footprint folds what the run touched longer ago; the whole world shows every node, as the reader folds it.
-  const grouped = view.view === 'footprint' ? foldedFootprint(inView, rooted, tracked, layers, lastStep, keep, new Set(view.opened)) : { nodes: inView, groups: new Map<string, FoldGroup>() };
-  const folded = new Set(view.folded);
-  const unfolded = unfoldedNodes(grouped.nodes, folded);
-  const shownLayers = layers.filter(layer => !view.hidden.includes(layer.id));
+  const opened = useMemo(() => new Set(view.opened), [view.opened]);
+  const grouped = useMemo(
+    () => (view.view === 'footprint' ? foldedFootprint(inView, rooted, tracked, layers, lastStep, keep, opened) : { nodes: inView, groups: new Map<string, FoldGroup>() }),
+    [view.view, inView, rooted, tracked, layers, lastStep, keep, opened],
+  );
+  const folded = useMemo(() => new Set(view.folded), [view.folded]);
+  const unfolded = useMemo(() => unfoldedNodes(grouped.nodes, folded), [grouped.nodes, folded]);
+  const shownLayers = useMemo(() => layers.filter(layer => !view.hidden.includes(layer.id)), [layers, view.hidden]);
   const nodeOf = (id: string) => {
     const node = rooted.find(candidate => candidate.id === id) ?? everyNode.get(id);
     if (!node) {

@@ -1,5 +1,5 @@
 import { clsx } from 'clsx';
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { memo, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Touch, TouchKind, WorldLayer, WorldNode } from '../../api/types';
 import type { TreeArrangement } from '../../routes/consoleReplay';
@@ -8,7 +8,7 @@ import { Hint } from '../../ui/hint';
 import { PlusIcon } from '../../ui/icons';
 import { REDUCED_MOTION_QUERY, useMediaQuery } from '../../ui/media';
 import { ChangeBadge } from './ChangeBadge';
-import { focusOf, type ReplayFrame } from './frame';
+import { focusOf, type ChangeMark, type NodeMark, type ReplayFrame } from './frame';
 import { FOLD_ROW_PREFIX, ROOT_PREFIX, foldGroupWidth, type FoldGroup } from './fold';
 import { FoldGroupMark } from './FoldGroup';
 import { NODE_HEIGHT, across, bandLines, drawnNodes, layoutBands, nodeWidth, pathKey, type BandLine, type Placed, type Rect } from './layout';
@@ -39,6 +39,9 @@ interface DrawnLink {
   d: string;
   kind: TouchKind | undefined;
 }
+
+/** The touches of a node the run never touched, shared so that a box without any compares equal from step to step. */
+const NO_TOUCHES: Touch[] = [];
 
 export interface ReplayCanvasProps {
   layers: WorldLayer[];
@@ -102,27 +105,29 @@ export function ReplayCanvas({ layers, arrangement, frame, nodes, groups, parent
     return group ? foldGroupWidth(group) : nodeWidth(node.label, statusOf(node), parents.has(node.id));
   }, [groups, statusOf, parents]);
   const holds = useCallback((node: WorldNode) => parents.has(node.id), [parents]);
-  const drawing = useMemo(() => layoutBands(layers, nodes, frame.edges, width / zoom, widthOf, holds, arrangement), [layers, nodes, frame.edges, width, zoom, widthOf, holds, arrangement]);
+  const drawing = useMemo(() => layoutBands(layers, nodes, frame.edges, width, widthOf, holds, arrangement), [layers, nodes, frame.edges, width, widthOf, holds, arrangement]);
   const placed = useMemo(() => drawnNodes(drawing.bands), [drawing]);
-  const rects = new Map(placed.map(entry => [entry.node.id, entry]));
-  const touched = (id: string) => frame.history.has(id);
+  const rects = useMemo(() => new Map(placed.map(entry => [entry.node.id, entry])), [placed]);
+  const touched = useCallback((id: string) => frame.history.has(id), [frame]);
   // A link's end that a fold holds is drawn at the fold group that holds it, or at the folded node it sits in.
-  const parentOf = new Map(frame.nodes.map(node => [node.id, node.parent ?? `${ROOT_PREFIX}${node.layer}`]));
-  const drawnAt = (id: string) => {
-    for (let at: string | undefined = id; at !== undefined; at = parentOf.get(at)) {
-      const rect = rects.get(at) ?? rects.get(`${FOLD_ROW_PREFIX}${parentOf.get(at) ?? ''}`);
-      if (rect) {
-        return rect;
+  const parentOf = useMemo(() => new Map(frame.nodes.map(node => [node.id, node.parent ?? `${ROOT_PREFIX}${node.layer}`])), [frame.nodes]);
+  const links: DrawnLink[] = useMemo(() => {
+    const drawnAt = (id: string) => {
+      for (let at: string | undefined = id; at !== undefined; at = parentOf.get(at)) {
+        const rect = rects.get(at) ?? rects.get(`${FOLD_ROW_PREFIX}${parentOf.get(at) ?? ''}`);
+        if (rect) {
+          return rect;
+        }
       }
-    }
-    return undefined;
-  };
-  const links: DrawnLink[] = frame.links.flatMap(edge => {
-    const source = frame.current.has(edge.from) ? edge.from : edge.to;
-    const target = source === edge.from ? edge.to : edge.from;
-    const [from, to] = [drawnAt(source), drawnAt(target)];
-    return from && to ? [{ key: `${edge.from} ${edge.to}`, d: across(from, to, drawing.bands), kind: frame.current.get(source) }] : [];
-  });
+      return undefined;
+    };
+    return frame.links.flatMap(edge => {
+      const source = frame.current.has(edge.from) ? edge.from : edge.to;
+      const target = source === edge.from ? edge.to : edge.from;
+      const [from, to] = [drawnAt(source), drawnAt(target)];
+      return from && to ? [{ key: `${edge.from} ${edge.to}`, d: across(from, to, drawing.bands), kind: frame.current.get(source) }] : [];
+    });
+  }, [frame, parentOf, rects, drawing]);
 
   // What the last frame drew and this one does not fades out where it was before the nodes move. A line is the same
   // line only on the same path: one whose nodes move goes with the old frame and comes back with the new.
@@ -220,10 +225,9 @@ export function ReplayCanvas({ layers, arrangement, frame, nodes, groups, parent
     if (!element) {
       throw new Error('the canvas renders its scroller before it can fit');
     }
-    const fits = (scale: number) => {
-      const fitted = layoutBands(layers, nodes, frame.edges, element.clientWidth / scale, widthOf, holds, arrangement);
-      return fitted.width * scale <= element.clientWidth && fitted.height * scale <= element.clientHeight;
-    };
+    // The drawing's size is the frame's, which no scale changes, so the fit is found by comparing the room against it,
+    // not by laying the world out again at each scale tried.
+    const fits = (scale: number) => drawing.width * scale <= element.clientWidth && drawing.height * scale <= element.clientHeight;
     let [low, high] = [FIT_MIN, 1];
     if (fits(high)) {
       low = high;
@@ -237,15 +241,14 @@ export function ReplayCanvas({ layers, arrangement, frame, nodes, groups, parent
     setZoom(low);
   };
   // While fitting, every step's drawing is fitted to the room as it comes, so a growing world never leaves the view. It
-  // fits again only when what is drawn or the room changes, and while it fits the canvas shows no scrollbars, so a
+  // fits again only when the drawing or the room changes, and while it fits the canvas shows no scrollbars, so a
   // drawing on the edge of fitting cannot take room for a scrollbar and fit anew, back and forth.
   const fitStep = useEffectEvent(fit);
-  const drawn = nodes.map(node => `${node.id} ${widthOf(node)}`).join('\n');
   useEffect(() => {
     if (fitting) {
       fitStep();
     }
-  }, [fitting, drawn, layers, frame.edges, width, arrangement]);
+  }, [fitting, drawing, width]);
   // The reader pans by holding the main button on the canvas's empty room and dragging; a press on a node or a control
   // is theirs, so a node still opens on a click.
   const pan = useRef<{ pointer: number; x: number; y: number; left: number; top: number } | null>(null);
@@ -271,15 +274,31 @@ export function ReplayCanvas({ layers, arrangement, frame, nodes, groups, parent
       setPanning(false);
     }
   };
+  // A node's own state, read once for the box it draws: a step re-renders only the boxes whose state the step changed.
+  // The handlers a box gets are the page's own, held behind a ref, so every box compares equal on them.
+  const handlers = useRef({ onSelect, onFold, onOpen });
+  useLayoutEffect(() => {
+    handlers.current = { onSelect, onFold, onOpen };
+  });
+  const selectNode = useCallback((id: string) => handlers.current.onSelect(id), []);
+  const foldNode = useCallback((id: string) => handlers.current.onFold(id), []);
+  const openGroup = useCallback((key: string) => handlers.current.onOpen(key), []);
+  const boxOf = (entry: Placed): Omit<WorldNodeBoxProps, 'onSelect' | 'onFold'> => ({
+    entry, status: statusOf(entry.node), mark: frame.marks.get(entry.node.id), current: frame.current.get(entry.node.id),
+    change: frame.changes.get(entry.node.id), parent: parents.has(entry.node.id), folded: folded.has(entry.node.id),
+    hidden: hidden.get(entry.node.id), selected: selected === entry.node.id, touches: touchesByNode.get(entry.node.id) ?? NO_TOUCHES,
+  });
   const box = (entry: Placed) => {
     const group = groups.get(entry.node.id);
-    return group ? <FoldGroupBox key={entry.node.id} entry={entry} group={group} onOpen={onOpen} /> : (
-      <WorldNodeBox
-        key={entry.node.id} entry={entry} frame={frame} status={statusOf(entry.node)} parent={parents.has(entry.node.id)} folded={folded.has(entry.node.id)}
-        hidden={hidden.get(entry.node.id)} touches={touchesByNode.get(entry.node.id) ?? []} selected={selected === entry.node.id} onSelect={onSelect} onFold={onFold}
-      />
+    return group ? <FoldGroupBox key={entry.node.id} entry={entry} group={group} onOpen={openGroup} /> : (
+      <WorldNodeBox key={entry.node.id} {...boxOf(entry)} onSelect={selectNode} onFold={foldNode} />
     );
   };
+  // The bands' heads count their nodes; nothing else about them changes from step to step.
+  const bandHeads = useMemo(() => drawing.bands.map(band => {
+    const kinds = frame.nodes.filter(node => node.layer === band.layer.id && frame.marks.get(node.id) !== 'removed').map(node => frame.history.get(node.id));
+    return { band, own: kinds.length, visited: kinds.filter(kind => kind === 'read' || kind === 'write').length, seen: kinds.filter(kind => kind === 'seen').length };
+  }), [drawing.bands, frame.nodes, frame.marks, frame.history]);
   return (
     <div className={styles.frame}>
       <div
@@ -289,22 +308,18 @@ export function ReplayCanvas({ layers, arrangement, frame, nodes, groups, parent
         <div className={styles.sizer} data-fitting={fitting ? '' : undefined} style={{ width: drawing.width * zoom, height: drawing.height * zoom }}>
           <div className={styles.canvas} data-fitting={fitting ? '' : undefined} style={{ width: drawing.width, height: drawing.height, transform: `scale(${zoom})` }}>
             <div className={styles.bands}>
-              {drawing.bands.map(band => {
-                const own = frame.nodes.filter(node => node.layer === band.layer.id && frame.marks.get(node.id) !== 'removed');
-                const kinds = own.map(node => frame.history.get(node.id));
-                return (
-                  <div key={band.layer.id} className={styles.band} style={{ transform: `translateY(${band.top}px)`, height: band.height }}>
-                    <span className="t-label">{band.layer.name}</span>
-                    <span className="t-micro c-faint">
-                      {[
-                        t('console.replay.counts.nodes', { count: own.length }),
-                        t('console.replay.counts.visited', { count: kinds.filter(kind => kind === 'read' || kind === 'write').length }),
-                        t('console.replay.counts.seen', { count: kinds.filter(kind => kind === 'seen').length }),
-                      ].join(' · ')}
-                    </span>
-                  </div>
-                );
-              })}
+              {bandHeads.map(({ band, own, visited, seen }) => (
+                <div key={band.layer.id} className={styles.band} style={{ transform: `translateY(${band.top}px)`, height: band.height }}>
+                  <span className="t-label">{band.layer.name}</span>
+                  <span className="t-micro c-faint">
+                    {[
+                      t('console.replay.counts.nodes', { count: own }),
+                      t('console.replay.counts.visited', { count: visited }),
+                      t('console.replay.counts.seen', { count: seen }),
+                    ].join(' · ')}
+                  </span>
+                </div>
+              ))}
             </div>
             <svg className={styles.lines} width={drawing.width} height={drawing.height} aria-hidden="true">
               {drawing.bands.map(({ layer, origin, placement }) => (
@@ -355,17 +370,32 @@ export function ReplayCanvas({ layers, arrangement, frame, nodes, groups, parent
   );
 }
 
+/**
+ * A node's own state on the canvas, which a step leaves alone for every node it does not touch. A box compares these
+ * rather than the frame it was drawn from, so stepping through a large world re-renders only the boxes that changed.
+ */
+export interface WorldNodeBoxProps {
+  entry: Placed;
+  status: string | undefined;
+  mark: NodeMark | undefined;
+  current: TouchKind | undefined;
+  change: ChangeMark | undefined;
+  parent: boolean;
+  folded: boolean;
+  hidden: number | undefined;
+  touches: Touch[];
+  selected: boolean;
+  onSelect: (node: string) => void;
+  onFold: (node: string) => void;
+}
+
 /** One node on the canvas: its mark, its label and status, its card on hover, its fold when it holds others, its event's badge. */
-export function WorldNodeBox({ entry, frame, status, parent, folded, hidden, touches, selected, onSelect, onFold }: {
-  entry: Placed; frame: ReplayFrame; status: string | undefined; parent: boolean; folded: boolean; hidden: number | undefined; touches: Touch[]; selected: boolean;
-  onSelect: (node: string) => void; onFold: (node: string) => void;
-}) {
+export const WorldNodeBox = memo(function WorldNodeBox({ entry, status, mark, current, change, parent, folded, hidden, touches, selected, onSelect, onFold }: WorldNodeBoxProps) {
   const { t } = useTranslation();
   const { node, x, y, width } = entry;
-  const change = frame.changes.get(node.id);
   return (
     <div
-      className={clsx(marks.node, styles.node)} data-mark={frame.marks.get(node.id)} data-current={frame.current.get(node.id)}
+      className={clsx(marks.node, styles.node)} data-mark={mark} data-current={current} data-selected={selected ? '' : undefined}
       style={{ transform: `translate(${x}px, ${y}px)`, width, height: NODE_HEIGHT }}
     >
       <Hint content={<NodeCard node={node} status={status} touches={touches} hidden={hidden} />}>
@@ -385,6 +415,19 @@ export function WorldNodeBox({ entry, frame, status, parent, folded, hidden, tou
       {change && <ChangeBadge change={change} className={styles.badge} />}
     </div>
   );
+}, sameNodeBox);
+
+/**
+ * Whether a box draws what the last one drew. Positions are compared by value, since every step lays the world out
+ * anew and the same node's box comes back as a new object. The touches and the handlers are the same objects unless
+ * the step or the reader changed them.
+ */
+function sameNodeBox(a: WorldNodeBoxProps, b: WorldNodeBoxProps): boolean {
+  const [one, two] = [a.entry, b.entry];
+  return one.node === two.node && one.x === two.x && one.y === two.y && one.width === two.width
+    && a.status === b.status && a.mark === b.mark && a.current === b.current && a.change === b.change
+    && a.parent === b.parent && a.folded === b.folded && a.hidden === b.hidden && a.selected === b.selected
+    && a.touches === b.touches && a.onSelect === b.onSelect && a.onFold === b.onFold;
 }
 
 /** A fold group on the canvas, where the nodes a parent folds would stand: its counts on hover, a level of them on a click. */
