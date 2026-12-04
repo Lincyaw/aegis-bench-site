@@ -22,13 +22,15 @@ export const FOLLOW_MARGIN = 48;
 
 /**
  * How far the canvas zooms out and in, how much a button zooms it, and how much a wheel's travel zooms it while Ctrl or
- * ⌘ is held. Fitting never zooms past life size, and tries this many scales on its way to the largest that fits.
+ * ⌘ is held. Fitting never zooms past life size but out as far as a world needs, and tries this many scales on its way
+ * to the largest that fits.
  */
 export const ZOOM_MIN = 0.25;
 export const ZOOM_MAX = 2;
 export const ZOOM_FACTOR = 1.25;
 export const WHEEL_ZOOM_RATE = 0.002;
-export const FIT_TRIES = 8;
+export const FIT_MIN = 0.02;
+export const FIT_TRIES = 12;
 
 /** A line from a node the current step acts on to a node it reaches in another layer. */
 interface DrawnLink {
@@ -73,8 +75,10 @@ export interface ReplayCanvasProps {
  * the canvas scrolling after it; then what comes appears, the lines on their new paths.
  * A node's card opens while the pointer rests on it, a click opens it in the side panel, a parent folds what it holds,
  * and a fold group opens a level of what it holds.
- * The reader zooms the canvas with its buttons or the wheel while holding Ctrl or ⌘, or fits the whole world to the
- * room; zoomed out, the layers that wrap spread over the wider room. The zoom is the reader's view, so the address
+ * The canvas opens fitting the whole world to the room, and keeps fitting it step by step, the scale easing from one
+ * fit to the next, so a world that grows as the run plays never leaves the view. The reader's own zoom, with the
+ * buttons or the wheel while holding Ctrl or ⌘, stops the fitting and keeps the reader's view; pressing the fit starts
+ * it again. Zoomed out, the layers that wrap spread over the wider room. The zoom is the reader's view, so the address
  * does not carry it.
  */
 export function ReplayCanvas({ layers, frame, nodes, groups, parents, folded, hidden, touchesByNode, selected, onSelect, onFold, onOpen }: ReplayCanvasProps) {
@@ -160,11 +164,14 @@ export function ReplayCanvas({ layers, frame, nodes, groups, parents, folded, hi
   // A zoom keeps one point of the world where it was: the pointer's for the wheel, the middle for a button, the
   // corner for a fit. The scroll moves to it once the zoomed drawing has laid out.
   const anchor = useRef<{ x: number; y: number; worldX: number; worldY: number } | null>(null);
+  // The reader's own zoom ends fitting: the view stays where the reader put it until the fit is pressed again.
+  const [fitting, setFitting] = useState(true);
   const zoomTo = (next: number, at?: { x: number; y: number }) => {
     const element = scroller.current;
     if (!element) {
       throw new Error('the canvas renders its scroller before it can zoom');
     }
+    setFitting(false);
     const point = at ?? { x: element.clientWidth / 2, y: element.clientHeight / 2 };
     const kept = { ...point, worldX: (element.scrollLeft + point.x) / zoom, worldY: (element.scrollTop + point.y) / zoom };
     const bounded = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, next));
@@ -202,7 +209,8 @@ export function ReplayCanvas({ layers, frame, nodes, groups, parents, folded, hi
     element.addEventListener('wheel', listener, { passive: false });
     return () => element.removeEventListener('wheel', listener);
   }, [scroller]);
-  // The largest scale, up to life size, at which the drawing laid out for the room it then has fits the room whole.
+  // The largest scale, up to life size and as far down as the world needs, at which the drawing laid out for the room
+  // it then has fits the room whole; the drawing stays at the corner.
   const fit = () => {
     const element = scroller.current;
     if (!element) {
@@ -210,9 +218,9 @@ export function ReplayCanvas({ layers, frame, nodes, groups, parents, folded, hi
     }
     const fits = (scale: number) => {
       const fitted = layoutBands(layers, nodes, frame.edges, element.clientWidth / scale, widthOf, holds);
-      return fitted.width * scale <= element.clientWidth + 1 && fitted.height * scale <= element.clientHeight + 1;
+      return fitted.width * scale <= element.clientWidth && fitted.height * scale <= element.clientHeight;
     };
-    let [low, high] = [ZOOM_MIN, 1];
+    let [low, high] = [FIT_MIN, 1];
     if (fits(high)) {
       low = high;
     }
@@ -221,8 +229,19 @@ export function ReplayCanvas({ layers, frame, nodes, groups, parents, folded, hi
       [low, high] = fits(middle) ? [middle, high] : [low, middle];
     }
     element.scrollTo({ left: 0, top: 0 });
-    zoomTo(low, { x: 0, y: 0 });
+    anchor.current = { x: 0, y: 0, worldX: 0, worldY: 0 };
+    setZoom(low);
   };
+  // While fitting, every step's drawing is fitted to the room as it comes, so a growing world never leaves the view. It
+  // fits again only when what is drawn or the room changes, and while it fits the canvas shows no scrollbars, so a
+  // drawing on the edge of fitting cannot take room for a scrollbar and fit anew, back and forth.
+  const fitStep = useEffectEvent(fit);
+  const drawn = nodes.map(node => `${node.id} ${widthOf(node)}`).join('\n');
+  useEffect(() => {
+    if (fitting) {
+      fitStep();
+    }
+  }, [fitting, drawn, layers, frame.edges, width]);
   const box = (entry: Placed) => {
     const group = groups.get(entry.node.id);
     return group ? <FoldGroupBox key={entry.node.id} entry={entry} group={group} onOpen={onOpen} /> : (
@@ -234,9 +253,9 @@ export function ReplayCanvas({ layers, frame, nodes, groups, parents, folded, hi
   };
   return (
     <div className={styles.frame}>
-      <div ref={scroller} className={styles.scroller} role="region" aria-label={t('console.replay.canvas')}>
-        <div className={styles.sizer} style={{ width: drawing.width * zoom, height: drawing.height * zoom }}>
-          <div className={styles.canvas} style={{ width: drawing.width, height: drawing.height, transform: `scale(${zoom})` }}>
+      <div ref={scroller} className={styles.scroller} data-fitting={fitting ? '' : undefined} role="region" aria-label={t('console.replay.canvas')}>
+        <div className={styles.sizer} data-fitting={fitting ? '' : undefined} style={{ width: drawing.width * zoom, height: drawing.height * zoom }}>
+          <div className={styles.canvas} data-fitting={fitting ? '' : undefined} style={{ width: drawing.width, height: drawing.height, transform: `scale(${zoom})` }}>
             <div className={styles.bands}>
               {drawing.bands.map(band => {
                 const own = frame.nodes.filter(node => node.layer === band.layer.id && frame.marks.get(node.id) !== 'removed');
@@ -290,7 +309,15 @@ export function ReplayCanvas({ layers, frame, nodes, groups, parents, folded, hi
         <IconButton label={t('console.replay.zoom.out')} size="small" variant="quiet" disabled={zoom <= ZOOM_MIN} onClick={() => zoomTo(zoom / ZOOM_FACTOR)}><ZoomIcon direction="out" /></IconButton>
         <button type="button" className={clsx(styles.scale, 't-micro')} aria-label={t('console.replay.zoom.reset')} onClick={() => zoomTo(1)}>{`${Math.round(zoom * 100)}%`}</button>
         <IconButton label={t('console.replay.zoom.in')} size="small" variant="quiet" disabled={zoom >= ZOOM_MAX} onClick={() => zoomTo(zoom * ZOOM_FACTOR)}><ZoomIcon direction="in" /></IconButton>
-        <IconButton label={t('console.replay.zoom.fit')} size="small" variant="quiet" onClick={fit}><FitIcon /></IconButton>
+        <IconButton
+          label={t('console.replay.zoom.fit')} size="small" variant="quiet" pressed={fitting}
+          onClick={() => {
+            setFitting(true);
+            fit();
+          }}
+        >
+          <FitIcon />
+        </IconButton>
       </div>
     </div>
   );
