@@ -8,6 +8,7 @@ import { languageOf } from '../../ui/highlight';
 import { InfoHint } from '../../ui/hint';
 import { ArrowIcon } from '../../ui/icons';
 import { SourceFile } from '../../ui/source';
+import { DetailSplit, DropdownDetail } from '../../ui/split';
 import { formatSize } from './files';
 import styles from './TaskContent.module.css';
 
@@ -52,8 +53,13 @@ export function TaskContentTab({ task }: { task: ConsoleTaskDetail }) {
   );
 }
 
-export function TaskGradingDetail({ grading }: { grading: TaskGrading }) {
+/**
+ * How a task is graded: its rule, how the verifier runs, and its checks; a check opens to its code beside the list, or
+ * under its row where there is no room.
+ */
+export function TaskGradingDetail({ grading, open, onOpen }: { grading: TaskGrading; open: string | undefined; onOpen: (check: string | undefined) => void }) {
   const { t } = useTranslation();
+  const chosen = grading.checks.find(check => check.id === open);
   return (
     <div className={styles.columns}>
       <div className={styles.main}>
@@ -63,24 +69,30 @@ export function TaskGradingDetail({ grading }: { grading: TaskGrading }) {
         </section>
         <section className={styles.section}>
           <h2 className="t-heading">{t('console.task.grading.checks')}</h2>
-          <ul className={styles.checks}>
-            {grading.checks.map(check => (
-              <li key={check.id}>
-                <details className={styles.check}>
-                  <summary>
-                    <span className="t-mono c-faint">{check.id}</span>
-                    <span className="t-small">{check.title}</span>
-                    <span className={styles.checkMeta}>
-                      {check.samples !== undefined && <span className="t-micro c-faint">{t('console.task.grading.samples', { count: check.samples })}</span>}
-                      <Tag>{t(`runs.method.${check.method}`)}</Tag>
-                    </span>
-                  </summary>
-                  <span className="t-mono c-muted">{check.code.path}</span>
-                  <CodeView text={check.code.source} language={languageOf(check.code.path)} />
-                </details>
-              </li>
-            ))}
-          </ul>
+          <DetailSplit
+            title={chosen && <><span className="t-mono c-faint">{chosen.id}</span> {chosen.title}</>} onClose={() => onOpen(undefined)}
+            detail={chosen && <CheckCode check={chosen} />}
+            list={(
+              <ul className={styles.checks}>
+                {grading.checks.map(check => {
+                  const current = check.id === open;
+                  return (
+                    <li key={check.id}>
+                      <button type="button" className={styles.check} aria-expanded={current} onClick={() => onOpen(current ? undefined : check.id)}>
+                        <span className="t-mono c-faint">{check.id}</span>
+                        <span className={clsx(styles.path, 't-small')}>{check.title}</span>
+                        <span className={styles.checkMeta}>
+                          {check.samples !== undefined && <span className="t-micro c-faint">{t('console.task.grading.samples', { count: check.samples })}</span>}
+                          <Tag>{t(`runs.method.${check.method}`)}</Tag>
+                        </span>
+                      </button>
+                      <DropdownDetail open={current}><CheckCode check={check} /></DropdownDetail>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          />
         </section>
       </div>
       <aside className={styles.aside}>
@@ -93,27 +105,56 @@ export function TaskGradingDetail({ grading }: { grading: TaskGrading }) {
   );
 }
 
-export function TaskReferenceFiles({ files }: { files: ReferenceFile[] }) {
-  const { t } = useTranslation();
+/** The code a check runs, numbered and coloured by its language. */
+function CheckCode({ check }: { check: TaskGrading['checks'][number] }) {
   return (
-    <ul className={styles.references}>
-      {files.map(({ reason, file }) => (
-        <li key={file.path}>
-          {/* A file is listed by name and size and opens in place to its text. */}
-          <details className={styles.reference}>
-            <summary className={styles.fileHead}>
-              <span className={styles.chevron}><ArrowIcon direction="right" /></span>
-              <span className="t-mono">{file.path}</span>
-              <span className="t-micro c-faint">{formatSize(file.size)}</span>
-              <span className={styles.reason}>
-                <Tag>{t(`console.task.reference.reason.${reason}`)}</Tag>
-                <InfoHint label={t('ui.about', { subject: t(`console.task.reference.reason.${reason}`) })}>{t(`console.task.reference.note.${reason}`)}</InfoHint>
-              </span>
-            </summary>
-            {file.text === undefined ? <p className="t-micro c-faint">{t('tasks.binary')}</p> : <SourceFile path={file.path} text={file.text} />}
-          </details>
-        </li>
-      ))}
-    </ul>
+    <>
+      <span className="t-mono c-muted">{check.code.path}</span>
+      <CodeView text={check.code.source} language={languageOf(check.code.path)} />
+    </>
   );
+}
+
+/**
+ * The reference answer's files, listed by name, size and why the public site withholds them; a file opens to its text
+ * beside the list, or under its row where there is no room.
+ */
+export function TaskReferenceFiles({ files, open, onOpen }: { files: ReferenceFile[]; open: string | undefined; onOpen: (path: string | undefined) => void }) {
+  const { t } = useTranslation();
+  const chosen = files.find(({ file }) => file.path === open);
+  return (
+    <DetailSplit
+      title={chosen && <span className="t-mono">{chosen.file.path}</span>} onClose={() => onOpen(undefined)}
+      detail={chosen && <ReferenceText file={chosen.file} />}
+      list={(
+        <ul className={styles.references}>
+          {files.map(({ reason, file }) => {
+            const current = file.path === open;
+            return (
+              <li key={file.path}>
+                <div className={styles.reference}>
+                  <button type="button" className={styles.fileHead} aria-expanded={current} onClick={() => onOpen(current ? undefined : file.path)}>
+                    <span className={styles.chevron}><ArrowIcon direction="right" /></span>
+                    <span className={clsx(styles.path, 't-mono')}>{file.path}</span>
+                    <span className="t-micro c-faint">{formatSize(file.size)}</span>
+                  </button>
+                  <span className={styles.reason}>
+                    <Tag>{t(`console.task.reference.reason.${reason}`)}</Tag>
+                    <InfoHint label={t('ui.about', { subject: t(`console.task.reference.reason.${reason}`) })}>{t(`console.task.reference.note.${reason}`)}</InfoHint>
+                  </span>
+                </div>
+                <DropdownDetail open={current}><ReferenceText file={file} /></DropdownDetail>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    />
+  );
+}
+
+/** A reference file's text: a patch as a diff, any other file as numbered source. */
+export function ReferenceText({ file }: { file: ReferenceFile['file'] }) {
+  const { t } = useTranslation();
+  return file.text === undefined ? <p className="t-micro c-faint">{t('tasks.binary')}</p> : <SourceFile path={file.path} text={file.text} />;
 }

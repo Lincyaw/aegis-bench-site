@@ -11,7 +11,9 @@ import { taskFilesPath } from '../../../routes/site';
 import { Loading } from '../../../ui/content';
 import styles from './RunDetailPanel.module.css';
 
-/** One run's five views: what the model received, what it produced, how it was graded, why it failed and its trajectory. */
+/**
+ * One run's five views: what the model received, what it produced, how it was graded, why it failed and its trajectory.
+ */
 export function RunDetailPanel({ runId, legend, view, onView }: { runId: string; legend: TimelineLegend; view: Partial<RunView>; onView: (view: RunView) => void }) {
   const { t } = useTranslation();
   const run = useRun(runId);
@@ -27,10 +29,10 @@ export function RunDetailPanel({ runId, legend, view, onView }: { runId: string;
       <div className={styles.content} role="tabpanel">
         <HuggingFaceBoundary resetKey={runId}>
           <Suspense fallback={<Loading />}>
-            <RunViewTab
-              run={run} tab={tab} view={view} legend={legend} legendKey={OUTCOME_LEGEND_KEY} source={source} onView={onView}
-              filePath={path => taskFilesPath(run.benchmark.id, run.task.id, path)}
-            />
+              <RunViewTab
+                run={run} tab={tab} view={view} legend={legend} legendKey={OUTCOME_LEGEND_KEY} source={source} onView={onView}
+                filePath={path => taskFilesPath(run.benchmark.id, run.task.id, path)}
+              />
           </Suspense>
         </HuggingFaceBoundary>
       </div>

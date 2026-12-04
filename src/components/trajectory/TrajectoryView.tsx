@@ -8,10 +8,10 @@ import { Loading } from '../../ui/content';
 import { ArrowIcon, IconButton, SegmentedControl } from '../../ui/controls';
 import { InfoHint } from '../../ui/hint';
 import { Pager } from '../../ui/navigation';
+import { DetailSplit, DropdownDetail } from '../../ui/split';
 import { OutcomeLegend } from '../run/OutcomeLegend';
 import { CurrentStepLegendRow, RunScrubber, TimelineLegendGroup } from '../run/RunTimeline';
 import { AtifFields, AtifStepSummary } from './AtifStep';
-import { DetailSplit } from './DetailSplit';
 import { StepRecord } from './StepRecord';
 import { TraceView } from './TraceView';
 import styles from './TrajectoryView.module.css';
@@ -97,6 +97,7 @@ export function StepList({ source, timeline, legend, legendKey, evidence, select
               <button type="button" className={styles.stepHead} onClick={() => onSelect(open ? undefined : step.step_id)} aria-pressed={open}>
                 <AtifStepSummary step={step} mark={timeline.find(entry => entry.stepId === step.step_id)?.mark} />
               </button>
+              <DropdownDetail open={open}><Suspense fallback={<Loading />}><StepRecord source={source} stepId={step.step_id} /></Suspense></DropdownDetail>
             </li>
           );
         })}
