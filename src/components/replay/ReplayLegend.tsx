@@ -2,10 +2,14 @@ import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { touchKindValues } from '../../api/schema';
 import type { TouchKind } from '../../api/types';
-import type { ReplayViewMode } from '../../routes/consoleReplay';
+import { REPLAY_VIEWS, type ReplayViewMode } from '../../routes/consoleReplay';
+import { IconButton } from '../../ui/controls';
+import { MinusIcon, PlusIcon } from '../../ui/icons';
 import { Legend, LegendGroup, LegendRow } from '../../ui/legend';
 import { ChangeBadge } from './ChangeBadge';
 import { CHANGE_MARKS, type NodeMark } from './frame';
+import { FOLD_KEEP_MAX, FOLD_KEEP_MIN } from './fold';
+import { FoldGroupMark } from './FoldGroup';
 import canvas from './ReplayCanvas.module.css';
 import marks from './marks.module.css';
 import styles from './ReplayLegend.module.css';
@@ -30,20 +34,28 @@ const LINE_SAMPLES = [
 /** The counts a layer shows, each under the word the count is shown with. */
 const LEGEND_COUNTS = ['visited', 'seen'] as const;
 
+/** The fold groups the legend draws, of earlier steps and of the current step, each holding what was read. */
+const FOLD_GROUP_SAMPLE = { read: 8, write: 0, seen: 0 };
+const CURRENT_FOLD_GROUP_SAMPLE = { read: 12, write: 0, seen: 0 };
+
 /** A node's box as the canvas marks it, by what the run did to it so far and what the current step does. */
 export function NodeSample({ mark, current }: { mark: NodeMark; current?: TouchKind }) {
   return <span className={clsx(marks.node, styles.node)} data-mark={mark} data-current={current}><span className="t-mono">node</span></span>;
 }
 
 /**
- * What the replay's marks mean, each drawn as the replay draws it: each way of touching a node in earlier steps and in
- * the current one, the view's other marks, the lines, a step's cells for the layers, the events' changes, and how a
- * layer's counts are counted.
+ * What the replay's views and marks mean, each mark drawn as the replay draws it: what each view shows, each way of
+ * touching a node and of folding in earlier steps and in the current one, how many of each kind a parent keeps in
+ * view, which the reader sets as `keep`, the view's other marks, the lines, a step's cells for the layers, the events'
+ * changes, and how a layer's counts are counted.
  */
-export function ReplayLegend({ storageKey, view }: { storageKey: string; view: ReplayViewMode }) {
+export function ReplayLegend({ storageKey, view, keep, onKeep }: { storageKey: string; view: ReplayViewMode; keep: number; onKeep: (keep: number) => void }) {
   const { t } = useTranslation();
   return (
     <Legend storageKey={storageKey}>
+      <LegendGroup caption={t('console.replay.legend.modes')}>
+        {REPLAY_VIEWS.map(mode => <LegendRow key={mode} mark={<span className="t-micro">{t(`console.replay.view.${mode}`)}</span>}>{t(`console.replay.legend.mode.${mode}`)}</LegendRow>)}
+      </LegendGroup>
       <LegendGroup caption={t('console.replay.legend.nodes')}>
         <LegendRow mark={<span className={clsx(styles.pair, 't-micro c-faint')}><span>{t('console.replay.legend.steps.history')}</span><span>{t('console.replay.legend.steps.current')}</span></span>}>
           {null}
@@ -53,6 +65,27 @@ export function ReplayLegend({ storageKey, view }: { storageKey: string; view: R
             {t(`console.replay.legend.node.${kind}`)}
           </LegendRow>
         ))}
+        {view === 'footprint' && (
+          <>
+            <LegendRow
+              mark={<span className={styles.pair}><span className={styles.group}><FoldGroupMark counts={FOLD_GROUP_SAMPLE} /></span><span className={styles.group}><FoldGroupMark counts={CURRENT_FOLD_GROUP_SAMPLE} current /></span></span>}
+            >
+              {t('console.replay.legend.folded')}
+            </LegendRow>
+            <LegendRow
+              mark={
+                <span className={styles.keep}>
+                  {t('console.replay.legend.keep')}
+                  <IconButton label={t('console.replay.legend.keepLess')} size="small" variant="quiet" disabled={keep <= FOLD_KEEP_MIN} onClick={() => onKeep(keep - 1)}><MinusIcon /></IconButton>
+                  <span className="t-mono">{keep}</span>
+                  <IconButton label={t('console.replay.legend.keepMore')} size="small" variant="quiet" disabled={keep >= FOLD_KEEP_MAX} onClick={() => onKeep(keep + 1)}><PlusIcon /></IconButton>
+                </span>
+              }
+            >
+              {null}
+            </LegendRow>
+          </>
+        )}
         {OTHER_MARKS[view].map(mark => <LegendRow key={mark} mark={<NodeSample mark={mark} />}>{t(`console.replay.legend.node.${mark}`)}</LegendRow>)}
       </LegendGroup>
       <LegendGroup caption={t('console.replay.legend.lines')}>

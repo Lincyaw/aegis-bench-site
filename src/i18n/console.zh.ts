@@ -535,6 +535,11 @@ export const consoleZh = {
     },
     fold: '收起 {{node}}',
     unfold: '展开 {{node}}',
+    foldGroup: {
+      open: '展开收起的节点',
+      hint: '折叠：读取 {{read}} 个、写入 {{write}} 个、可见 {{seen}} 个。',
+      hintCurrent: '当前步骤折叠：读取 {{read}} 个、写入 {{write}} 个。',
+    },
     card: {
       touches_one: '已被触及 {{count}} 次',
       touches_other: '已被触及 {{count}} 次',
@@ -583,6 +588,8 @@ export const consoleZh = {
       none: '本次运行未触及该节点。',
     },
     legend: {
+      modes: '视图',
+      mode: { footprint: 'agent 可见、读取和写入的节点', global: '世界的完整拓扑' },
       nodes: '节点',
       steps: { history: '过往步骤', current: '当前步骤' },
       node: {
@@ -593,6 +600,10 @@ export const consoleZh = {
         linked: '与当前步骤触及的节点跨层相连',
         removed: '当前步骤移除',
       },
+      folded: '折叠',
+      keep: '每类保留 N =',
+      keepLess: '少保留一个',
+      keepMore: '多保留一个',
       lines: '线',
       line: { guide: '归属', edge: '同层关系', link: '跨层关联（当前步骤）' },
       layers: '步骤与层',
