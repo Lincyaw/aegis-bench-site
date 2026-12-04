@@ -42,8 +42,8 @@ export const COLUMN_MIN = 280;
 export const CANVAS_MIN = 240;
 
 /**
- * A run replayed over its task's world, filling the window: the trajectory down the left, the world's layers beside
- * it, the open node in a side panel, and the playback along the foot. The reader sizes the trajectory and the panel,
+ * A run replayed over its task's world, filling the window: the playback under the head, then the trajectory down the
+ * left, the world's layers beside it and the open node in a side panel. The reader sizes the trajectory and the panel,
  * folds the trajectory to a strip, and lets the panel take the canvas's room; on the whole screen the head keeps only
  * its controls. The step, the view, the hidden layers, the folds, the fold groups the reader opened, the open node and
  * how its panel shows it live in the address; playing moves the step one beat at a time. A node the reader folds stays
@@ -202,6 +202,11 @@ export function RunReplayPage() {
           </IconButton>
         </div>
       </header>
+      <ReplayPlayback
+        timeline={run.timeline} layers={shownLayers} layerTouches={layerTouches} events={events} current={step} last={last}
+        playing={playing} speed={speed} onStep={id => onView({ step: id })} onPlay={setPlaying} onSpeed={setSpeed}
+        onPrevious={previous === undefined ? undefined : () => onView({ step: previous })} onNext={next === undefined ? undefined : () => onView({ step: next })}
+      />
       <div
         ref={body} className={styles.body} data-panel={selected ? '' : undefined} data-maximized={selected && maximized ? '' : undefined}
         data-collapsed={collapsed ? '' : undefined} style={{ '--trajectory-width': collapsed ? 'auto' : `${trajectoryWidth}px`, '--panel-width': `${panelWidth}px` } as CSSProperties}
@@ -238,11 +243,6 @@ export function RunReplayPage() {
           </>
         )}
       </div>
-      <ReplayPlayback
-        timeline={run.timeline} layers={shownLayers} layerTouches={layerTouches} events={events} current={step} last={last}
-        playing={playing} speed={speed} onStep={id => onView({ step: id })} onPlay={setPlaying} onSpeed={setSpeed}
-        onPrevious={previous === undefined ? undefined : () => onView({ step: previous })} onNext={next === undefined ? undefined : () => onView({ step: next })}
-      />
     </div>
   );
 }
