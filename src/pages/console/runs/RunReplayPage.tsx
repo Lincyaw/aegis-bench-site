@@ -34,8 +34,8 @@ export const PANEL_WIDTH_KEY = 'aegis.replay.panelWidth';
 
 /** Where the browser keeps how many children of each kind the footprint's parents keep in view. */
 export const FOLD_KEEP_KEY = 'aegis.replay.foldKeep';
-export const TRAJECTORY_WIDTH = 400;
-export const PANEL_WIDTH = 380;
+export const TRAJECTORY_WIDTH = 420;
+export const PANEL_WIDTH = 420;
 
 /** No column narrows below this, and the canvas keeps at least this much beside a widened panel. */
 export const COLUMN_MIN = 280;
@@ -212,7 +212,7 @@ export function RunReplayPage() {
         data-collapsed={collapsed ? '' : undefined} style={{ '--trajectory-width': collapsed ? 'auto' : `${trajectoryWidth}px`, '--panel-width': `${panelWidth}px` } as CSSProperties}
       >
         <ReplayTrajectory
-          steps={trajectory.steps} layers={shownLayers} layerTouches={layerTouches} current={step} onStep={id => onView({ step: id })} onSelect={onSelect}
+          steps={trajectory.steps} agent={trajectory.agent.name} layers={shownLayers} layerTouches={layerTouches} current={step} onStep={id => onView({ step: id })} onSelect={onSelect}
           touches={footprint.touches.filter(touch => touch.step === step)} events={events.get(step) ?? []} collapsed={collapsed} onCollapse={setCollapsed}
         />
         <ResizeHandle
