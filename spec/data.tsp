@@ -258,6 +258,9 @@ model TaskRecord {
   /** How the verifier runs */
   verifier: LabeledValue[];
 
+  /** The construction record, when the authoring pipeline has supplied one. */
+  construction?: ConstructionRecord;
+
   /** Every file of the task's Harbor directory */
   files: TaskFileRecord[];
 

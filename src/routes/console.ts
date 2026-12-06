@@ -57,6 +57,7 @@ export const CONSOLE_ROUTES = {
   benchmark: CONSOLE_BENCHMARK_ROUTE,
   tasks: `${CONSOLE_BENCHMARK_ROUTE}/${BENCHMARK_SEGMENTS.tasks}`,
   task: `${CONSOLE_BENCHMARK_ROUTE}/${BENCHMARK_SEGMENTS.tasks}/:taskId`,
+  construction: `${CONSOLE_BENCHMARK_ROUTE}/${BENCHMARK_SEGMENTS.tasks}/:taskId/construction`,
   runs: `${CONSOLE_BENCHMARK_ROUTE}/${BENCHMARK_SEGMENTS.runs}`,
   run: `${CONSOLE_BENCHMARK_ROUTE}/${BENCHMARK_SEGMENTS.runs}/:runId`,
   replay: `${CONSOLE_BENCHMARK_ROUTE}/${BENCHMARK_SEGMENTS.runs}/:runId/replay`,

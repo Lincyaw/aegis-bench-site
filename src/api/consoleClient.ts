@@ -398,6 +398,13 @@ export function useWorkbench() {
   }).data;
 }
 
+export function useTaskConstruction(benchmarkId: string, taskId: string) {
+  return useSuspenseQuery({
+    queryKey: [CONSOLE_QUERY, 'construction', benchmarkId, taskId],
+    queryFn: () => responseBody(api.GET('/console/benchmarks/{benchmarkId}/tasks/{taskId}/construction', { params: { path: { benchmarkId, taskId } } })),
+  }).data;
+}
+
 /** Task versions are records, the same in every language. */
 export function useChangelog(query: ChangelogQuery, pageSize: number) {
   return useSuspenseQuery({

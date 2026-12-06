@@ -88,6 +88,17 @@ export const consoleHandlers = [
     return response(200).json(consoleTaskOf(params.benchmarkId, task, scope, locale), writtenIn(locale));
   }),
 
+  http.get('/console/benchmarks/{benchmarkId}/tasks/{taskId}/construction', ({ cookies, params, response }) => {
+    if (!sessionUserOf(cookies)) {
+      return response(401).json(SIGN_IN_REQUIRED);
+    }
+    const task = namedTaskOf(params.benchmarkId, params.taskId);
+    if (!task) {
+      return response(404).json({ message: `no task ${params.taskId} in ${params.benchmarkId}` });
+    }
+    return response(200).json({ task: { id: task.id, title: task.title }, construction: task.construction });
+  }),
+
   http.get('/console/benchmarks/{benchmarkId}/tasks/{taskId}/grading', async ({ cookies, params, response }) => {
     if (!sessionUserOf(cookies)) {
       return response(401).json(SIGN_IN_REQUIRED);

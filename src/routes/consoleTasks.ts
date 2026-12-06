@@ -30,6 +30,12 @@ export function consoleTasksPath(benchmarkId: string): string {
   return benchmarkSectionPath(benchmarkId, 'tasks');
 }
 
+export const CONSTRUCTION_GROUP_PARAM = 'traffic';
+
+export function consoleConstructionPath(benchmarkId: string, taskId: string): string {
+  return `${consoleTaskPath(benchmarkId, taskId)}/construction`;
+}
+
 /** The parts of a task's console page, in the order its tabs show them. */
 export const TASK_TABS = ['content', 'grading', 'reference', 'runs', 'compare', 'files', 'revisions'] as const;
 export type TaskTab = (typeof TASK_TABS)[number];

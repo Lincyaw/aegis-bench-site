@@ -8,6 +8,7 @@ import "./tables.tsp";
 import "./console/session.tsp";
 import "./console/results.tsp";
 import "./console/tasks.tsp";
+import "./console/construction.tsp";
 import "./console/comparison.tsp";
 import "./console/models.tsp";
 import "./console/collections.tsp";

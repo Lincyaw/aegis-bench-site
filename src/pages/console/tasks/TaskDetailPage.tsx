@@ -12,10 +12,11 @@ import { directoryPagesOf } from '../../../components/task/files';
 import { TaskFileBrowser, type TaskFileSource } from '../../../components/task/TaskFileBrowser';
 import { searchOf } from '../../../routes/address';
 import { consoleBenchmarkPath } from '../../../routes/console';
-import { TASK_PAGE_PARAMS, TASK_TABS, consoleTaskPath, consoleTasksPath, parseTaskPageView, type TaskPageView, type TaskTab } from '../../../routes/consoleTasks';
+import { TASK_PAGE_PARAMS, TASK_TABS, consoleConstructionPath, consoleTaskPath, consoleTasksPath, parseTaskPageView, type TaskPageView, type TaskTab } from '../../../routes/consoleTasks';
 import { ENTRY_PAGE_SIZE } from '../../../routes/site';
 import { TABLE_READING_PARAMS } from '../../../routes/tables';
 import { Loading, Tag } from '../../../ui/content';
+import { ButtonLink } from '../../../ui/controls';
 import { Tab, TabRow } from '../../../ui/navigation';
 import { TaskComparisonTab } from './TaskComparisonTab';
 import { TaskGradingTab, TaskReferenceTab } from './TaskDefinitionTabs';
@@ -42,6 +43,7 @@ export function TaskDetailPage() {
       <ConsoleHeader
         crumbs={[{ label: benchmark.name, to: consoleBenchmarkPath(benchmark.id) }, { label: t('console.tasks.title'), to: consoleTasksPath(benchmark.id) }, { label: task.id }]}
         title={task.title}
+        actions={<ButtonLink variant="line" to={consoleConstructionPath(benchmark.id, task.id)}>{t('console.construction.title')}</ButtonLink>}
       />
       <div className={styles.facts}>
         {task.tags.map(tag => <Tag key={tag}>{tag}</Tag>)}

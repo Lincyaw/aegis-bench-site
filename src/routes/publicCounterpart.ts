@@ -33,7 +33,7 @@ export function publicCounterpartOf(path: string): string {
   if (benchmarkId === undefined) {
     return '/';
   }
-  const taskId = matchPath(CONSOLE_ROUTES.task, path)?.params.taskId;
+  const taskId = (matchPath(CONSOLE_ROUTES.task, path) ?? matchPath(CONSOLE_ROUTES.construction, path))?.params.taskId;
   if (taskId !== undefined) {
     return runRecordsPath(benchmarkId, { task: taskId });
   }
