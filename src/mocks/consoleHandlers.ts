@@ -19,7 +19,7 @@ import { mayEdit, refusalFor } from './members';
 import { replayOf } from './replays';
 import { releaseOverview } from './workspace';
 import { consoleBenchmarkOf, overviewOf, rankingIn, unknownScopeMessage } from './results';
-import { constructionTallyOf } from './construction';
+import { constructionListOf, constructionTallyOf } from './construction';
 import { taskFileOf } from './taskFiles';
 import { rowConditionsOf, tableRowsOf } from './tables';
 import { traceOf, trajectoryOf } from './trajectories';
@@ -87,6 +87,16 @@ export const consoleHandlers = [
     const locale = localeOf(request);
     await delay(80);
     return response(200).json(consoleTaskOf(params.benchmarkId, task, scope, locale), writtenIn(locale));
+  }),
+
+  http.get('/console/benchmarks/{benchmarkId}/construction', ({ cookies, params, response }) => {
+    if (!sessionUserOf(cookies)) {
+      return response(401).json(SIGN_IN_REQUIRED);
+    }
+    if (!hasBenchmark(params.benchmarkId)) {
+      return response(404).json({ message: `no benchmark ${params.benchmarkId}` });
+    }
+    return response(200).json(constructionListOf(benchmarkOf(params.benchmarkId).tasks));
   }),
 
   http.get('/console/benchmarks/{benchmarkId}/tasks/{taskId}/construction', ({ cookies, params, response }) => {

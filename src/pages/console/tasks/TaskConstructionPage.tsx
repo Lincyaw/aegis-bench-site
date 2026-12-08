@@ -33,6 +33,8 @@ export function TaskConstructionPage() {
   const show = (next: ConstructionView) => setParams(searchOf(CONSTRUCTION_PARAMS, { ...pages, ...next }), { preventScrollReset: true });
   const title = construction && <ConstructionDetailTitle record={construction} selection={view} />;
   const detail = construction && (view.version !== undefined || view.traffic !== undefined) ? <ConstructionDetail record={construction} selection={view} /> : undefined;
+  // Until the versions are checked against the traffic, only the graph of the commits has anything to show.
+  const checked = (construction?.versions.length ?? 0) > 0;
   const blocks = construction?.groups.filter(group => group.kind === 'block').length ?? 0;
   const commits = construction?.groups.reduce((sum, group) => sum + group.commits.length, 0) ?? 0;
   return (
@@ -61,10 +63,12 @@ export function TaskConstructionPage() {
                 ]}
                 onChange={display => show({ ...view, display: display === 'matrix' ? undefined : display })}
               />
-              <span className={styles.tally}>
-                <VerdictMark qualified label={t('console.construction.qualified')} /><span className="t-numeric">{tally.qualified}</span>
-                <VerdictMark qualified={false} label={t('console.construction.unqualified')} /><span className="t-numeric">{tally.unqualified}</span>
-              </span>
+              {checked && (
+                <span className={styles.tally}>
+                  <VerdictMark qualified label={t('console.construction.qualified')} /><span className="t-numeric">{tally.qualified}</span>
+                  <VerdictMark qualified={false} label={t('console.construction.unqualified')} /><span className="t-numeric">{tally.unqualified}</span>
+                </span>
+              )}
             </header>
             <DetailSplit
               title={title}
@@ -79,8 +83,7 @@ export function TaskConstructionPage() {
                   />
                   <DropdownDetail open={detail !== undefined}><p className="t-label">{title}</p>{detail}</DropdownDetail>
                 </>
-              ) : (
-
+              ) : !checked ? <p className="t-small c-muted">{t('console.construction.unchecked')}</p> : (
                 <ConstructionMatrix
                   record={construction} selection={view} rows={rows} columns={columns} detail={detail && <><p className="t-label">{title}</p>{detail}</>}
                   onRows={offset => show({ ...view, rowOffset: offset || undefined })} onColumns={offset => show({ ...view, columnOffset: offset || undefined })}

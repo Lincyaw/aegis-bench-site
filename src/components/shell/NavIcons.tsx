@@ -1,7 +1,7 @@
 import { Icon } from '../../ui/icons';
 
 /** The console sidebar's icons, drawn to the site's icon set. */
-export type NavIcon = 'overview' | 'tasks' | 'runs' | 'models' | 'analysis' | 'collections' | 'releases' | 'workbench' | 'changelog' | 'members' | 'settings' | 'reports';
+export type NavIcon = 'overview' | 'tasks' | 'runs' | 'models' | 'analysis' | 'collections' | 'releases' | 'workbench' | 'changelog' | 'members' | 'settings' | 'reports' | 'construction';
 
 export function NavIconOf({ icon }: { icon: NavIcon }) {
   switch (icon) {
@@ -9,6 +9,8 @@ export function NavIconOf({ icon }: { icon: NavIcon }) {
       return <Icon><rect x="2" y="2" width="5" height="5" rx="1" /><rect x="9" y="2" width="5" height="5" rx="1" /><rect x="2" y="9" width="5" height="5" rx="1" /><rect x="9" y="9" width="5" height="5" rx="1" /></Icon>;
     case 'tasks':
       return <Icon><path d="M6 4h8M6 8h8M6 12h8" /><circle cx="2.75" cy="4" r=".75" fill="currentColor" /><circle cx="2.75" cy="8" r=".75" fill="currentColor" /><circle cx="2.75" cy="12" r=".75" fill="currentColor" /></Icon>;
+    case 'construction':
+      return <Icon><circle cx="4" cy="3.75" r="1.75" /><circle cx="4" cy="12.25" r="1.75" /><circle cx="12" cy="6.5" r="1.75" /><path d="M4 5.5v5M10.25 6.5H7.5A3.5 3.5 0 0 0 4 10" /></Icon>;
     case 'runs':
       return <Icon><path d="M4.5 2.75v10.5L13 8z" /></Icon>;
     case 'models':

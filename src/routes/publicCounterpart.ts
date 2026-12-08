@@ -7,12 +7,13 @@ import { benchmarkPath, leaderboardPath, modelPath } from './site';
 
 /**
  * The public page of each section of a benchmark: the leaderboard ranks its models, the run records list its tasks
- * and their runs. The analyses, collections, report drafts and releases have no public page, so they open the
+ * and their runs. The constructions, analyses, collections, report drafts and releases have no public page, so they open the
  * benchmark's.
  */
 const PUBLIC_SECTION_PATHS: { readonly [Section in BenchmarkSectionId]: (benchmarkId: string) => string } = {
   overview: benchmarkPath,
   tasks: benchmarkId => runRecordsPath(benchmarkId),
+  construction: benchmarkPath,
   runs: benchmarkId => runRecordsPath(benchmarkId),
   models: benchmarkId => leaderboardPath({ bench: benchmarkId }),
   analysis: benchmarkPath,

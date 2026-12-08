@@ -222,6 +222,9 @@ model ConstructionCell {
 }
 
 model ConstructionRecord {
+  /** When the construction last changed */
+  updatedAt: utcDateTime;
+
   progress: ConstructionProgress;
   defects: int32;
   groups: ConstructionGroup[];
@@ -248,4 +251,40 @@ model TaskConstruction {
 @useAuth(SessionCookie)
 interface ConsoleConstruction {
   @get read(@path benchmarkId: string, @path taskId: string): TaskConstruction | SignInRequiredError | NotFoundError;
+}
+
+/** A defect block's code and the verdict of its leave-one-out version; a version not yet checked has none. */
+model ConstructionBlockVerdict {
+  code: string;
+  qualified?: boolean;
+}
+
+/** One task's construction in its benchmark's list: where it stands and the verdict of each version. */
+model ConstructionSummary {
+  task: TaskRef;
+
+  /** The first stage not yet passed, or inclusion once every stage has passed */
+  stage: ConstructionStage;
+
+  status: ConstructionStatus;
+
+  /** Each defect block, in the matrix's order */
+  blocks: ConstructionBlockVerdict[];
+
+  /** The reference fix's verdict, once it has been checked */
+  fix?: boolean;
+
+  updatedAt: utcDateTime;
+}
+
+/** The constructions of a benchmark's tasks, the latest change first, with how many tasks have been included. */
+model ConstructionList {
+  items: ConstructionSummary[];
+  included: int32;
+}
+
+@route("/console/benchmarks/{benchmarkId}/construction")
+@useAuth(SessionCookie)
+interface ConsoleConstructions {
+  @get list(@path benchmarkId: string): ConstructionList | SignInRequiredError | NotFoundError;
 }

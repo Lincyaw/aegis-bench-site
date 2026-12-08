@@ -42,7 +42,7 @@ export const SETTINGS_PATH = `${CONSOLE_PATH}/settings`;
 
 /** The sections of a benchmark in the console, each with the path segment that follows the benchmark's own; the overview is the benchmark's own page. */
 export const BENCHMARK_SEGMENTS = {
-  overview: '', tasks: 'tasks', runs: 'runs', models: 'models', analysis: 'analysis', collections: 'collections', reports: 'reports', releases: 'releases',
+  overview: '', tasks: 'tasks', construction: 'construction', runs: 'runs', models: 'models', analysis: 'analysis', collections: 'collections', reports: 'reports', releases: 'releases',
 } as const;
 export type BenchmarkSectionId = keyof typeof BENCHMARK_SEGMENTS;
 
@@ -57,6 +57,7 @@ export const CONSOLE_ROUTES = {
   benchmark: CONSOLE_BENCHMARK_ROUTE,
   tasks: `${CONSOLE_BENCHMARK_ROUTE}/${BENCHMARK_SEGMENTS.tasks}`,
   task: `${CONSOLE_BENCHMARK_ROUTE}/${BENCHMARK_SEGMENTS.tasks}/:taskId`,
+  constructions: `${CONSOLE_BENCHMARK_ROUTE}/${BENCHMARK_SEGMENTS.construction}`,
   construction: `${CONSOLE_BENCHMARK_ROUTE}/${BENCHMARK_SEGMENTS.tasks}/:taskId/construction`,
   runs: `${CONSOLE_BENCHMARK_ROUTE}/${BENCHMARK_SEGMENTS.runs}`,
   run: `${CONSOLE_BENCHMARK_ROUTE}/${BENCHMARK_SEGMENTS.runs}/:runId`,

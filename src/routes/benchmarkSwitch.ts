@@ -11,6 +11,7 @@ import { CONSOLE_ROUTES, benchmarkSectionOf, benchmarkSectionPath, type Benchmar
 const KEPT_ACROSS_BENCHMARKS: { readonly [Section in BenchmarkSectionId]: readonly string[] } = {
   overview: [],
   tasks: ['spread', 'order'] satisfies (keyof ConsoleTaskQuery)[],
+  construction: [],
   runs: ['outcome', 'review'] satisfies (keyof ConsoleRunQuery)[],
   models: [],
   analysis: [],

@@ -21,6 +21,7 @@ import { RunListPage } from './pages/console/runs/RunListPage';
 import { SettingsPage } from './pages/console/settings/SettingsPage';
 import { TaskDetailPage } from './pages/console/tasks/TaskDetailPage';
 import { TaskConstructionPage } from './pages/console/tasks/TaskConstructionPage';
+import { ConstructionListPage } from './pages/console/tasks/ConstructionListPage';
 import { TaskListPage } from './pages/console/tasks/TaskListPage';
 import { ChangelogPage } from './pages/console/workspace/ChangelogPage';
 import { WorkbenchPage } from './pages/console/workspace/WorkbenchPage';
@@ -90,6 +91,7 @@ export function sitePages(): RouteObject[] {
           { path: consoleRoute(CONSOLE_ROUTES.benchmark), element: <BenchmarkOverviewPage /> },
           { path: consoleRoute(CONSOLE_ROUTES.tasks), element: <TaskListPage /> },
           { path: consoleRoute(CONSOLE_ROUTES.task), element: <TaskDetailPage /> },
+          { path: consoleRoute(CONSOLE_ROUTES.constructions), element: <ConstructionListPage /> },
           { path: consoleRoute(CONSOLE_ROUTES.construction), element: <TaskConstructionPage /> },
           { path: consoleRoute(CONSOLE_ROUTES.runs), element: <RunListPage /> },
           { path: consoleRoute(CONSOLE_ROUTES.run), element: <RunDetailPage /> },

@@ -1,0 +1,11 @@
+.table { --columns: minmax(14rem, 2fr) minmax(7rem, 1fr) minmax(10rem, 1.4fr) 7rem; }
+.task { display: grid; gap: var(--space-px); min-width: 0; }
+.verdicts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.verdict { display: inline-grid; place-items: center; width: var(--space-6); height: var(--space-6); border-radius: var(--radius-full); }
+.dash { width: var(--space-2); border-top: var(--size-stroke) solid var(--text-faint); }
+.rule { height: var(--space-4); margin-inline: var(--space-1); border-inline-start: var(--rule-hairline); }
+
+@media (max-width: 760px) {
+  .table { --columns: minmax(0, 1fr) auto; }
+  .table [role="row"] > :is(:nth-child(2), :nth-child(4)) { display: none; }
+}

@@ -5,7 +5,7 @@ import { ChevronIcon } from '../../ui/icons';
 import { CountBar, VerdictMark } from '../traffic/TrafficMarks';
 import type { MatrixSelection } from './ConstructionMatrix';
 import { layoutGraph, NODE_WIDTH } from './graphLayout';
-import { versionName } from './labels';
+import { groupName } from './labels';
 import styles from './ConstructionGraph.module.css';
 
 /** A card's height with its commits folded, and what each listed commit adds, in pixels; the stylesheet draws to them. */
@@ -41,7 +41,7 @@ export function ConstructionGraph({ record, selection, onSelect, onExpand }: {
         {layout.nodes.map(({ group, x, y, height }) => {
           const version = versionOfGroup(record, group);
           const expanded = selection.expand === group.id;
-          const name = version ? versionName(t, record, version) : t('console.construction.baseline');
+          const name = groupName(t, group);
           return (
             <div
               key={group.id} className={styles.card} data-kind={group.kind} data-open={version && selection.version === version.id && selection.traffic === undefined ? '' : undefined}
