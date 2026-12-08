@@ -251,7 +251,1021 @@
         "version": "88a95e4",
         "finishedAt": "2026-11-17T11:27:39.000Z"
       }
-    ]
+    ],
+    "construction": {
+      "updatedAt": "2026-12-08T00:00:00Z",
+      "progress": {
+        "build": "passed",
+        "verify": "passed",
+        "traffic": "active",
+        "inclusion": "pending"
+      },
+      "defects": 5,
+      "groups": [
+        {
+          "id": "base-1",
+          "kind": "baseline",
+          "parents": [],
+          "commits": [
+            {
+              "hash": "1a45a44",
+              "title": "Scaffold the service and its tests"
+            },
+            {
+              "hash": "979237d",
+              "title": "Add the feature behind task-001"
+            }
+          ]
+        },
+        {
+          "id": "base-2",
+          "kind": "baseline",
+          "parents": [
+            "base-1"
+          ],
+          "commits": [
+            {
+              "hash": "f80597e",
+              "title": "Extend the feature with its options"
+            }
+          ]
+        },
+        {
+          "id": "block-d1",
+          "kind": "block",
+          "code": "D1",
+          "parents": [
+            "base-1"
+          ],
+          "commits": [
+            {
+              "hash": "091460f",
+              "title": "Keep stale cache across versions"
+            },
+            {
+              "hash": "59c7633",
+              "title": "Keep stale cache across versions in the second path"
+            }
+          ],
+          "defects": [
+            {
+              "id": "d1",
+              "summary": "用户注册邮箱校验：缓存未按版本失效",
+              "source": {
+                "label": "t001#101",
+                "url": "https://example.org/t001/issues/101"
+              }
+            }
+          ],
+          "files": [
+            {
+              "path": "src/t001/part_1.py",
+              "additions": 4,
+              "deletions": 2
+            }
+          ],
+          "patch": [
+            "--- a/src/t001/part_1.py",
+            "+++ b/src/t001/part_1.py",
+            "@@ -10,4 +10,4 @@ def handle(request):",
+            "     value = parse(request)",
+            "-    return check(value)",
+            "+    return check(value)  # stale value v1",
+            "     ..."
+          ],
+          "reproduction": {
+            "branch": "repro/d1",
+            "base": "f80597e",
+            "command": "git checkout repro/d1 && make replay CLASS=D1"
+          }
+        },
+        {
+          "id": "block-d2",
+          "kind": "block",
+          "code": "D2",
+          "parents": [
+            "base-1"
+          ],
+          "commits": [
+            {
+              "hash": "dd8557d",
+              "title": "Throw on empty input"
+            },
+            {
+              "hash": "0ab3d66",
+              "title": "Throw on empty input in the second path"
+            }
+          ],
+          "defects": [
+            {
+              "id": "d2",
+              "summary": "用户注册邮箱校验：空输入时抛出异常",
+              "source": {
+                "label": "t001#102",
+                "url": "https://example.org/t001/issues/102"
+              }
+            },
+            {
+              "id": "d3",
+              "summary": "用户注册邮箱校验：边界值处理错误"
+            }
+          ],
+          "files": [
+            {
+              "path": "src/t001/part_2.py",
+              "additions": 4,
+              "deletions": 1
+            }
+          ],
+          "patch": [
+            "--- a/src/t001/part_2.py",
+            "+++ b/src/t001/part_2.py",
+            "@@ -10,4 +10,4 @@ def handle(request):",
+            "     value = parse(request)",
+            "-    return check(value)",
+            "+    return check(value)  # TypeError: None has no len",
+            "     ..."
+          ],
+          "reproduction": {
+            "branch": "repro/d2",
+            "base": "f80597e",
+            "command": "git checkout repro/d2 && make replay CLASS=D2"
+          }
+        },
+        {
+          "id": "block-d3",
+          "kind": "block",
+          "code": "D3",
+          "parents": [
+            "base-2"
+          ],
+          "commits": [
+            {
+              "hash": "00dd4e4",
+              "title": "Convert time zones the wrong way"
+            },
+            {
+              "hash": "03f573d",
+              "title": "Convert time zones the wrong way in the second path"
+            }
+          ],
+          "defects": [
+            {
+              "id": "d4",
+              "summary": "用户注册邮箱校验：时区换算错误",
+              "source": {
+                "label": "t001#103",
+                "url": "https://example.org/t001/issues/103"
+              }
+            },
+            {
+              "id": "d5",
+              "summary": "用户注册邮箱校验：边界值处理错误"
+            }
+          ],
+          "files": [
+            {
+              "path": "src/t001/part_3.py",
+              "additions": 5,
+              "deletions": 1
+            }
+          ],
+          "patch": [
+            "--- a/src/t001/part_3.py",
+            "+++ b/src/t001/part_3.py",
+            "@@ -10,4 +10,4 @@ def handle(request):",
+            "     value = parse(request)",
+            "-    return check(value)",
+            "+    return check(value)  # timestamp off by 8h",
+            "     ..."
+          ],
+          "reproduction": {
+            "branch": "repro/d3",
+            "base": "f80597e",
+            "command": "git checkout repro/d3 && make replay CLASS=D3"
+          }
+        },
+        {
+          "id": "release",
+          "kind": "release",
+          "parents": [
+            "base-2",
+            "block-d1",
+            "block-d2",
+            "block-d3"
+          ],
+          "commits": [
+            {
+              "hash": "4b75f4a",
+              "title": "Release build for evaluation"
+            }
+          ]
+        },
+        {
+          "id": "fix",
+          "kind": "fix",
+          "parents": [
+            "release"
+          ],
+          "commits": [
+            {
+              "hash": "8c56cf8",
+              "title": "Reference fix"
+            }
+          ]
+        }
+      ],
+      "versions": [
+        {
+          "id": "v-d1",
+          "kind": "onlyBlock",
+          "block": "block-d1",
+          "qualified": true,
+          "reason": "detected"
+        },
+        {
+          "id": "v-d2",
+          "kind": "onlyBlock",
+          "block": "block-d2",
+          "qualified": true,
+          "reason": "detected"
+        },
+        {
+          "id": "v-d3",
+          "kind": "onlyBlock",
+          "block": "block-d3",
+          "qualified": true,
+          "reason": "detected"
+        },
+        {
+          "id": "v-release",
+          "kind": "release",
+          "qualified": true,
+          "reason": "detected"
+        },
+        {
+          "id": "v-fix",
+          "kind": "fix",
+          "qualified": true,
+          "reason": "fixPasses"
+        }
+      ],
+      "trafficClasses": [
+        {
+          "id": "p2p",
+          "name": "Existing behaviour",
+          "kind": "passToPass",
+          "visibleToAgent": false,
+          "inputCount": 598,
+          "qualified": true,
+          "reason": "qualified",
+          "parameters": [
+            {
+              "name": "method",
+              "values": [
+                {
+                  "value": "GET",
+                  "count": 407
+                },
+                {
+                  "value": "POST",
+                  "count": 191
+                }
+              ]
+            }
+          ],
+          "samples": [
+            {
+              "request": "GET /api/t001/p2p?case=1",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d2": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d3": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            },
+            {
+              "request": "POST /api/t001/p2p?case=2",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d2": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d3": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "d1",
+          "code": "D1",
+          "name": "Keep stale cache across versions",
+          "kind": "failToPass",
+          "visibleToAgent": false,
+          "block": "block-d1",
+          "source": {
+            "label": "t001#101",
+            "url": "https://example.org/t001/issues/101"
+          },
+          "inputCount": 19,
+          "qualified": true,
+          "reason": "qualified",
+          "parameters": [
+            {
+              "name": "method",
+              "values": [
+                {
+                  "value": "GET",
+                  "count": 6
+                },
+                {
+                  "value": "POST",
+                  "count": 13
+                }
+              ]
+            }
+          ],
+          "samples": [
+            {
+              "request": "GET /api/t001/d1?case=1",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "500 · stale value v1",
+                  "passed": false
+                },
+                "v-d2": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d3": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "500 · stale value v1",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            },
+            {
+              "request": "POST /api/t001/d1?case=2",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "500 · stale value v1",
+                  "passed": false
+                },
+                "v-d2": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d3": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "500 · stale value v1",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "d2",
+          "code": "D2",
+          "name": "Throw on empty input",
+          "kind": "failToPass",
+          "visibleToAgent": false,
+          "block": "block-d2",
+          "source": {
+            "label": "t001#102",
+            "url": "https://example.org/t001/issues/102"
+          },
+          "inputCount": 20,
+          "qualified": true,
+          "reason": "qualified",
+          "parameters": [
+            {
+              "name": "method",
+              "values": [
+                {
+                  "value": "GET",
+                  "count": 9
+                },
+                {
+                  "value": "POST",
+                  "count": 11
+                }
+              ]
+            }
+          ],
+          "samples": [
+            {
+              "request": "GET /api/t001/d2?case=1",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d2": {
+                  "text": "500 · TypeError: None has no len",
+                  "passed": false
+                },
+                "v-d3": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "500 · TypeError: None has no len",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            },
+            {
+              "request": "POST /api/t001/d2?case=2",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d2": {
+                  "text": "500 · TypeError: None has no len",
+                  "passed": false
+                },
+                "v-d3": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "500 · TypeError: None has no len",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "d3",
+          "code": "D3",
+          "name": "Convert time zones the wrong way",
+          "kind": "failToPass",
+          "visibleToAgent": false,
+          "block": "block-d3",
+          "source": {
+            "label": "t001#103",
+            "url": "https://example.org/t001/issues/103"
+          },
+          "inputCount": 6,
+          "qualified": false,
+          "reason": "passesOnTarget",
+          "parameters": [
+            {
+              "name": "method",
+              "values": [
+                {
+                  "value": "GET",
+                  "count": 1
+                },
+                {
+                  "value": "POST",
+                  "count": 5
+                }
+              ]
+            }
+          ],
+          "samples": [
+            {
+              "request": "GET /api/t001/d3?case=1",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d2": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d3": {
+                  "text": "500 · timestamp off by 8h",
+                  "passed": false
+                },
+                "v-release": {
+                  "text": "500 · timestamp off by 8h",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            },
+            {
+              "request": "POST /api/t001/d3?case=2",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d2": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d3": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "500 · timestamp off by 8h",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "symptom",
+          "name": "The reported symptom of task-001",
+          "kind": "failToPass",
+          "visibleToAgent": true,
+          "inputCount": 1,
+          "qualified": true,
+          "reason": "qualified",
+          "parameters": [
+            {
+              "name": "method",
+              "values": [
+                {
+                  "value": "GET",
+                  "count": 1
+                }
+              ]
+            }
+          ],
+          "samples": [
+            {
+              "request": "GET /api/t001/symptom?case=1",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "500 · unexpected response body",
+                  "passed": false
+                },
+                "v-d2": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d3": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "500 · unexpected response body",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "cells": [
+        {
+          "version": "v-d1",
+          "trafficClass": "p2p",
+          "result": "passed",
+          "failed": 0,
+          "total": 598,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t001 200 · ok"
+          ]
+        },
+        {
+          "version": "v-d1",
+          "trafficClass": "d1",
+          "result": "failed",
+          "failed": 19,
+          "total": 19,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "500 · stale value v1",
+              "count": 19
+            }
+          ],
+          "log": [
+            "09:12:00 error t001 500 · stale value v1",
+            "09:12:01 error t001 500 · stale value v1"
+          ]
+        },
+        {
+          "version": "v-d1",
+          "trafficClass": "d2",
+          "result": "passed",
+          "failed": 0,
+          "total": 20,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t001 200 · ok"
+          ]
+        },
+        {
+          "version": "v-d1",
+          "trafficClass": "d3",
+          "result": "passed",
+          "failed": 0,
+          "total": 6,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t001 200 · ok"
+          ]
+        },
+        {
+          "version": "v-d1",
+          "trafficClass": "symptom",
+          "result": "failed",
+          "failed": 1,
+          "total": 1,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "500 · unexpected response body",
+              "count": 1
+            }
+          ],
+          "log": [
+            "09:12:00 error t001 500 · unexpected response body",
+            "09:12:01 error t001 500 · unexpected response body"
+          ]
+        },
+        {
+          "version": "v-d2",
+          "trafficClass": "p2p",
+          "result": "passed",
+          "failed": 0,
+          "total": 598,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t001 200 · ok"
+          ]
+        },
+        {
+          "version": "v-d2",
+          "trafficClass": "d1",
+          "result": "passed",
+          "failed": 0,
+          "total": 19,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t001 200 · ok"
+          ]
+        },
+        {
+          "version": "v-d2",
+          "trafficClass": "d2",
+          "result": "failed",
+          "failed": 20,
+          "total": 20,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "500 · TypeError: None has no len",
+              "count": 20
+            }
+          ],
+          "log": [
+            "09:12:00 error t001 500 · TypeError: None has no len",
+            "09:12:01 error t001 500 · TypeError: None has no len"
+          ]
+        },
+        {
+          "version": "v-d2",
+          "trafficClass": "d3",
+          "result": "passed",
+          "failed": 0,
+          "total": 6,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t001 200 · ok"
+          ]
+        },
+        {
+          "version": "v-d2",
+          "trafficClass": "symptom",
+          "result": "passed",
+          "failed": 0,
+          "total": 1,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t001 200 · ok"
+          ]
+        },
+        {
+          "version": "v-d3",
+          "trafficClass": "p2p",
+          "result": "passed",
+          "failed": 0,
+          "total": 598,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t001 200 · ok"
+          ]
+        },
+        {
+          "version": "v-d3",
+          "trafficClass": "d1",
+          "result": "passed",
+          "failed": 0,
+          "total": 19,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t001 200 · ok"
+          ]
+        },
+        {
+          "version": "v-d3",
+          "trafficClass": "d2",
+          "result": "passed",
+          "failed": 0,
+          "total": 20,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t001 200 · ok"
+          ]
+        },
+        {
+          "version": "v-d3",
+          "trafficClass": "d3",
+          "result": "partial",
+          "failed": 3,
+          "total": 6,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "500 · timestamp off by 8h",
+              "count": 3
+            }
+          ],
+          "log": [
+            "09:12:00 error t001 500 · timestamp off by 8h",
+            "09:12:01 error t001 500 · timestamp off by 8h"
+          ]
+        },
+        {
+          "version": "v-d3",
+          "trafficClass": "symptom",
+          "result": "passed",
+          "failed": 0,
+          "total": 1,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t001 200 · ok"
+          ]
+        },
+        {
+          "version": "v-release",
+          "trafficClass": "p2p",
+          "result": "passed",
+          "failed": 0,
+          "total": 598,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t001 200 · ok"
+          ]
+        },
+        {
+          "version": "v-release",
+          "trafficClass": "d1",
+          "result": "failed",
+          "failed": 19,
+          "total": 19,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "500 · stale value v1",
+              "count": 19
+            }
+          ],
+          "log": [
+            "09:12:00 error t001 500 · stale value v1",
+            "09:12:01 error t001 500 · stale value v1"
+          ]
+        },
+        {
+          "version": "v-release",
+          "trafficClass": "d2",
+          "result": "failed",
+          "failed": 20,
+          "total": 20,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "500 · TypeError: None has no len",
+              "count": 20
+            }
+          ],
+          "log": [
+            "09:12:00 error t001 500 · TypeError: None has no len",
+            "09:12:01 error t001 500 · TypeError: None has no len"
+          ]
+        },
+        {
+          "version": "v-release",
+          "trafficClass": "d3",
+          "result": "failed",
+          "failed": 6,
+          "total": 6,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "500 · timestamp off by 8h",
+              "count": 6
+            }
+          ],
+          "log": [
+            "09:12:00 error t001 500 · timestamp off by 8h",
+            "09:12:01 error t001 500 · timestamp off by 8h"
+          ]
+        },
+        {
+          "version": "v-release",
+          "trafficClass": "symptom",
+          "result": "partial",
+          "failed": 1,
+          "total": 1,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "500 · unexpected response body",
+              "count": 1
+            }
+          ],
+          "log": [
+            "09:12:00 error t001 500 · unexpected response body",
+            "09:12:01 error t001 500 · unexpected response body"
+          ]
+        },
+        {
+          "version": "v-fix",
+          "trafficClass": "p2p",
+          "result": "passed",
+          "failed": 0,
+          "total": 598,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t001 200 · ok"
+          ]
+        },
+        {
+          "version": "v-fix",
+          "trafficClass": "d1",
+          "result": "passed",
+          "failed": 0,
+          "total": 19,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t001 200 · ok"
+          ]
+        },
+        {
+          "version": "v-fix",
+          "trafficClass": "d2",
+          "result": "passed",
+          "failed": 0,
+          "total": 20,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t001 200 · ok"
+          ]
+        },
+        {
+          "version": "v-fix",
+          "trafficClass": "d3",
+          "result": "passed",
+          "failed": 0,
+          "total": 6,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t001 200 · ok"
+          ]
+        },
+        {
+          "version": "v-fix",
+          "trafficClass": "symptom",
+          "result": "passed",
+          "failed": 0,
+          "total": 1,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t001 200 · ok"
+          ]
+        }
+      ]
+    }
   },
   {
     "id": "task-004",
@@ -490,7 +1504,1051 @@
         "version": "28df63a",
         "finishedAt": "2026-11-17T14:41:45.000Z"
       }
-    ]
+    ],
+    "construction": {
+      "updatedAt": "2026-12-07T01:17:00Z",
+      "progress": {
+        "build": "passed",
+        "verify": "passed",
+        "traffic": "passed",
+        "inclusion": "passed"
+      },
+      "defects": 5,
+      "groups": [
+        {
+          "id": "base-1",
+          "kind": "baseline",
+          "parents": [],
+          "commits": [
+            {
+              "hash": "fcc5b85",
+              "title": "Scaffold the service and its tests"
+            },
+            {
+              "hash": "429a127",
+              "title": "Add the feature behind task-004"
+            }
+          ]
+        },
+        {
+          "id": "base-2",
+          "kind": "baseline",
+          "parents": [
+            "base-1"
+          ],
+          "commits": [
+            {
+              "hash": "2dec73a",
+              "title": "Extend the feature with its options"
+            }
+          ]
+        },
+        {
+          "id": "block-d1",
+          "kind": "block",
+          "code": "D1",
+          "parents": [
+            "base-1"
+          ],
+          "commits": [
+            {
+              "hash": "98b9c24",
+              "title": "Throw on empty input"
+            },
+            {
+              "hash": "b5d5fed",
+              "title": "Throw on empty input in the second path"
+            }
+          ],
+          "defects": [
+            {
+              "id": "d1",
+              "summary": "订单金额精度：空输入时抛出异常",
+              "source": {
+                "label": "t004#101",
+                "url": "https://example.org/t004/issues/101"
+              }
+            }
+          ],
+          "files": [
+            {
+              "path": "src/t004/part_1.py",
+              "additions": 3,
+              "deletions": 1
+            }
+          ],
+          "patch": [
+            "--- a/src/t004/part_1.py",
+            "+++ b/src/t004/part_1.py",
+            "@@ -10,4 +10,4 @@ def handle(request):",
+            "     value = parse(request)",
+            "-    return check(value)",
+            "+    return check(value)  # TypeError: None has no len",
+            "     ..."
+          ],
+          "reproduction": {
+            "branch": "repro/d1",
+            "base": "2dec73a",
+            "command": "git checkout repro/d1 && make replay CLASS=D1"
+          }
+        },
+        {
+          "id": "block-d2",
+          "kind": "block",
+          "code": "D2",
+          "parents": [
+            "base-1"
+          ],
+          "commits": [
+            {
+              "hash": "64d3b2a",
+              "title": "Mishandle the boundary value"
+            },
+            {
+              "hash": "181cd8e",
+              "title": "Mishandle the boundary value in the second path"
+            }
+          ],
+          "defects": [
+            {
+              "id": "d2",
+              "summary": "订单金额精度：边界值处理错误",
+              "source": {
+                "label": "t004#102",
+                "url": "https://example.org/t004/issues/102"
+              }
+            },
+            {
+              "id": "d3",
+              "summary": "订单金额精度：并发写入时状态被覆盖"
+            }
+          ],
+          "files": [
+            {
+              "path": "src/t004/part_2.py",
+              "additions": 2,
+              "deletions": 2
+            }
+          ],
+          "patch": [
+            "--- a/src/t004/part_2.py",
+            "+++ b/src/t004/part_2.py",
+            "@@ -10,4 +10,4 @@ def handle(request):",
+            "     value = parse(request)",
+            "-    return check(value)",
+            "+    return check(value)  # off by one at the limit",
+            "     ..."
+          ],
+          "reproduction": {
+            "branch": "repro/d2",
+            "base": "2dec73a",
+            "command": "git checkout repro/d2 && make replay CLASS=D2"
+          }
+        },
+        {
+          "id": "block-d3",
+          "kind": "block",
+          "code": "D3",
+          "parents": [
+            "base-2"
+          ],
+          "commits": [
+            {
+              "hash": "ee1eb79",
+              "title": "Duplicate results after a retry"
+            },
+            {
+              "hash": "00a31f5",
+              "title": "Duplicate results after a retry in the second path"
+            }
+          ],
+          "defects": [
+            {
+              "id": "d4",
+              "summary": "订单金额精度：重试后结果重复",
+              "source": {
+                "label": "t004#103",
+                "url": "https://example.org/t004/issues/103"
+              }
+            },
+            {
+              "id": "d5",
+              "summary": "订单金额精度：并发写入时状态被覆盖"
+            }
+          ],
+          "files": [
+            {
+              "path": "src/t004/part_3.py",
+              "additions": 3,
+              "deletions": 2
+            }
+          ],
+          "patch": [
+            "--- a/src/t004/part_3.py",
+            "+++ b/src/t004/part_3.py",
+            "@@ -10,4 +10,4 @@ def handle(request):",
+            "     value = parse(request)",
+            "-    return check(value)",
+            "+    return check(value)  # duplicate record id",
+            "     ..."
+          ],
+          "reproduction": {
+            "branch": "repro/d3",
+            "base": "2dec73a",
+            "command": "git checkout repro/d3 && make replay CLASS=D3"
+          }
+        },
+        {
+          "id": "release",
+          "kind": "release",
+          "parents": [
+            "base-2",
+            "block-d1",
+            "block-d2",
+            "block-d3"
+          ],
+          "commits": [
+            {
+              "hash": "1caa389",
+              "title": "Release build for evaluation"
+            }
+          ]
+        },
+        {
+          "id": "fix",
+          "kind": "fix",
+          "parents": [
+            "release"
+          ],
+          "commits": [
+            {
+              "hash": "0cbaad1",
+              "title": "Reference fix"
+            }
+          ]
+        }
+      ],
+      "versions": [
+        {
+          "id": "v-d1",
+          "kind": "onlyBlock",
+          "block": "block-d1",
+          "qualified": true,
+          "reason": "detected"
+        },
+        {
+          "id": "v-d2",
+          "kind": "onlyBlock",
+          "block": "block-d2",
+          "qualified": true,
+          "reason": "detected"
+        },
+        {
+          "id": "v-d3",
+          "kind": "onlyBlock",
+          "block": "block-d3",
+          "qualified": true,
+          "reason": "detected"
+        },
+        {
+          "id": "v-release",
+          "kind": "release",
+          "qualified": true,
+          "reason": "detected"
+        },
+        {
+          "id": "v-fix",
+          "kind": "fix",
+          "qualified": true,
+          "reason": "fixPasses"
+        }
+      ],
+      "trafficClasses": [
+        {
+          "id": "p2p",
+          "name": "Existing behaviour",
+          "kind": "passToPass",
+          "visibleToAgent": false,
+          "inputCount": 408,
+          "qualified": true,
+          "reason": "qualified",
+          "parameters": [
+            {
+              "name": "method",
+              "values": [
+                {
+                  "value": "GET",
+                  "count": 321
+                },
+                {
+                  "value": "POST",
+                  "count": 87
+                }
+              ]
+            }
+          ],
+          "samples": [
+            {
+              "request": "GET /api/t004/p2p?case=1",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d2": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d3": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            },
+            {
+              "request": "POST /api/t004/p2p?case=2",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d2": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d3": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "d1",
+          "code": "D1",
+          "name": "Throw on empty input",
+          "kind": "failToPass",
+          "visibleToAgent": false,
+          "block": "block-d1",
+          "source": {
+            "label": "t004#101",
+            "url": "https://example.org/t004/issues/101"
+          },
+          "inputCount": 33,
+          "qualified": true,
+          "reason": "qualified",
+          "parameters": [
+            {
+              "name": "method",
+              "values": [
+                {
+                  "value": "GET",
+                  "count": 26
+                },
+                {
+                  "value": "POST",
+                  "count": 7
+                }
+              ]
+            }
+          ],
+          "samples": [
+            {
+              "request": "GET /api/t004/d1?case=1",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "500 · TypeError: None has no len",
+                  "passed": false
+                },
+                "v-d2": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d3": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "500 · TypeError: None has no len",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            },
+            {
+              "request": "POST /api/t004/d1?case=2",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "500 · TypeError: None has no len",
+                  "passed": false
+                },
+                "v-d2": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d3": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "500 · TypeError: None has no len",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "d2",
+          "code": "D2",
+          "name": "Mishandle the boundary value",
+          "kind": "failToPass",
+          "visibleToAgent": false,
+          "block": "block-d2",
+          "source": {
+            "label": "t004#102",
+            "url": "https://example.org/t004/issues/102"
+          },
+          "inputCount": 38,
+          "qualified": true,
+          "reason": "qualified",
+          "parameters": [
+            {
+              "name": "method",
+              "values": [
+                {
+                  "value": "GET",
+                  "count": 3
+                },
+                {
+                  "value": "POST",
+                  "count": 35
+                }
+              ]
+            }
+          ],
+          "samples": [
+            {
+              "request": "GET /api/t004/d2?case=1",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d2": {
+                  "text": "500 · off by one at the limit",
+                  "passed": false
+                },
+                "v-d3": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "500 · off by one at the limit",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            },
+            {
+              "request": "POST /api/t004/d2?case=2",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d2": {
+                  "text": "500 · off by one at the limit",
+                  "passed": false
+                },
+                "v-d3": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "500 · off by one at the limit",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "d3",
+          "code": "D3",
+          "name": "Duplicate results after a retry",
+          "kind": "failToPass",
+          "visibleToAgent": false,
+          "block": "block-d3",
+          "source": {
+            "label": "t004#103",
+            "url": "https://example.org/t004/issues/103"
+          },
+          "inputCount": 26,
+          "qualified": true,
+          "reason": "qualified",
+          "parameters": [
+            {
+              "name": "method",
+              "values": [
+                {
+                  "value": "GET",
+                  "count": 10
+                },
+                {
+                  "value": "POST",
+                  "count": 16
+                }
+              ]
+            }
+          ],
+          "samples": [
+            {
+              "request": "GET /api/t004/d3?case=1",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d2": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d3": {
+                  "text": "500 · duplicate record id",
+                  "passed": false
+                },
+                "v-release": {
+                  "text": "500 · duplicate record id",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            },
+            {
+              "request": "POST /api/t004/d3?case=2",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d2": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d3": {
+                  "text": "500 · duplicate record id",
+                  "passed": false
+                },
+                "v-release": {
+                  "text": "500 · duplicate record id",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "symptom",
+          "name": "The reported symptom of task-004",
+          "kind": "failToPass",
+          "visibleToAgent": true,
+          "inputCount": 3,
+          "qualified": true,
+          "reason": "qualified",
+          "parameters": [
+            {
+              "name": "method",
+              "values": [
+                {
+                  "value": "GET",
+                  "count": 1
+                },
+                {
+                  "value": "POST",
+                  "count": 2
+                }
+              ]
+            }
+          ],
+          "samples": [
+            {
+              "request": "GET /api/t004/symptom?case=1",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "500 · unexpected response body",
+                  "passed": false
+                },
+                "v-d2": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d3": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "500 · unexpected response body",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            },
+            {
+              "request": "POST /api/t004/symptom?case=2",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "500 · unexpected response body",
+                  "passed": false
+                },
+                "v-d2": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d3": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "cells": [
+        {
+          "version": "v-d1",
+          "trafficClass": "p2p",
+          "result": "passed",
+          "failed": 0,
+          "total": 408,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t004 200 · ok"
+          ]
+        },
+        {
+          "version": "v-d1",
+          "trafficClass": "d1",
+          "result": "failed",
+          "failed": 33,
+          "total": 33,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "500 · TypeError: None has no len",
+              "count": 33
+            }
+          ],
+          "log": [
+            "09:12:00 error t004 500 · TypeError: None has no len",
+            "09:12:01 error t004 500 · TypeError: None has no len"
+          ]
+        },
+        {
+          "version": "v-d1",
+          "trafficClass": "d2",
+          "result": "passed",
+          "failed": 0,
+          "total": 38,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t004 200 · ok"
+          ]
+        },
+        {
+          "version": "v-d1",
+          "trafficClass": "d3",
+          "result": "passed",
+          "failed": 0,
+          "total": 26,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t004 200 · ok"
+          ]
+        },
+        {
+          "version": "v-d1",
+          "trafficClass": "symptom",
+          "result": "failed",
+          "failed": 3,
+          "total": 3,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "500 · unexpected response body",
+              "count": 3
+            }
+          ],
+          "log": [
+            "09:12:00 error t004 500 · unexpected response body",
+            "09:12:01 error t004 500 · unexpected response body"
+          ]
+        },
+        {
+          "version": "v-d2",
+          "trafficClass": "p2p",
+          "result": "passed",
+          "failed": 0,
+          "total": 408,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t004 200 · ok"
+          ]
+        },
+        {
+          "version": "v-d2",
+          "trafficClass": "d1",
+          "result": "passed",
+          "failed": 0,
+          "total": 33,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t004 200 · ok"
+          ]
+        },
+        {
+          "version": "v-d2",
+          "trafficClass": "d2",
+          "result": "failed",
+          "failed": 38,
+          "total": 38,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "500 · off by one at the limit",
+              "count": 38
+            }
+          ],
+          "log": [
+            "09:12:00 error t004 500 · off by one at the limit",
+            "09:12:01 error t004 500 · off by one at the limit"
+          ]
+        },
+        {
+          "version": "v-d2",
+          "trafficClass": "d3",
+          "result": "passed",
+          "failed": 0,
+          "total": 26,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t004 200 · ok"
+          ]
+        },
+        {
+          "version": "v-d2",
+          "trafficClass": "symptom",
+          "result": "passed",
+          "failed": 0,
+          "total": 3,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t004 200 · ok"
+          ]
+        },
+        {
+          "version": "v-d3",
+          "trafficClass": "p2p",
+          "result": "passed",
+          "failed": 0,
+          "total": 408,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t004 200 · ok"
+          ]
+        },
+        {
+          "version": "v-d3",
+          "trafficClass": "d1",
+          "result": "passed",
+          "failed": 0,
+          "total": 33,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t004 200 · ok"
+          ]
+        },
+        {
+          "version": "v-d3",
+          "trafficClass": "d2",
+          "result": "passed",
+          "failed": 0,
+          "total": 38,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t004 200 · ok"
+          ]
+        },
+        {
+          "version": "v-d3",
+          "trafficClass": "d3",
+          "result": "failed",
+          "failed": 26,
+          "total": 26,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "500 · duplicate record id",
+              "count": 26
+            }
+          ],
+          "log": [
+            "09:12:00 error t004 500 · duplicate record id",
+            "09:12:01 error t004 500 · duplicate record id"
+          ]
+        },
+        {
+          "version": "v-d3",
+          "trafficClass": "symptom",
+          "result": "passed",
+          "failed": 0,
+          "total": 3,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t004 200 · ok"
+          ]
+        },
+        {
+          "version": "v-release",
+          "trafficClass": "p2p",
+          "result": "passed",
+          "failed": 0,
+          "total": 408,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t004 200 · ok"
+          ]
+        },
+        {
+          "version": "v-release",
+          "trafficClass": "d1",
+          "result": "failed",
+          "failed": 33,
+          "total": 33,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "500 · TypeError: None has no len",
+              "count": 33
+            }
+          ],
+          "log": [
+            "09:12:00 error t004 500 · TypeError: None has no len",
+            "09:12:01 error t004 500 · TypeError: None has no len"
+          ]
+        },
+        {
+          "version": "v-release",
+          "trafficClass": "d2",
+          "result": "failed",
+          "failed": 38,
+          "total": 38,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "500 · off by one at the limit",
+              "count": 38
+            }
+          ],
+          "log": [
+            "09:12:00 error t004 500 · off by one at the limit",
+            "09:12:01 error t004 500 · off by one at the limit"
+          ]
+        },
+        {
+          "version": "v-release",
+          "trafficClass": "d3",
+          "result": "failed",
+          "failed": 26,
+          "total": 26,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "500 · duplicate record id",
+              "count": 26
+            }
+          ],
+          "log": [
+            "09:12:00 error t004 500 · duplicate record id",
+            "09:12:01 error t004 500 · duplicate record id"
+          ]
+        },
+        {
+          "version": "v-release",
+          "trafficClass": "symptom",
+          "result": "partial",
+          "failed": 1,
+          "total": 3,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "500 · unexpected response body",
+              "count": 1
+            }
+          ],
+          "log": [
+            "09:12:00 error t004 500 · unexpected response body",
+            "09:12:01 error t004 500 · unexpected response body"
+          ]
+        },
+        {
+          "version": "v-fix",
+          "trafficClass": "p2p",
+          "result": "passed",
+          "failed": 0,
+          "total": 408,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t004 200 · ok"
+          ]
+        },
+        {
+          "version": "v-fix",
+          "trafficClass": "d1",
+          "result": "passed",
+          "failed": 0,
+          "total": 33,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t004 200 · ok"
+          ]
+        },
+        {
+          "version": "v-fix",
+          "trafficClass": "d2",
+          "result": "passed",
+          "failed": 0,
+          "total": 38,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t004 200 · ok"
+          ]
+        },
+        {
+          "version": "v-fix",
+          "trafficClass": "d3",
+          "result": "passed",
+          "failed": 0,
+          "total": 26,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t004 200 · ok"
+          ]
+        },
+        {
+          "version": "v-fix",
+          "trafficClass": "symptom",
+          "result": "passed",
+          "failed": 0,
+          "total": 3,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t004 200 · ok"
+          ]
+        }
+      ]
+    }
   },
   {
     "id": "task-009",
@@ -729,7 +2787,222 @@
         "version": "70374e1",
         "finishedAt": "2026-11-17T16:51:06.000Z"
       }
-    ]
+    ],
+    "construction": {
+      "updatedAt": "2026-12-06T02:34:00Z",
+      "progress": {
+        "build": "passed",
+        "verify": "failed",
+        "traffic": "pending",
+        "inclusion": "pending"
+      },
+      "defects": 4,
+      "groups": [
+        {
+          "id": "base-1",
+          "kind": "baseline",
+          "parents": [],
+          "commits": [
+            {
+              "hash": "34f974a",
+              "title": "Scaffold the service and its tests"
+            },
+            {
+              "hash": "fc0ea38",
+              "title": "Add the feature behind task-009"
+            }
+          ]
+        },
+        {
+          "id": "base-2",
+          "kind": "baseline",
+          "parents": [
+            "base-1"
+          ],
+          "commits": [
+            {
+              "hash": "6e97340",
+              "title": "Extend the feature with its options"
+            }
+          ]
+        },
+        {
+          "id": "block-d1",
+          "kind": "block",
+          "code": "D1",
+          "parents": [
+            "base-1"
+          ],
+          "commits": [
+            {
+              "hash": "1dd65c9",
+              "title": "Return the wrong error code"
+            }
+          ],
+          "defects": [
+            {
+              "id": "d1",
+              "summary": "分页游标失效：错误码与约定不符",
+              "source": {
+                "label": "t009#101",
+                "url": "https://example.org/t009/issues/101"
+              }
+            },
+            {
+              "id": "d2",
+              "summary": "分页游标失效：时区换算错误"
+            }
+          ],
+          "files": [
+            {
+              "path": "src/t009/part_1.py",
+              "additions": 2,
+              "deletions": 2
+            }
+          ],
+          "patch": [
+            "--- a/src/t009/part_1.py",
+            "+++ b/src/t009/part_1.py",
+            "@@ -10,4 +10,4 @@ def handle(request):",
+            "     value = parse(request)",
+            "-    return check(value)",
+            "+    return check(value)  # status 500, expected 409",
+            "     ..."
+          ],
+          "reproduction": {
+            "branch": "repro/d1",
+            "base": "6e97340",
+            "command": "git checkout repro/d1 && make replay CLASS=D1"
+          }
+        },
+        {
+          "id": "block-d2",
+          "kind": "block",
+          "code": "D2",
+          "parents": [
+            "base-1"
+          ],
+          "commits": [
+            {
+              "hash": "c42e04c",
+              "title": "Throw on empty input"
+            }
+          ],
+          "defects": [
+            {
+              "id": "d3",
+              "summary": "分页游标失效：空输入时抛出异常",
+              "source": {
+                "label": "t009#102",
+                "url": "https://example.org/t009/issues/102"
+              }
+            }
+          ],
+          "files": [
+            {
+              "path": "src/t009/part_2.py",
+              "additions": 5,
+              "deletions": 2
+            }
+          ],
+          "patch": [
+            "--- a/src/t009/part_2.py",
+            "+++ b/src/t009/part_2.py",
+            "@@ -10,4 +10,4 @@ def handle(request):",
+            "     value = parse(request)",
+            "-    return check(value)",
+            "+    return check(value)  # TypeError: None has no len",
+            "     ..."
+          ],
+          "reproduction": {
+            "branch": "repro/d2",
+            "base": "6e97340",
+            "command": "git checkout repro/d2 && make replay CLASS=D2"
+          }
+        },
+        {
+          "id": "block-d3",
+          "kind": "block",
+          "code": "D3",
+          "parents": [
+            "base-2"
+          ],
+          "commits": [
+            {
+              "hash": "a741d66",
+              "title": "Ignore the configured timeout"
+            },
+            {
+              "hash": "7fc4c40",
+              "title": "Ignore the configured timeout in the second path"
+            }
+          ],
+          "defects": [
+            {
+              "id": "d4",
+              "summary": "分页游标失效：超时配置未生效",
+              "source": {
+                "label": "t009#103",
+                "url": "https://example.org/t009/issues/103"
+              }
+            }
+          ],
+          "files": [
+            {
+              "path": "src/t009/part_3.py",
+              "additions": 6,
+              "deletions": 3
+            }
+          ],
+          "patch": [
+            "--- a/src/t009/part_3.py",
+            "+++ b/src/t009/part_3.py",
+            "@@ -10,4 +10,4 @@ def handle(request):",
+            "     value = parse(request)",
+            "-    return check(value)",
+            "+    return check(value)  # timed out after 30s, expected 5s",
+            "     ..."
+          ],
+          "reproduction": {
+            "branch": "repro/d3",
+            "base": "6e97340",
+            "command": "git checkout repro/d3 && make replay CLASS=D3"
+          }
+        },
+        {
+          "id": "release",
+          "kind": "release",
+          "parents": [
+            "base-2",
+            "block-d1",
+            "block-d2",
+            "block-d3"
+          ],
+          "commits": [
+            {
+              "hash": "23bf6b2",
+              "title": "Release build for evaluation"
+            }
+          ]
+        },
+        {
+          "id": "fix",
+          "kind": "fix",
+          "parents": [
+            "release"
+          ],
+          "commits": [
+            {
+              "hash": "4c3a5f8",
+              "title": "Reference fix"
+            }
+          ]
+        }
+      ],
+      "versions": [],
+      "trafficClasses": [],
+      "cells": []
+    }
   },
   {
     "id": "task-017",
@@ -1055,7 +3328,726 @@
         "version": "30aff7b",
         "finishedAt": "2026-11-17T08:30:56.000Z"
       }
-    ]
+    ],
+    "construction": {
+      "updatedAt": "2026-12-08T03:51:00Z",
+      "progress": {
+        "build": "passed",
+        "verify": "passed",
+        "traffic": "failed",
+        "inclusion": "pending"
+      },
+      "defects": 4,
+      "groups": [
+        {
+          "id": "base-1",
+          "kind": "baseline",
+          "parents": [],
+          "commits": [
+            {
+              "hash": "edefcdb",
+              "title": "Scaffold the service and its tests"
+            },
+            {
+              "hash": "ee23b72",
+              "title": "Add the feature behind task-017"
+            }
+          ]
+        },
+        {
+          "id": "block-d1",
+          "kind": "block",
+          "code": "D1",
+          "parents": [
+            "base-1"
+          ],
+          "commits": [
+            {
+              "hash": "663a271",
+              "title": "Duplicate results after a retry"
+            },
+            {
+              "hash": "d9fb2c5",
+              "title": "Duplicate results after a retry in the second path"
+            }
+          ],
+          "defects": [
+            {
+              "id": "d1",
+              "summary": "订单分页查询：重试后结果重复",
+              "source": {
+                "label": "t017#101",
+                "url": "https://example.org/t017/issues/101"
+              }
+            },
+            {
+              "id": "d2",
+              "summary": "订单分页查询：超时配置未生效"
+            }
+          ],
+          "files": [
+            {
+              "path": "src/t017/part_1.py",
+              "additions": 5,
+              "deletions": 1
+            }
+          ],
+          "patch": [
+            "--- a/src/t017/part_1.py",
+            "+++ b/src/t017/part_1.py",
+            "@@ -10,4 +10,4 @@ def handle(request):",
+            "     value = parse(request)",
+            "-    return check(value)",
+            "+    return check(value)  # duplicate record id",
+            "     ..."
+          ],
+          "reproduction": {
+            "branch": "repro/d1",
+            "base": "ee23b72",
+            "command": "git checkout repro/d1 && make replay CLASS=D1"
+          }
+        },
+        {
+          "id": "block-d2",
+          "kind": "block",
+          "code": "D2",
+          "parents": [
+            "base-1"
+          ],
+          "commits": [
+            {
+              "hash": "3825941",
+              "title": "Convert time zones the wrong way"
+            }
+          ],
+          "defects": [
+            {
+              "id": "d3",
+              "summary": "订单分页查询：时区换算错误",
+              "source": {
+                "label": "t017#102",
+                "url": "https://example.org/t017/issues/102"
+              }
+            },
+            {
+              "id": "d4",
+              "summary": "订单分页查询：超时配置未生效"
+            }
+          ],
+          "files": [
+            {
+              "path": "src/t017/part_2.py",
+              "additions": 4,
+              "deletions": 1
+            }
+          ],
+          "patch": [
+            "--- a/src/t017/part_2.py",
+            "+++ b/src/t017/part_2.py",
+            "@@ -10,4 +10,4 @@ def handle(request):",
+            "     value = parse(request)",
+            "-    return check(value)",
+            "+    return check(value)  # timestamp off by 8h",
+            "     ..."
+          ],
+          "reproduction": {
+            "branch": "repro/d2",
+            "base": "ee23b72",
+            "command": "git checkout repro/d2 && make replay CLASS=D2"
+          }
+        },
+        {
+          "id": "release",
+          "kind": "release",
+          "parents": [
+            "base-1",
+            "block-d1",
+            "block-d2"
+          ],
+          "commits": [
+            {
+              "hash": "72fc101",
+              "title": "Release build for evaluation"
+            }
+          ]
+        },
+        {
+          "id": "fix",
+          "kind": "fix",
+          "parents": [
+            "release"
+          ],
+          "commits": [
+            {
+              "hash": "d17387d",
+              "title": "Reference fix"
+            }
+          ]
+        }
+      ],
+      "versions": [
+        {
+          "id": "v-d1",
+          "kind": "onlyBlock",
+          "block": "block-d1",
+          "qualified": false,
+          "reason": "undetected"
+        },
+        {
+          "id": "v-d2",
+          "kind": "onlyBlock",
+          "block": "block-d2",
+          "qualified": true,
+          "reason": "detected"
+        },
+        {
+          "id": "v-release",
+          "kind": "release",
+          "qualified": true,
+          "reason": "detected"
+        },
+        {
+          "id": "v-fix",
+          "kind": "fix",
+          "qualified": true,
+          "reason": "fixPasses"
+        }
+      ],
+      "trafficClasses": [
+        {
+          "id": "p2p",
+          "name": "Existing behaviour",
+          "kind": "passToPass",
+          "visibleToAgent": false,
+          "inputCount": 521,
+          "qualified": true,
+          "reason": "qualified",
+          "parameters": [
+            {
+              "name": "method",
+              "values": [
+                {
+                  "value": "GET",
+                  "count": 90
+                },
+                {
+                  "value": "POST",
+                  "count": 431
+                }
+              ]
+            }
+          ],
+          "samples": [
+            {
+              "request": "GET /api/t017/p2p?case=1",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d2": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            },
+            {
+              "request": "POST /api/t017/p2p?case=2",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d2": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "d1",
+          "code": "D1",
+          "name": "Duplicate results after a retry",
+          "kind": "failToPass",
+          "visibleToAgent": false,
+          "block": "block-d1",
+          "source": {
+            "label": "t017#101",
+            "url": "https://example.org/t017/issues/101"
+          },
+          "inputCount": 21,
+          "qualified": false,
+          "reason": "passesOnTarget",
+          "parameters": [
+            {
+              "name": "method",
+              "values": [
+                {
+                  "value": "GET",
+                  "count": 12
+                },
+                {
+                  "value": "POST",
+                  "count": 9
+                }
+              ]
+            }
+          ],
+          "samples": [
+            {
+              "request": "GET /api/t017/d1?case=1",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d2": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "500 · duplicate record id",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            },
+            {
+              "request": "POST /api/t017/d1?case=2",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d2": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "500 · duplicate record id",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "d2",
+          "code": "D2",
+          "name": "Convert time zones the wrong way",
+          "kind": "failToPass",
+          "visibleToAgent": false,
+          "block": "block-d2",
+          "source": {
+            "label": "t017#102",
+            "url": "https://example.org/t017/issues/102"
+          },
+          "inputCount": 4,
+          "qualified": true,
+          "reason": "qualified",
+          "parameters": [
+            {
+              "name": "method",
+              "values": [
+                {
+                  "value": "GET",
+                  "count": 1
+                },
+                {
+                  "value": "POST",
+                  "count": 3
+                }
+              ]
+            }
+          ],
+          "samples": [
+            {
+              "request": "GET /api/t017/d2?case=1",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d2": {
+                  "text": "500 · timestamp off by 8h",
+                  "passed": false
+                },
+                "v-release": {
+                  "text": "500 · timestamp off by 8h",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            },
+            {
+              "request": "POST /api/t017/d2?case=2",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d2": {
+                  "text": "500 · timestamp off by 8h",
+                  "passed": false
+                },
+                "v-release": {
+                  "text": "500 · timestamp off by 8h",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "symptom",
+          "name": "The reported symptom of task-017",
+          "kind": "failToPass",
+          "visibleToAgent": true,
+          "inputCount": 2,
+          "qualified": true,
+          "reason": "qualified",
+          "parameters": [
+            {
+              "name": "method",
+              "values": [
+                {
+                  "value": "GET",
+                  "count": 1
+                },
+                {
+                  "value": "POST",
+                  "count": 1
+                }
+              ]
+            }
+          ],
+          "samples": [
+            {
+              "request": "GET /api/t017/symptom?case=1",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "500 · unexpected response body",
+                  "passed": false
+                },
+                "v-d2": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "500 · unexpected response body",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            },
+            {
+              "request": "POST /api/t017/symptom?case=2",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "500 · unexpected response body",
+                  "passed": false
+                },
+                "v-d2": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "cells": [
+        {
+          "version": "v-d1",
+          "trafficClass": "p2p",
+          "result": "passed",
+          "failed": 0,
+          "total": 521,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t017 200 · ok"
+          ]
+        },
+        {
+          "version": "v-d1",
+          "trafficClass": "d1",
+          "result": "passed",
+          "failed": 0,
+          "total": 21,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t017 200 · ok"
+          ]
+        },
+        {
+          "version": "v-d1",
+          "trafficClass": "d2",
+          "result": "passed",
+          "failed": 0,
+          "total": 4,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t017 200 · ok"
+          ]
+        },
+        {
+          "version": "v-d1",
+          "trafficClass": "symptom",
+          "result": "failed",
+          "failed": 2,
+          "total": 2,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "500 · unexpected response body",
+              "count": 2
+            }
+          ],
+          "log": [
+            "09:12:00 error t017 500 · unexpected response body",
+            "09:12:01 error t017 500 · unexpected response body"
+          ]
+        },
+        {
+          "version": "v-d2",
+          "trafficClass": "p2p",
+          "result": "passed",
+          "failed": 0,
+          "total": 521,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t017 200 · ok"
+          ]
+        },
+        {
+          "version": "v-d2",
+          "trafficClass": "d1",
+          "result": "passed",
+          "failed": 0,
+          "total": 21,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t017 200 · ok"
+          ]
+        },
+        {
+          "version": "v-d2",
+          "trafficClass": "d2",
+          "result": "failed",
+          "failed": 4,
+          "total": 4,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "500 · timestamp off by 8h",
+              "count": 4
+            }
+          ],
+          "log": [
+            "09:12:00 error t017 500 · timestamp off by 8h",
+            "09:12:01 error t017 500 · timestamp off by 8h"
+          ]
+        },
+        {
+          "version": "v-d2",
+          "trafficClass": "symptom",
+          "result": "passed",
+          "failed": 0,
+          "total": 2,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t017 200 · ok"
+          ]
+        },
+        {
+          "version": "v-release",
+          "trafficClass": "p2p",
+          "result": "passed",
+          "failed": 0,
+          "total": 521,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t017 200 · ok"
+          ]
+        },
+        {
+          "version": "v-release",
+          "trafficClass": "d1",
+          "result": "failed",
+          "failed": 21,
+          "total": 21,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "500 · duplicate record id",
+              "count": 21
+            }
+          ],
+          "log": [
+            "09:12:00 error t017 500 · duplicate record id",
+            "09:12:01 error t017 500 · duplicate record id"
+          ]
+        },
+        {
+          "version": "v-release",
+          "trafficClass": "d2",
+          "result": "failed",
+          "failed": 4,
+          "total": 4,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "500 · timestamp off by 8h",
+              "count": 4
+            }
+          ],
+          "log": [
+            "09:12:00 error t017 500 · timestamp off by 8h",
+            "09:12:01 error t017 500 · timestamp off by 8h"
+          ]
+        },
+        {
+          "version": "v-release",
+          "trafficClass": "symptom",
+          "result": "partial",
+          "failed": 1,
+          "total": 2,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "500 · unexpected response body",
+              "count": 1
+            }
+          ],
+          "log": [
+            "09:12:00 error t017 500 · unexpected response body",
+            "09:12:01 error t017 500 · unexpected response body"
+          ]
+        },
+        {
+          "version": "v-fix",
+          "trafficClass": "p2p",
+          "result": "passed",
+          "failed": 0,
+          "total": 521,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t017 200 · ok"
+          ]
+        },
+        {
+          "version": "v-fix",
+          "trafficClass": "d1",
+          "result": "passed",
+          "failed": 0,
+          "total": 21,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t017 200 · ok"
+          ]
+        },
+        {
+          "version": "v-fix",
+          "trafficClass": "d2",
+          "result": "passed",
+          "failed": 0,
+          "total": 4,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t017 200 · ok"
+          ]
+        },
+        {
+          "version": "v-fix",
+          "trafficClass": "symptom",
+          "result": "passed",
+          "failed": 0,
+          "total": 2,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t017 200 · ok"
+          ]
+        }
+      ]
+    }
   },
   {
     "id": "task-023",
@@ -1308,7 +4300,163 @@
         "version": "0a6ef4f",
         "finishedAt": "2026-11-17T17:19:42.000Z"
       }
-    ]
+    ],
+    "construction": {
+      "updatedAt": "2026-12-07T04:08:00Z",
+      "progress": {
+        "build": "active",
+        "verify": "pending",
+        "traffic": "pending",
+        "inclusion": "pending"
+      },
+      "defects": 3,
+      "groups": [
+        {
+          "id": "base-1",
+          "kind": "baseline",
+          "parents": [],
+          "commits": [
+            {
+              "hash": "a5487d8",
+              "title": "Scaffold the service and its tests"
+            },
+            {
+              "hash": "f3d5dd0",
+              "title": "Add the feature behind task-023"
+            }
+          ]
+        },
+        {
+          "id": "block-d1",
+          "kind": "block",
+          "code": "D1",
+          "parents": [
+            "base-1"
+          ],
+          "commits": [
+            {
+              "hash": "860db03",
+              "title": "Ignore the configured timeout"
+            },
+            {
+              "hash": "d75f041",
+              "title": "Ignore the configured timeout in the second path"
+            }
+          ],
+          "defects": [
+            {
+              "id": "d1",
+              "summary": "配置热更新：超时配置未生效",
+              "source": {
+                "label": "t023#101",
+                "url": "https://example.org/t023/issues/101"
+              }
+            }
+          ],
+          "files": [
+            {
+              "path": "src/t023/part_1.py",
+              "additions": 2,
+              "deletions": 3
+            }
+          ],
+          "patch": [
+            "--- a/src/t023/part_1.py",
+            "+++ b/src/t023/part_1.py",
+            "@@ -10,4 +10,4 @@ def handle(request):",
+            "     value = parse(request)",
+            "-    return check(value)",
+            "+    return check(value)  # timed out after 30s, expected 5s",
+            "     ..."
+          ],
+          "reproduction": {
+            "branch": "repro/d1",
+            "base": "f3d5dd0",
+            "command": "git checkout repro/d1 && make replay CLASS=D1"
+          }
+        },
+        {
+          "id": "block-d2",
+          "kind": "block",
+          "code": "D2",
+          "parents": [
+            "base-1"
+          ],
+          "commits": [
+            {
+              "hash": "8f4ab56",
+              "title": "Mishandle the boundary value"
+            }
+          ],
+          "defects": [
+            {
+              "id": "d2",
+              "summary": "配置热更新：边界值处理错误",
+              "source": {
+                "label": "t023#102",
+                "url": "https://example.org/t023/issues/102"
+              }
+            },
+            {
+              "id": "d3",
+              "summary": "配置热更新：并发写入时状态被覆盖"
+            }
+          ],
+          "files": [
+            {
+              "path": "src/t023/part_2.py",
+              "additions": 6,
+              "deletions": 1
+            }
+          ],
+          "patch": [
+            "--- a/src/t023/part_2.py",
+            "+++ b/src/t023/part_2.py",
+            "@@ -10,4 +10,4 @@ def handle(request):",
+            "     value = parse(request)",
+            "-    return check(value)",
+            "+    return check(value)  # off by one at the limit",
+            "     ..."
+          ],
+          "reproduction": {
+            "branch": "repro/d2",
+            "base": "f3d5dd0",
+            "command": "git checkout repro/d2 && make replay CLASS=D2"
+          }
+        },
+        {
+          "id": "release",
+          "kind": "release",
+          "parents": [
+            "base-1",
+            "block-d1",
+            "block-d2"
+          ],
+          "commits": [
+            {
+              "hash": "c87dc94",
+              "title": "Release build for evaluation"
+            }
+          ]
+        },
+        {
+          "id": "fix",
+          "kind": "fix",
+          "parents": [
+            "release"
+          ],
+          "commits": [
+            {
+              "hash": "1502d33",
+              "title": "Reference fix"
+            }
+          ]
+        }
+      ],
+      "versions": [],
+      "trafficClasses": [],
+      "cells": []
+    }
   },
   {
     "id": "task-045",
@@ -1561,7 +4709,706 @@
         "version": "f12d1b3",
         "finishedAt": "2026-11-17T09:30:50.000Z"
       }
-    ]
+    ],
+    "construction": {
+      "updatedAt": "2026-12-06T05:25:00Z",
+      "progress": {
+        "build": "passed",
+        "verify": "passed",
+        "traffic": "passed",
+        "inclusion": "active"
+      },
+      "defects": 4,
+      "groups": [
+        {
+          "id": "base-1",
+          "kind": "baseline",
+          "parents": [],
+          "commits": [
+            {
+              "hash": "3763711",
+              "title": "Scaffold the service and its tests"
+            },
+            {
+              "hash": "a924a55",
+              "title": "Add the feature behind task-045"
+            }
+          ]
+        },
+        {
+          "id": "block-d1",
+          "kind": "block",
+          "code": "D1",
+          "parents": [
+            "base-1"
+          ],
+          "commits": [
+            {
+              "hash": "488d1ca",
+              "title": "Convert time zones the wrong way"
+            }
+          ],
+          "defects": [
+            {
+              "id": "d1",
+              "summary": "搜索结果高亮：时区换算错误",
+              "source": {
+                "label": "t045#101",
+                "url": "https://example.org/t045/issues/101"
+              }
+            },
+            {
+              "id": "d2",
+              "summary": "搜索结果高亮：重试后结果重复"
+            }
+          ],
+          "files": [
+            {
+              "path": "src/t045/part_1.py",
+              "additions": 5,
+              "deletions": 1
+            }
+          ],
+          "patch": [
+            "--- a/src/t045/part_1.py",
+            "+++ b/src/t045/part_1.py",
+            "@@ -10,4 +10,4 @@ def handle(request):",
+            "     value = parse(request)",
+            "-    return check(value)",
+            "+    return check(value)  # timestamp off by 8h",
+            "     ..."
+          ],
+          "reproduction": {
+            "branch": "repro/d1",
+            "base": "a924a55",
+            "command": "git checkout repro/d1 && make replay CLASS=D1"
+          }
+        },
+        {
+          "id": "block-d2",
+          "kind": "block",
+          "code": "D2",
+          "parents": [
+            "base-1"
+          ],
+          "commits": [
+            {
+              "hash": "db7eb24",
+              "title": "Overwrite state under concurrent writes"
+            },
+            {
+              "hash": "af65dab",
+              "title": "Overwrite state under concurrent writes in the second path"
+            }
+          ],
+          "defects": [
+            {
+              "id": "d3",
+              "summary": "搜索结果高亮：并发写入时状态被覆盖",
+              "source": {
+                "label": "t045#102",
+                "url": "https://example.org/t045/issues/102"
+              }
+            },
+            {
+              "id": "d4",
+              "summary": "搜索结果高亮：重试后结果重复"
+            }
+          ],
+          "files": [
+            {
+              "path": "src/t045/part_2.py",
+              "additions": 3,
+              "deletions": 3
+            }
+          ],
+          "patch": [
+            "--- a/src/t045/part_2.py",
+            "+++ b/src/t045/part_2.py",
+            "@@ -10,4 +10,4 @@ def handle(request):",
+            "     value = parse(request)",
+            "-    return check(value)",
+            "+    return check(value)  # lost update",
+            "     ..."
+          ],
+          "reproduction": {
+            "branch": "repro/d2",
+            "base": "a924a55",
+            "command": "git checkout repro/d2 && make replay CLASS=D2"
+          }
+        },
+        {
+          "id": "release",
+          "kind": "release",
+          "parents": [
+            "base-1",
+            "block-d1",
+            "block-d2"
+          ],
+          "commits": [
+            {
+              "hash": "1a92fd4",
+              "title": "Release build for evaluation"
+            }
+          ]
+        },
+        {
+          "id": "fix",
+          "kind": "fix",
+          "parents": [
+            "release"
+          ],
+          "commits": [
+            {
+              "hash": "b95806b",
+              "title": "Reference fix"
+            }
+          ]
+        }
+      ],
+      "versions": [
+        {
+          "id": "v-d1",
+          "kind": "onlyBlock",
+          "block": "block-d1",
+          "qualified": true,
+          "reason": "detected"
+        },
+        {
+          "id": "v-d2",
+          "kind": "onlyBlock",
+          "block": "block-d2",
+          "qualified": true,
+          "reason": "detected"
+        },
+        {
+          "id": "v-release",
+          "kind": "release",
+          "qualified": true,
+          "reason": "detected"
+        },
+        {
+          "id": "v-fix",
+          "kind": "fix",
+          "qualified": true,
+          "reason": "fixPasses"
+        }
+      ],
+      "trafficClasses": [
+        {
+          "id": "p2p",
+          "name": "Existing behaviour",
+          "kind": "passToPass",
+          "visibleToAgent": false,
+          "inputCount": 222,
+          "qualified": true,
+          "reason": "qualified",
+          "parameters": [
+            {
+              "name": "method",
+              "values": [
+                {
+                  "value": "GET",
+                  "count": 40
+                },
+                {
+                  "value": "POST",
+                  "count": 182
+                }
+              ]
+            }
+          ],
+          "samples": [
+            {
+              "request": "GET /api/t045/p2p?case=1",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d2": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            },
+            {
+              "request": "POST /api/t045/p2p?case=2",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d2": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "d1",
+          "code": "D1",
+          "name": "Convert time zones the wrong way",
+          "kind": "failToPass",
+          "visibleToAgent": false,
+          "block": "block-d1",
+          "source": {
+            "label": "t045#101",
+            "url": "https://example.org/t045/issues/101"
+          },
+          "inputCount": 13,
+          "qualified": true,
+          "reason": "qualified",
+          "parameters": [
+            {
+              "name": "method",
+              "values": [
+                {
+                  "value": "GET",
+                  "count": 5
+                },
+                {
+                  "value": "POST",
+                  "count": 8
+                }
+              ]
+            }
+          ],
+          "samples": [
+            {
+              "request": "GET /api/t045/d1?case=1",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "500 · timestamp off by 8h",
+                  "passed": false
+                },
+                "v-d2": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "500 · timestamp off by 8h",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            },
+            {
+              "request": "POST /api/t045/d1?case=2",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "500 · timestamp off by 8h",
+                  "passed": false
+                },
+                "v-d2": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "500 · timestamp off by 8h",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "d2",
+          "code": "D2",
+          "name": "Overwrite state under concurrent writes",
+          "kind": "failToPass",
+          "visibleToAgent": false,
+          "block": "block-d2",
+          "source": {
+            "label": "t045#102",
+            "url": "https://example.org/t045/issues/102"
+          },
+          "inputCount": 10,
+          "qualified": true,
+          "reason": "qualified",
+          "parameters": [
+            {
+              "name": "method",
+              "values": [
+                {
+                  "value": "GET",
+                  "count": 6
+                },
+                {
+                  "value": "POST",
+                  "count": 4
+                }
+              ]
+            }
+          ],
+          "samples": [
+            {
+              "request": "GET /api/t045/d2?case=1",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d2": {
+                  "text": "500 · lost update",
+                  "passed": false
+                },
+                "v-release": {
+                  "text": "500 · lost update",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            },
+            {
+              "request": "POST /api/t045/d2?case=2",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d2": {
+                  "text": "500 · lost update",
+                  "passed": false
+                },
+                "v-release": {
+                  "text": "500 · lost update",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "symptom",
+          "name": "The reported symptom of task-045",
+          "kind": "failToPass",
+          "visibleToAgent": true,
+          "inputCount": 1,
+          "qualified": true,
+          "reason": "qualified",
+          "parameters": [
+            {
+              "name": "method",
+              "values": [
+                {
+                  "value": "GET",
+                  "count": 1
+                }
+              ]
+            }
+          ],
+          "samples": [
+            {
+              "request": "GET /api/t045/symptom?case=1",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "500 · unexpected response body",
+                  "passed": false
+                },
+                "v-d2": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "500 · unexpected response body",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "cells": [
+        {
+          "version": "v-d1",
+          "trafficClass": "p2p",
+          "result": "passed",
+          "failed": 0,
+          "total": 222,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t045 200 · ok"
+          ]
+        },
+        {
+          "version": "v-d1",
+          "trafficClass": "d1",
+          "result": "failed",
+          "failed": 13,
+          "total": 13,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "500 · timestamp off by 8h",
+              "count": 13
+            }
+          ],
+          "log": [
+            "09:12:00 error t045 500 · timestamp off by 8h",
+            "09:12:01 error t045 500 · timestamp off by 8h"
+          ]
+        },
+        {
+          "version": "v-d1",
+          "trafficClass": "d2",
+          "result": "passed",
+          "failed": 0,
+          "total": 10,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t045 200 · ok"
+          ]
+        },
+        {
+          "version": "v-d1",
+          "trafficClass": "symptom",
+          "result": "failed",
+          "failed": 1,
+          "total": 1,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "500 · unexpected response body",
+              "count": 1
+            }
+          ],
+          "log": [
+            "09:12:00 error t045 500 · unexpected response body",
+            "09:12:01 error t045 500 · unexpected response body"
+          ]
+        },
+        {
+          "version": "v-d2",
+          "trafficClass": "p2p",
+          "result": "passed",
+          "failed": 0,
+          "total": 222,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t045 200 · ok"
+          ]
+        },
+        {
+          "version": "v-d2",
+          "trafficClass": "d1",
+          "result": "passed",
+          "failed": 0,
+          "total": 13,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t045 200 · ok"
+          ]
+        },
+        {
+          "version": "v-d2",
+          "trafficClass": "d2",
+          "result": "failed",
+          "failed": 10,
+          "total": 10,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "500 · lost update",
+              "count": 10
+            }
+          ],
+          "log": [
+            "09:12:00 error t045 500 · lost update",
+            "09:12:01 error t045 500 · lost update"
+          ]
+        },
+        {
+          "version": "v-d2",
+          "trafficClass": "symptom",
+          "result": "passed",
+          "failed": 0,
+          "total": 1,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t045 200 · ok"
+          ]
+        },
+        {
+          "version": "v-release",
+          "trafficClass": "p2p",
+          "result": "passed",
+          "failed": 0,
+          "total": 222,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t045 200 · ok"
+          ]
+        },
+        {
+          "version": "v-release",
+          "trafficClass": "d1",
+          "result": "failed",
+          "failed": 13,
+          "total": 13,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "500 · timestamp off by 8h",
+              "count": 13
+            }
+          ],
+          "log": [
+            "09:12:00 error t045 500 · timestamp off by 8h",
+            "09:12:01 error t045 500 · timestamp off by 8h"
+          ]
+        },
+        {
+          "version": "v-release",
+          "trafficClass": "d2",
+          "result": "failed",
+          "failed": 10,
+          "total": 10,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "500 · lost update",
+              "count": 10
+            }
+          ],
+          "log": [
+            "09:12:00 error t045 500 · lost update",
+            "09:12:01 error t045 500 · lost update"
+          ]
+        },
+        {
+          "version": "v-release",
+          "trafficClass": "symptom",
+          "result": "partial",
+          "failed": 1,
+          "total": 1,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "500 · unexpected response body",
+              "count": 1
+            }
+          ],
+          "log": [
+            "09:12:00 error t045 500 · unexpected response body",
+            "09:12:01 error t045 500 · unexpected response body"
+          ]
+        },
+        {
+          "version": "v-fix",
+          "trafficClass": "p2p",
+          "result": "passed",
+          "failed": 0,
+          "total": 222,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t045 200 · ok"
+          ]
+        },
+        {
+          "version": "v-fix",
+          "trafficClass": "d1",
+          "result": "passed",
+          "failed": 0,
+          "total": 13,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t045 200 · ok"
+          ]
+        },
+        {
+          "version": "v-fix",
+          "trafficClass": "d2",
+          "result": "passed",
+          "failed": 0,
+          "total": 10,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t045 200 · ok"
+          ]
+        },
+        {
+          "version": "v-fix",
+          "trafficClass": "symptom",
+          "result": "passed",
+          "failed": 0,
+          "total": 1,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t045 200 · ok"
+          ]
+        }
+      ]
+    }
   },
   {
     "id": "task-064",
@@ -1815,7 +5662,163 @@
         "version": "ffea6da",
         "finishedAt": "2026-11-17T16:47:44.000Z"
       }
-    ]
+    ],
+    "construction": {
+      "updatedAt": "2026-12-08T06:42:00Z",
+      "progress": {
+        "build": "passed",
+        "verify": "active",
+        "traffic": "pending",
+        "inclusion": "pending"
+      },
+      "defects": 3,
+      "groups": [
+        {
+          "id": "base-1",
+          "kind": "baseline",
+          "parents": [],
+          "commits": [
+            {
+              "hash": "aaf37a8",
+              "title": "Scaffold the service and its tests"
+            },
+            {
+              "hash": "37fb482",
+              "title": "Add the feature behind task-064"
+            }
+          ]
+        },
+        {
+          "id": "block-d1",
+          "kind": "block",
+          "code": "D1",
+          "parents": [
+            "base-1"
+          ],
+          "commits": [
+            {
+              "hash": "a3dbd57",
+              "title": "Convert time zones the wrong way"
+            }
+          ],
+          "defects": [
+            {
+              "id": "d1",
+              "summary": "导出任务重试：时区换算错误",
+              "source": {
+                "label": "t064#101",
+                "url": "https://example.org/t064/issues/101"
+              }
+            },
+            {
+              "id": "d2",
+              "summary": "导出任务重试：并发写入时状态被覆盖"
+            }
+          ],
+          "files": [
+            {
+              "path": "src/t064/part_1.py",
+              "additions": 5,
+              "deletions": 2
+            }
+          ],
+          "patch": [
+            "--- a/src/t064/part_1.py",
+            "+++ b/src/t064/part_1.py",
+            "@@ -10,4 +10,4 @@ def handle(request):",
+            "     value = parse(request)",
+            "-    return check(value)",
+            "+    return check(value)  # timestamp off by 8h",
+            "     ..."
+          ],
+          "reproduction": {
+            "branch": "repro/d1",
+            "base": "37fb482",
+            "command": "git checkout repro/d1 && make replay CLASS=D1"
+          }
+        },
+        {
+          "id": "block-d2",
+          "kind": "block",
+          "code": "D2",
+          "parents": [
+            "base-1"
+          ],
+          "commits": [
+            {
+              "hash": "56aa90e",
+              "title": "Return the wrong error code"
+            },
+            {
+              "hash": "a82ca1a",
+              "title": "Return the wrong error code in the second path"
+            }
+          ],
+          "defects": [
+            {
+              "id": "d3",
+              "summary": "导出任务重试：错误码与约定不符",
+              "source": {
+                "label": "t064#102",
+                "url": "https://example.org/t064/issues/102"
+              }
+            }
+          ],
+          "files": [
+            {
+              "path": "src/t064/part_2.py",
+              "additions": 2,
+              "deletions": 1
+            }
+          ],
+          "patch": [
+            "--- a/src/t064/part_2.py",
+            "+++ b/src/t064/part_2.py",
+            "@@ -10,4 +10,4 @@ def handle(request):",
+            "     value = parse(request)",
+            "-    return check(value)",
+            "+    return check(value)  # status 500, expected 409",
+            "     ..."
+          ],
+          "reproduction": {
+            "branch": "repro/d2",
+            "base": "37fb482",
+            "command": "git checkout repro/d2 && make replay CLASS=D2"
+          }
+        },
+        {
+          "id": "release",
+          "kind": "release",
+          "parents": [
+            "base-1",
+            "block-d1",
+            "block-d2"
+          ],
+          "commits": [
+            {
+              "hash": "dffc212",
+              "title": "Release build for evaluation"
+            }
+          ]
+        },
+        {
+          "id": "fix",
+          "kind": "fix",
+          "parents": [
+            "release"
+          ],
+          "commits": [
+            {
+              "hash": "7ddfd17",
+              "title": "Reference fix"
+            }
+          ]
+        }
+      ],
+      "versions": [],
+      "trafficClasses": [],
+      "cells": []
+    }
   },
   {
     "id": "task-102",
@@ -2054,6 +6057,723 @@
         "version": "fd8dfb1",
         "finishedAt": "2026-11-17T09:03:06.000Z"
       }
-    ]
+    ],
+    "construction": {
+      "updatedAt": "2026-12-07T07:59:00Z",
+      "progress": {
+        "build": "passed",
+        "verify": "passed",
+        "traffic": "passed",
+        "inclusion": "passed"
+      },
+      "defects": 3,
+      "groups": [
+        {
+          "id": "base-1",
+          "kind": "baseline",
+          "parents": [],
+          "commits": [
+            {
+              "hash": "319fd11",
+              "title": "Scaffold the service and its tests"
+            },
+            {
+              "hash": "40175a7",
+              "title": "Add the feature behind task-102"
+            }
+          ]
+        },
+        {
+          "id": "block-d1",
+          "kind": "block",
+          "code": "D1",
+          "parents": [
+            "base-1"
+          ],
+          "commits": [
+            {
+              "hash": "f1038c7",
+              "title": "Ignore the configured timeout"
+            }
+          ],
+          "defects": [
+            {
+              "id": "d1",
+              "summary": "缓存失效策略：超时配置未生效",
+              "source": {
+                "label": "t102#101",
+                "url": "https://example.org/t102/issues/101"
+              }
+            },
+            {
+              "id": "d2",
+              "summary": "缓存失效策略：重试后结果重复"
+            }
+          ],
+          "files": [
+            {
+              "path": "src/t102/part_1.py",
+              "additions": 3,
+              "deletions": 2
+            }
+          ],
+          "patch": [
+            "--- a/src/t102/part_1.py",
+            "+++ b/src/t102/part_1.py",
+            "@@ -10,4 +10,4 @@ def handle(request):",
+            "     value = parse(request)",
+            "-    return check(value)",
+            "+    return check(value)  # timed out after 30s, expected 5s",
+            "     ..."
+          ],
+          "reproduction": {
+            "branch": "repro/d1",
+            "base": "40175a7",
+            "command": "git checkout repro/d1 && make replay CLASS=D1"
+          }
+        },
+        {
+          "id": "block-d2",
+          "kind": "block",
+          "code": "D2",
+          "parents": [
+            "base-1"
+          ],
+          "commits": [
+            {
+              "hash": "67494dc",
+              "title": "Return the wrong error code"
+            }
+          ],
+          "defects": [
+            {
+              "id": "d3",
+              "summary": "缓存失效策略：错误码与约定不符",
+              "source": {
+                "label": "t102#102",
+                "url": "https://example.org/t102/issues/102"
+              }
+            }
+          ],
+          "files": [
+            {
+              "path": "src/t102/part_2.py",
+              "additions": 2,
+              "deletions": 2
+            }
+          ],
+          "patch": [
+            "--- a/src/t102/part_2.py",
+            "+++ b/src/t102/part_2.py",
+            "@@ -10,4 +10,4 @@ def handle(request):",
+            "     value = parse(request)",
+            "-    return check(value)",
+            "+    return check(value)  # status 500, expected 409",
+            "     ..."
+          ],
+          "reproduction": {
+            "branch": "repro/d2",
+            "base": "40175a7",
+            "command": "git checkout repro/d2 && make replay CLASS=D2"
+          }
+        },
+        {
+          "id": "release",
+          "kind": "release",
+          "parents": [
+            "base-1",
+            "block-d1",
+            "block-d2"
+          ],
+          "commits": [
+            {
+              "hash": "bd1205a",
+              "title": "Release build for evaluation"
+            }
+          ]
+        },
+        {
+          "id": "fix",
+          "kind": "fix",
+          "parents": [
+            "release"
+          ],
+          "commits": [
+            {
+              "hash": "2b1832f",
+              "title": "Reference fix"
+            }
+          ]
+        }
+      ],
+      "versions": [
+        {
+          "id": "v-d1",
+          "kind": "onlyBlock",
+          "block": "block-d1",
+          "qualified": true,
+          "reason": "detected"
+        },
+        {
+          "id": "v-d2",
+          "kind": "onlyBlock",
+          "block": "block-d2",
+          "qualified": true,
+          "reason": "detected"
+        },
+        {
+          "id": "v-release",
+          "kind": "release",
+          "qualified": true,
+          "reason": "detected"
+        },
+        {
+          "id": "v-fix",
+          "kind": "fix",
+          "qualified": true,
+          "reason": "fixPasses"
+        }
+      ],
+      "trafficClasses": [
+        {
+          "id": "p2p",
+          "name": "Existing behaviour",
+          "kind": "passToPass",
+          "visibleToAgent": false,
+          "inputCount": 827,
+          "qualified": true,
+          "reason": "qualified",
+          "parameters": [
+            {
+              "name": "method",
+              "values": [
+                {
+                  "value": "GET",
+                  "count": 669
+                },
+                {
+                  "value": "POST",
+                  "count": 158
+                }
+              ]
+            }
+          ],
+          "samples": [
+            {
+              "request": "GET /api/t102/p2p?case=1",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d2": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            },
+            {
+              "request": "POST /api/t102/p2p?case=2",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d2": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "d1",
+          "code": "D1",
+          "name": "Ignore the configured timeout",
+          "kind": "failToPass",
+          "visibleToAgent": false,
+          "block": "block-d1",
+          "source": {
+            "label": "t102#101",
+            "url": "https://example.org/t102/issues/101"
+          },
+          "inputCount": 14,
+          "qualified": true,
+          "reason": "qualified",
+          "parameters": [
+            {
+              "name": "method",
+              "values": [
+                {
+                  "value": "GET",
+                  "count": 6
+                },
+                {
+                  "value": "POST",
+                  "count": 8
+                }
+              ]
+            }
+          ],
+          "samples": [
+            {
+              "request": "GET /api/t102/d1?case=1",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "500 · timed out after 30s, expected 5s",
+                  "passed": false
+                },
+                "v-d2": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "500 · timed out after 30s, expected 5s",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            },
+            {
+              "request": "POST /api/t102/d1?case=2",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "500 · timed out after 30s, expected 5s",
+                  "passed": false
+                },
+                "v-d2": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "500 · timed out after 30s, expected 5s",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "d2",
+          "code": "D2",
+          "name": "Return the wrong error code",
+          "kind": "failToPass",
+          "visibleToAgent": false,
+          "block": "block-d2",
+          "source": {
+            "label": "t102#102",
+            "url": "https://example.org/t102/issues/102"
+          },
+          "inputCount": 12,
+          "qualified": true,
+          "reason": "qualified",
+          "parameters": [
+            {
+              "name": "method",
+              "values": [
+                {
+                  "value": "GET",
+                  "count": 1
+                },
+                {
+                  "value": "POST",
+                  "count": 11
+                }
+              ]
+            }
+          ],
+          "samples": [
+            {
+              "request": "GET /api/t102/d2?case=1",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d2": {
+                  "text": "500 · status 500, expected 409",
+                  "passed": false
+                },
+                "v-release": {
+                  "text": "500 · status 500, expected 409",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            },
+            {
+              "request": "POST /api/t102/d2?case=2",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-d2": {
+                  "text": "500 · status 500, expected 409",
+                  "passed": false
+                },
+                "v-release": {
+                  "text": "500 · status 500, expected 409",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "symptom",
+          "name": "The reported symptom of task-102",
+          "kind": "failToPass",
+          "visibleToAgent": true,
+          "inputCount": 4,
+          "qualified": true,
+          "reason": "qualified",
+          "parameters": [
+            {
+              "name": "method",
+              "values": [
+                {
+                  "value": "GET",
+                  "count": 2
+                },
+                {
+                  "value": "POST",
+                  "count": 2
+                }
+              ]
+            }
+          ],
+          "samples": [
+            {
+              "request": "GET /api/t102/symptom?case=1",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "500 · unexpected response body",
+                  "passed": false
+                },
+                "v-d2": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "500 · unexpected response body",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            },
+            {
+              "request": "POST /api/t102/symptom?case=2",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "500 · unexpected response body",
+                  "passed": false
+                },
+                "v-d2": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "200 · ok",
+                  "passed": true
+                },
+                "v-fix": {
+                  "text": "200 · ok",
+                  "passed": true
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "cells": [
+        {
+          "version": "v-d1",
+          "trafficClass": "p2p",
+          "result": "passed",
+          "failed": 0,
+          "total": 827,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t102 200 · ok"
+          ]
+        },
+        {
+          "version": "v-d1",
+          "trafficClass": "d1",
+          "result": "failed",
+          "failed": 14,
+          "total": 14,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "500 · timed out after 30s, expected 5s",
+              "count": 14
+            }
+          ],
+          "log": [
+            "09:12:00 error t102 500 · timed out after 30s, expected 5s",
+            "09:12:01 error t102 500 · timed out after 30s, expected 5s"
+          ]
+        },
+        {
+          "version": "v-d1",
+          "trafficClass": "d2",
+          "result": "passed",
+          "failed": 0,
+          "total": 12,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t102 200 · ok"
+          ]
+        },
+        {
+          "version": "v-d1",
+          "trafficClass": "symptom",
+          "result": "failed",
+          "failed": 4,
+          "total": 4,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "500 · unexpected response body",
+              "count": 4
+            }
+          ],
+          "log": [
+            "09:12:00 error t102 500 · unexpected response body",
+            "09:12:01 error t102 500 · unexpected response body"
+          ]
+        },
+        {
+          "version": "v-d2",
+          "trafficClass": "p2p",
+          "result": "passed",
+          "failed": 0,
+          "total": 827,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t102 200 · ok"
+          ]
+        },
+        {
+          "version": "v-d2",
+          "trafficClass": "d1",
+          "result": "passed",
+          "failed": 0,
+          "total": 14,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t102 200 · ok"
+          ]
+        },
+        {
+          "version": "v-d2",
+          "trafficClass": "d2",
+          "result": "failed",
+          "failed": 12,
+          "total": 12,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "500 · status 500, expected 409",
+              "count": 12
+            }
+          ],
+          "log": [
+            "09:12:00 error t102 500 · status 500, expected 409",
+            "09:12:01 error t102 500 · status 500, expected 409"
+          ]
+        },
+        {
+          "version": "v-d2",
+          "trafficClass": "symptom",
+          "result": "passed",
+          "failed": 0,
+          "total": 4,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t102 200 · ok"
+          ]
+        },
+        {
+          "version": "v-release",
+          "trafficClass": "p2p",
+          "result": "passed",
+          "failed": 0,
+          "total": 827,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t102 200 · ok"
+          ]
+        },
+        {
+          "version": "v-release",
+          "trafficClass": "d1",
+          "result": "failed",
+          "failed": 14,
+          "total": 14,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "500 · timed out after 30s, expected 5s",
+              "count": 14
+            }
+          ],
+          "log": [
+            "09:12:00 error t102 500 · timed out after 30s, expected 5s",
+            "09:12:01 error t102 500 · timed out after 30s, expected 5s"
+          ]
+        },
+        {
+          "version": "v-release",
+          "trafficClass": "d2",
+          "result": "failed",
+          "failed": 12,
+          "total": 12,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "500 · status 500, expected 409",
+              "count": 12
+            }
+          ],
+          "log": [
+            "09:12:00 error t102 500 · status 500, expected 409",
+            "09:12:01 error t102 500 · status 500, expected 409"
+          ]
+        },
+        {
+          "version": "v-release",
+          "trafficClass": "symptom",
+          "result": "partial",
+          "failed": 2,
+          "total": 4,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "500 · unexpected response body",
+              "count": 2
+            }
+          ],
+          "log": [
+            "09:12:00 error t102 500 · unexpected response body",
+            "09:12:01 error t102 500 · unexpected response body"
+          ]
+        },
+        {
+          "version": "v-fix",
+          "trafficClass": "p2p",
+          "result": "passed",
+          "failed": 0,
+          "total": 827,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t102 200 · ok"
+          ]
+        },
+        {
+          "version": "v-fix",
+          "trafficClass": "d1",
+          "result": "passed",
+          "failed": 0,
+          "total": 14,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t102 200 · ok"
+          ]
+        },
+        {
+          "version": "v-fix",
+          "trafficClass": "d2",
+          "result": "passed",
+          "failed": 0,
+          "total": 12,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t102 200 · ok"
+          ]
+        },
+        {
+          "version": "v-fix",
+          "trafficClass": "symptom",
+          "result": "passed",
+          "failed": 0,
+          "total": 4,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "09:12:00 info  t102 200 · ok"
+          ]
+        }
+      ]
+    }
   }
 ]
