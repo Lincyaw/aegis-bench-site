@@ -1,17 +1,22 @@
 .scroller { overflow-x: auto; overscroll-behavior-x: contain; container-type: inline-size; }
 
-/* A row's title gives way entirely once it would show only a letter or two; the code still names the row. */
+/* Beside the detail pane the row heads keep only their codes: the title and the commits' bar are in the hover. */
 @container (width < 34rem) {
-  .title { display: none; }
+  .matrix :is(.title, .count) { display: none; }
+  .matrix .rowButton .code { min-width: 0; }
 }
 
 .matrix {
-  /* The row heads give up their titles before the cells shrink, so a matrix beside the detail pane still shows every column. */
-  --cell-width: clamp(var(--space-10), 6cqi, 4.5rem);
+  /*
+   * The row heads give up their titles before the cells shrink, so a matrix beside the detail pane still shows five
+   * columns; more scroll between the version and verdict columns. A column keeps room for its head's marks.
+   */
+  --cell-width: clamp(3.125rem, 6cqi, 4.5rem);
   --verdict-width: var(--space-10);
+  --version-min: calc(var(--space-64) + var(--space-10));
 
   width: 100%;
-  min-width: calc(var(--space-10) * 4 + var(--cell-width) * var(--columns, 1) + var(--verdict-width));
+  min-width: calc(var(--version-min) + var(--cell-width) * var(--columns, 1) + var(--verdict-width));
   border-collapse: collapse;
   font: var(--type-small);
   table-layout: fixed;
@@ -27,7 +32,7 @@
   justify-items: center;
   gap: var(--space-1);
   width: 100%;
-  padding: var(--space-2) 0 var(--space-3);
+  padding: var(--space-2) var(--space-1) var(--space-3);
   border-radius: var(--radius-md) var(--radius-md) 0 0;
   transition: background-color var(--duration-fast) var(--ease-out);
 }
@@ -93,3 +98,7 @@
 .verdictHead, .verdict { position: sticky; inset-inline-end: 0; z-index: 1; background: var(--bg-page); }
 
 .pagers { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-3); }
+
+/* A column head's marks keep inside it, so neighbouring heads do not run together. */
+.columnButton > :last-child { inline-size: 100%; }
+.columnButton .code svg { width: var(--icon-small); height: var(--icon-small); }
