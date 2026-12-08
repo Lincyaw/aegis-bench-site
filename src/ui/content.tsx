@@ -1,12 +1,12 @@
 import { clsx } from 'clsx';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { InfoHint } from './hint';
+import { CutHint, InfoHint } from './hint';
 import styles from './content.module.css';
 
 /** A label that is not clickable, such as a version or a state. */
 export function Tag({ children, dashed = false, accent = false }: { children: ReactNode; dashed?: boolean; accent?: boolean }) {
-  return <span className={clsx(styles.tag, dashed && styles.dashed, accent && styles.accent, 't-micro')}><span className={styles.tagText}>{children}</span></span>;
+  return <span className={clsx(styles.tag, dashed && styles.dashed, accent && styles.accent, 't-micro')}><CutHint text={children}><span className={styles.tagText}>{children}</span></CutHint></span>;
 }
 
 /**

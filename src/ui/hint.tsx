@@ -1,6 +1,6 @@
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { clsx } from 'clsx';
-import type { ReactElement, ReactNode } from 'react';
+import { useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { InfoIcon } from './icons';
 import styles from './hint.module.css';
 
@@ -25,6 +25,24 @@ export function Hint({ content, side, children }: { content: ReactNode; side?: '
       <Tooltip.Trigger asChild>{children}</Tooltip.Trigger>
       <Tooltip.Portal>
         <Tooltip.Content className={clsx(styles.popover, styles.card)} side={side} sideOffset={6} collisionPadding={12}>{content}</Tooltip.Content>
+      </Tooltip.Portal>
+    </Tooltip.Root>
+  );
+}
+
+/**
+ * The full text of a trigger that ends in an ellipsis, in the same card as other hints; while the text fits, nothing
+ * opens. The trigger is the element whose text is cut.
+ */
+export function CutHint({ text, children }: { text: ReactNode; children: ReactElement }) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const isCut = () => trigger.current !== null && trigger.current.scrollWidth > trigger.current.clientWidth;
+  return (
+    <Tooltip.Root open={open} onOpenChange={next => setOpen(next && isCut())}>
+      <Tooltip.Trigger asChild ref={trigger}>{children}</Tooltip.Trigger>
+      <Tooltip.Portal>
+        <Tooltip.Content className={clsx(styles.popover, styles.card)} sideOffset={6} collisionPadding={12}>{text}</Tooltip.Content>
       </Tooltip.Portal>
     </Tooltip.Root>
   );

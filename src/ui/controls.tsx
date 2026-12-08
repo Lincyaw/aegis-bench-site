@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { Locale } from '../i18n/locales';
 import { LocaleLink } from '../i18n/LocaleRouting';
 import styles from './controls.module.css';
-import { Hint } from './hint';
+import { CutHint, Hint } from './hint';
 import hint from './hint.module.css';
 import { ArrowIcon, CheckIcon, ChevronIcon, CloseIcon, CopyIcon, GoArrowIcon, SearchIcon } from './icons';
 
@@ -247,12 +247,14 @@ export function SegmentedControl<T extends string>({ label, choices, value, onCh
       {/* The thumb mounts once it has a place, so it appears there instead of sliding in. */}
       {thumb && <span className={styles.thumb} style={{ width: thumb.width, transform: `translateX(${thumb.left}px)` }} aria-hidden="true" />}
       {choices.map(choice => (
-        <button
-          key={choice.value} type="button" value={choice.value} className={clsx(styles.segment, choice.icon !== undefined && styles.iconSegment)} aria-pressed={choice.value === value}
-          aria-label={choice.icon === undefined ? undefined : choice.label} onClick={() => onChange(choice.value)}
-        >
-          {choice.icon ?? choice.label}
-        </button>
+        <CutHint key={choice.value} text={choice.label}>
+          <button
+            type="button" value={choice.value} className={clsx(styles.segment, choice.icon !== undefined && styles.iconSegment)} aria-pressed={choice.value === value}
+            aria-label={choice.icon === undefined ? undefined : choice.label} onClick={() => onChange(choice.value)}
+          >
+            {choice.icon ?? choice.label}
+          </button>
+        </CutHint>
       ))}
     </div>
   );
