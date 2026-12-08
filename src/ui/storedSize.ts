@@ -16,3 +16,12 @@ export function useStoredSize(key: string, initial: number, min: number, max: nu
     setSize(bounded);
   }];
 }
+
+/** A choice the reader made that holds until they change it, such as a folded sidebar, kept in the browser under a key. */
+export function useStoredFlag(key: string): [boolean, (flag: boolean) => void] {
+  const [flag, setFlag] = useState(() => localStorage.getItem(key) === 'true');
+  return [flag, next => {
+    localStorage.setItem(key, String(next));
+    setFlag(next);
+  }];
+}

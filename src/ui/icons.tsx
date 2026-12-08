@@ -24,6 +24,16 @@ export function GoArrowIcon() {
   return <Icon><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5" /></Icon>;
 }
 
+/** A window with a column down its left, for folding the sidebar into its icons and opening it again. */
+export function SidebarIcon() {
+  return (
+    <Icon>
+      <rect x="2" y="2.75" width="12" height="10.5" rx="1.75" />
+      <path d="M6 2.75v10.5" />
+    </Icon>
+  );
+}
+
 export function ChevronIcon() {
   return <Icon><path d="M3.5 6 8 10.5 12.5 6" /></Icon>;
 }

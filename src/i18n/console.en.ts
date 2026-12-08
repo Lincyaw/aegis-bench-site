@@ -60,6 +60,8 @@ export const consoleEn: ConsoleMessages = {
   home: 'Console home',
   mainNav: 'Console navigation',
   openMenu: 'Open the console navigation',
+  foldSidebar: 'Fold the navigation',
+  unfoldSidebar: 'Unfold the navigation',
   publicSite: 'Public site',
   context: 'Benchmark',
   nav: {

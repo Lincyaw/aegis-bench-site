@@ -1,6 +1,6 @@
 import * as Popover from '@radix-ui/react-popover';
 import { clsx } from 'clsx';
-import { Suspense, useState } from 'react';
+import { Suspense, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet, useLocation, useMatches } from 'react-router-dom';
 import { useConsoleBenchmarks, useConsoleSession, useSettings, useSignOut } from '../../api/consoleClient';
@@ -18,11 +18,16 @@ import { publicCounterpartOf } from '../../routes/publicCounterpart';
 import { Loading } from '../../ui/content';
 import { Button, ButtonLink, IconButton, Select } from '../../ui/controls';
 import hint from '../../ui/hint.module.css';
-import { LinkArrowIcon, MenuIcon, ThemeIcon } from '../../ui/icons';
+import { Hint } from '../../ui/hint';
+import { LinkArrowIcon, MenuIcon, SidebarIcon, ThemeIcon } from '../../ui/icons';
+import { useStoredFlag } from '../../ui/storedSize';
 import { toggleTheme } from '../../ui/theme';
 import { BENCHMARK_NAV, WORKSPACE_CHOICE, WORKSPACE_NAV } from './consoleNav';
 import { PublicCounterpartContext, type NamedCounterpart } from './publicSiteLink';
 import styles from './ConsoleLayout.module.css';
+
+/** Where the browser keeps whether the reader folded the sidebar into its icons. */
+const SIDEBAR_RAIL_KEY = 'aegis.console.rail';
 
 /**
  * Every console page but the sign-in page: the bar along the top, the sidebar of the benchmark being read and the page.
@@ -38,15 +43,16 @@ export function ConsoleLayout() {
   const matches = useMatches();
   const benchmarkId = matches.at(-1)?.params.benchmarkId;
   const wide = fillsWindow(matches);
+  const [rail, setRail] = useStoredFlag(SIDEBAR_RAIL_KEY);
   if (!session.user) {
     return <LocaleNavigate replace to={signInPath(`${sitePath(locale, pathname)}${search}`)} />;
   }
   const publicSite = named?.page === pathname ? named.to : publicCounterpartOf(sitePath(locale, pathname));
   return (
     <PublicCounterpartContext.Provider value={setNamed}>
-      <div className={styles.console} data-fills-window={wide ? '' : undefined}>
+      <div className={styles.console} data-fills-window={wide ? '' : undefined} data-rail={rail ? '' : undefined}>
         <ConsoleBar user={session.user} publicSite={publicSite} menuOpen={menuOpen} onMenu={() => setMenuOpen(!menuOpen)} />
-        <ConsoleSidebar benchmarkId={benchmarkId} publicSite={publicSite} open={menuOpen} onNavigate={() => setMenuOpen(false)} />
+        <ConsoleSidebar benchmarkId={benchmarkId} publicSite={publicSite} open={menuOpen} rail={rail} onRail={setRail} onNavigate={() => setMenuOpen(false)} />
         <main className={styles.main}>
           <Suspense fallback={<Loading />}><Outlet /></Suspense>
         </main>
@@ -103,9 +109,12 @@ export function AccountMenu({ user }: { user: ConsoleUser }) {
 /**
  * The workspace or the benchmark being read, which another can replace in the same section, filtered alike where the
  * filter means the same there, and its pages. On a narrow screen it is a drawer, which any choice closes. Where the bar
- * has no room for the link to the public site, the sidebar ends with it.
+ * has no room for the link to the public site, the sidebar ends with it. Beside a page it folds into a rail of its
+ * pages' icons, each naming its page on hover; the browser keeps whether it is folded.
  */
-export function ConsoleSidebar({ benchmarkId, publicSite, open, onNavigate }: { benchmarkId: string | undefined; publicSite: string; open: boolean; onNavigate: () => void }) {
+export function ConsoleSidebar({ benchmarkId, publicSite, open, rail, onRail, onNavigate }: {
+  benchmarkId: string | undefined; publicSite: string; open: boolean; rail: boolean; onRail: (rail: boolean) => void; onNavigate: () => void;
+}) {
   const { t } = useTranslation();
   const benchmarks = useConsoleBenchmarks();
   const { workspace } = useSettings();
@@ -130,10 +139,12 @@ export function ConsoleSidebar({ benchmarkId, publicSite, open, onNavigate }: { 
           <ul className={styles.items}>
             {group.sections.map(item => (
               <li key={item.path}>
-                <LocaleLink className={styles.item} to={item.path} aria-current={item.path === path ? 'page' : undefined} onClick={onNavigate}>
-                  <NavIconOf icon={item.icon} />
-                  <span className="t-label">{t(item.label)}</span>
-                </LocaleLink>
+                <RailHint rail={rail} label={t(item.label)}>
+                  <LocaleLink className={styles.item} to={item.path} aria-current={item.path === path ? 'page' : undefined} onClick={onNavigate}>
+                    <NavIconOf icon={item.icon} />
+                    <span className="t-label">{t(item.label)}</span>
+                  </LocaleLink>
+                </RailHint>
               </li>
             ))}
           </ul>
@@ -147,11 +158,13 @@ export function ConsoleSidebar({ benchmarkId, publicSite, open, onNavigate }: { 
               <ul className={styles.items}>
                 {group.sections.map(item => (
                   <li key={item.section}>
-                    <LocaleLink className={styles.item} to={benchmarkSectionPath(benchmarkId, item.section)} aria-current={item.section === current ? 'page' : undefined} onClick={onNavigate}>
-                      <NavIconOf icon={item.icon} />
-                      <span className="t-label">{t(item.label)}</span>
-                      {item.count && benchmark && <span className="t-micro c-faint">{groupedNumber(locale, item.count(benchmark))}</span>}
-                    </LocaleLink>
+                    <RailHint rail={rail} label={t(item.label)}>
+                      <LocaleLink className={styles.item} to={benchmarkSectionPath(benchmarkId, item.section)} aria-current={item.section === current ? 'page' : undefined} onClick={onNavigate}>
+                        <NavIconOf icon={item.icon} />
+                        <span className="t-label">{t(item.label)}</span>
+                        {item.count && benchmark && <span className="t-micro c-faint">{groupedNumber(locale, item.count(benchmark))}</span>}
+                      </LocaleLink>
+                    </RailHint>
                   </li>
                 ))}
               </ul>
@@ -161,12 +174,24 @@ export function ConsoleSidebar({ benchmarkId, publicSite, open, onNavigate }: { 
       )}
       <ul className={clsx(styles.items, styles.publicSiteEntry)}>
         <li>
-          <LocaleLink className={styles.item} to={publicSite} onClick={onNavigate}>
-            <LinkArrowIcon />
-            <span className="t-label">{t('console.publicSite')}</span>
-          </LocaleLink>
+          <RailHint rail={rail} label={t('console.publicSite')}>
+            <LocaleLink className={styles.item} to={publicSite} onClick={onNavigate}>
+              <LinkArrowIcon />
+              <span className="t-label">{t('console.publicSite')}</span>
+            </LocaleLink>
+          </RailHint>
         </li>
       </ul>
+      <span className={styles.fold}>
+        <Hint side="right" content={t(rail ? 'console.unfoldSidebar' : 'console.foldSidebar')}>
+          <IconButton label={t(rail ? 'console.unfoldSidebar' : 'console.foldSidebar')} variant="quiet" size="small" expanded={!rail} onClick={() => onRail(!rail)}><SidebarIcon /></IconButton>
+        </Hint>
+      </span>
     </nav>
   );
+}
+
+/** A page's name beside its icon on hover, while the sidebar is folded into a rail and the names are hidden. */
+function RailHint({ rail, label, children }: { rail: boolean; label: string; children: ReactElement }) {
+  return rail ? <Hint side="right" content={label}>{children}</Hint> : children;
 }

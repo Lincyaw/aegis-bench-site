@@ -4,6 +4,8 @@ export const consoleZh = {
   home: '评测中台首页',
   mainNav: '中台导航',
   openMenu: '打开中台导航',
+  foldSidebar: '收起导航栏',
+  unfoldSidebar: '展开导航栏',
   publicSite: '对外站点',
   context: '评测基准',
   construction: {

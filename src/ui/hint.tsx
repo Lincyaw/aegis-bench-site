@@ -19,12 +19,12 @@ export function HintProvider({ children }: { children: ReactNode }) {
 }
 
 /** A card of detail beside its trigger, which must be an element that takes focus. */
-export function Hint({ content, children }: { content: ReactNode; children: ReactElement }) {
+export function Hint({ content, side, children }: { content: ReactNode; side?: 'top' | 'right'; children: ReactElement }) {
   return (
     <Tooltip.Root>
       <Tooltip.Trigger asChild>{children}</Tooltip.Trigger>
       <Tooltip.Portal>
-        <Tooltip.Content className={clsx(styles.popover, styles.card)} sideOffset={6} collisionPadding={12}>{content}</Tooltip.Content>
+        <Tooltip.Content className={clsx(styles.popover, styles.card)} side={side} sideOffset={6} collisionPadding={12}>{content}</Tooltip.Content>
       </Tooltip.Portal>
     </Tooltip.Root>
   );
