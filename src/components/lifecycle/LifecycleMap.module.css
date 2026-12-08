@@ -18,8 +18,8 @@
 .building::before { background: var(--bg-page); border: var(--size-stroke) dashed var(--text-faint); }
 .building[aria-current="true"]::before { border-style: solid; border-color: var(--text-main); }
 
-.label { position: absolute; display: grid; white-space: nowrap; pointer-events: none; }
-.label > span { line-height: 1.45; }
+.label { position: absolute; display: grid; width: max-content; white-space: nowrap; pointer-events: none; }
+.label > span { max-width: 12rem; overflow: hidden; line-height: 1.45; text-overflow: ellipsis; }
 .above { bottom: var(--space-3); }
 .below { top: var(--space-3); }
 .left { right: var(--space-3); text-align: right; }

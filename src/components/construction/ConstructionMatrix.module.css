@@ -3,7 +3,7 @@
 /* Beside the detail pane the row heads keep only their codes: the title and the commits' bar are in the hover. */
 @container (width < 34rem) {
   .matrix :is(.title, .count) { display: none; }
-  .matrix .rowButton .code { min-width: 0; }
+  .matrix .rowButton .code { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 }
 
 .matrix {

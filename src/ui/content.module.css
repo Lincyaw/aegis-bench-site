@@ -5,9 +5,12 @@
   padding: 0 var(--space-2);
   border: var(--rule-emphasis);
   border-radius: var(--radius-sm);
+  max-width: 100%;
   color: var(--text-muted);
   white-space: nowrap;
 }
+/* A long name ends in an ellipsis inside its tag rather than widening what holds it. */
+.tagText { overflow: hidden; text-overflow: ellipsis; }
 .dashed { border-style: dashed; }
 /* A tag that sets apart how something is reached, such as data the agent must request. */
 .accent { border-color: var(--accent-info); background: var(--bg-info-soft); color: var(--accent-info); }
