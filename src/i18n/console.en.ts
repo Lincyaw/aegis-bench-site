@@ -14,6 +14,8 @@ export const consoleEn: ConsoleMessages = {
     stage: { build: 'Build', verify: 'Verify', traffic: 'Traffic', inclusion: 'Inclusion' },
     status: { unrecorded: 'Unrecorded', pending: 'Pending', active: 'In progress', passed: 'Passed', failed: 'Failed' },
     matrix: 'Versions and traffic',
+    rowRange: 'Rows {{from, number}}–{{to, number}} of {{total, number}}',
+    columnRange: 'Columns {{from, number}}–{{to, number}} of {{total, number}}',
     matrixHint: 'Each row is a version and each column a traffic equivalence class. A defect block’s row is the reference fix with only that block left in: the traffic aimed at it should fail and every other class should pass, so a partial fix is caught.',
     version: 'Version',
     verdict: 'Verdict',

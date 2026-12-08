@@ -21,6 +21,8 @@ export const consoleZh = {
     stage: { build: '构建', verify: '验证', traffic: '流量', inclusion: '收录' },
     status: { unrecorded: '暂无记录', pending: '待开始', active: '进行中', passed: '已通过', failed: '未通过' },
     matrix: '版本与流量',
+    rowRange: '第 {{from, number}}–{{to, number}} 行，共 {{total, number}} 行',
+    columnRange: '第 {{from, number}}–{{to, number}} 列，共 {{total, number}} 列',
     matrixHint: '每行是一个版本，每列是一类流量等价类。缺陷块那一行是完全修复上只留这一个块的版本：针对它的流量要不通过，其余各类要通过，agent 只修好一部分时才能被查出来。',
     version: '版本',
     verdict: '判定',

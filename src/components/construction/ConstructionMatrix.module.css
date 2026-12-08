@@ -7,7 +7,7 @@
 
 .matrix {
   /* The row heads give up their titles before the cells shrink, so a matrix beside the detail pane still shows every column. */
-  --cell-width: var(--space-10);
+  --cell-width: clamp(var(--space-10), 6cqi, 4.5rem);
   --verdict-width: var(--space-10);
 
   width: 100%;
@@ -87,3 +87,9 @@
 .hint { display: grid; gap: var(--space-1); max-width: 22rem; }
 .mark { display: inline-grid; place-items: center; padding: var(--space-1); border-radius: var(--radius-full); }
 .footHead { padding: var(--space-3) var(--space-2); text-align: end; }
+
+/* The version and verdict columns stay in place while the traffic columns scroll between them. */
+.versionHead, .rowHead, .footHead { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--bg-page); }
+.verdictHead, .verdict { position: sticky; inset-inline-end: 0; z-index: 1; background: var(--bg-page); }
+
+.pagers { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-3); }

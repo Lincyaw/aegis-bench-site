@@ -8,7 +8,7 @@ import { ConsoleHeader } from '../../../components/shell/ConsoleHeader';
 import { VerdictMark } from '../../../components/traffic/TrafficMarks';
 import { searchOf } from '../../../routes/address';
 import { consoleRunsPath } from '../../../routes/consoleRuns';
-import { CONSTRUCTION_PARAMS, consoleTaskPath, consoleTasksPath, parseConstructionView, type ConstructionView } from '../../../routes/consoleTasks';
+import { CONSTRUCTION_COLUMN_PAGE_SIZE, CONSTRUCTION_PARAMS, CONSTRUCTION_ROW_PAGE_SIZE, consoleTaskPath, consoleTasksPath, parseConstructionView, type ConstructionView } from '../../../routes/consoleTasks';
 import { ButtonLink } from '../../../ui/controls';
 import { HintedHeading } from '../../../ui/content';
 import { DetailSplit } from '../../../ui/split';
@@ -25,7 +25,10 @@ export function TaskConstructionPage() {
   const benchmark = useConsoleBenchmark(benchmarkId);
   const { task, construction, tally } = useTaskConstruction(benchmarkId, taskId);
   const view = parseConstructionView(params);
-  const show = (next: ConstructionView) => setParams(searchOf(CONSTRUCTION_PARAMS, next), { preventScrollReset: true });
+  const rows = { offset: view.rowOffset ?? pageStartOf(construction?.versions, view.version, CONSTRUCTION_ROW_PAGE_SIZE), size: CONSTRUCTION_ROW_PAGE_SIZE };
+  const columns = { offset: view.columnOffset ?? pageStartOf(construction?.trafficClasses, view.traffic, CONSTRUCTION_COLUMN_PAGE_SIZE), size: CONSTRUCTION_COLUMN_PAGE_SIZE };
+  const pages = { rowOffset: rows.offset || undefined, columnOffset: columns.offset || undefined };
+  const show = (next: ConstructionView) => setParams(searchOf(CONSTRUCTION_PARAMS, { ...pages, ...next }), { preventScrollReset: true });
   const title = construction && <ConstructionDetailTitle record={construction} selection={view} />;
   const detail = construction && (view.version !== undefined || view.traffic !== undefined) ? <ConstructionDetail record={construction} selection={view} /> : undefined;
   const blocks = construction?.groups.filter(group => group.kind === 'block').length ?? 0;
@@ -59,7 +62,8 @@ export function TaskConstructionPage() {
               onClose={() => show({ expand: view.expand })}
               list={(
                 <ConstructionMatrix
-                  record={construction} selection={view} detail={detail && <><p className="t-label">{title}</p>{detail}</>}
+                  record={construction} selection={view} rows={rows} columns={columns} detail={detail && <><p className="t-label">{title}</p>{detail}</>}
+                  onRows={offset => show({ ...view, rowOffset: offset || undefined })} onColumns={offset => show({ ...view, columnOffset: offset || undefined })}
                   onSelect={selection => show(selection.version === view.version && selection.traffic === view.traffic ? { expand: view.expand } : { ...selection, expand: view.expand })}
                   onExpand={group => show({ ...view, expand: view.expand === group ? undefined : group })}
                 />
@@ -70,4 +74,10 @@ export function TaskConstructionPage() {
       ) : <p className="t-small c-muted">{t('console.construction.empty')}</p>}
     </div>
   );
+}
+
+/** Where the page that holds an item starts, so that a link to a row or a column off the first page shows it. */
+function pageStartOf(items: { id: string }[] | undefined, id: string | undefined, pageSize: number): number {
+  const index = items?.findIndex(item => item.id === id) ?? -1;
+  return index < 0 ? 0 : index - (index % pageSize);
 }

@@ -1,6 +1,6 @@
 import { consoleTaskOrderValues, consoleTaskSpreadValues } from '../api/schema';
 import type { CombinationScope, ConsoleTaskQuery, TaskOrder } from '../api/types';
-import { parseChoice, parseOffset, pathWithSearch, searchOf, type AddressTable } from './address';
+import { parseChoice, parseIndex, parseOffset, pathWithSearch, searchOf, type AddressTable } from './address';
 import { EMPTY_COMPARISON, parseComparisonView, type ComparisonView } from './comparison';
 import { benchmarkSectionPath, parseCombinationScope } from './console';
 import { TABLE_READING_PARAMS, parseTableReading, type TableReadingView } from './tables';
@@ -32,19 +32,38 @@ export function consoleTasksPath(benchmarkId: string): string {
 
 /**
  * What a task's construction page opens beside its matrix: a version (a row), a traffic class (a column) or one class
- * on one version (a cell), and the defect block whose commits it lists under its row.
+ * on one version (a cell), the defect block whose commits it lists under its row, and the page of rows and of columns
+ * a large matrix shows. Without a page of columns, the matrix shows the one that holds the open class.
  */
 export interface ConstructionView {
   version?: string;
   traffic?: string;
   expand?: string;
+  rowOffset?: number;
+  columnOffset?: number;
 }
 
+/** How many versions and how many traffic classes a page of the matrix holds. */
+export const CONSTRUCTION_ROW_PAGE_SIZE = 20;
+export const CONSTRUCTION_COLUMN_PAGE_SIZE = 12;
+
 /** Every parameter a construction page keeps in its address. A cell is a version and a traffic class named together. */
-export const CONSTRUCTION_PARAMS: AddressTable<ConstructionView> = { version: undefined, traffic: undefined, expand: undefined };
+export const CONSTRUCTION_PARAMS: AddressTable<ConstructionView> = { version: undefined, traffic: undefined, expand: undefined, rowOffset: undefined, columnOffset: undefined };
 
 export function parseConstructionView(params: URLSearchParams): ConstructionView {
-  return { version: params.get('version') ?? undefined, traffic: params.get('traffic') ?? undefined, expand: params.get('expand') ?? undefined };
+  return {
+    version: params.get('version') ?? undefined, traffic: params.get('traffic') ?? undefined, expand: params.get('expand') ?? undefined,
+    rowOffset: pageOffset(params, 'rowOffset', CONSTRUCTION_ROW_PAGE_SIZE), columnOffset: pageOffset(params, 'columnOffset', CONSTRUCTION_COLUMN_PAGE_SIZE),
+  };
+}
+
+/** Where a page of a list starts; an offset that does not start a page fails the page rather than showing a part of two. */
+function pageOffset(params: URLSearchParams, name: string, pageSize: number): number | undefined {
+  const offset = parseIndex(params, name);
+  if (offset !== undefined && offset % pageSize !== 0) {
+    throw new Error(`no page of ${pageSize} starts at ${name} ${offset}`);
+  }
+  return offset;
 }
 
 export function consoleConstructionPath(benchmarkId: string, taskId: string, view: Partial<ConstructionView> = {}): string {
