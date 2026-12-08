@@ -18,7 +18,7 @@ import { searchOf } from '../../../routes/address';
 import { consoleBenchmarkPath } from '../../../routes/console';
 import { consoleRunReplayPath } from '../../../routes/consoleReplay';
 import { CONSOLE_RUN_TABS, RUN_VIEW_PARAMS, consoleRunsPath, parseConsoleRunView, type ConsoleRunTab, type ConsoleRunView } from '../../../routes/consoleRuns';
-import { consoleTaskPath } from '../../../routes/consoleTasks';
+import { consoleConstructionPath, consoleTaskPath } from '../../../routes/consoleTasks';
 import { publicRunCounterpartOf } from '../../../routes/publicCounterpart';
 import { defaultRunTab, isRunTab } from '../../../routes/runRecords';
 import { FactList, Loading } from '../../../ui/content';
@@ -57,6 +57,7 @@ export function RunDetailPage() {
         actions={(
           <>
             <ButtonLink to={consoleTaskPath(benchmark.id, run.task.id, combination)} variant="quiet">{t('console.run.toTask')}</ButtonLink>
+            {run.grading.traffic && <ButtonLink to={consoleConstructionPath(benchmark.id, run.task.id, {})} variant="quiet">{t('console.run.toConstruction')}</ButtonLink>}
             {run.replayable && <ButtonLink to={consoleRunReplayPath(benchmark.id, run.id, { step: view.step })} variant="quiet">{t('console.replay.open')}</ButtonLink>}
             <ButtonLink to={consoleTaskPath(benchmark.id, run.task.id, { tab: 'compare', compared: [run.id] })} variant="line">{t('console.run.compare')}</ButtonLink>
           </>
@@ -99,6 +100,7 @@ export function RunTabContent({ benchmark, run, view, onView }: { benchmark: Con
       <RunViewTab
         run={run} tab={tab} view={view} legend={benchmark.timelineLegend} legendKey={OUTCOME_LEGEND_KEY} source={source} onView={onView}
         filePath={path => consoleTaskPath(benchmark.id, run.task.id, { tab: 'files', file: path, model: run.model.id, harness: run.harness.id })}
+        constructionPath={traffic => consoleConstructionPath(benchmark.id, run.task.id, { traffic })}
       />
     );
   }

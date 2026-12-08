@@ -15,6 +15,7 @@ import table from '../../ui/table.module.css';
 import { VendorBadge } from '../model/ModelBadge';
 import { combinationName, formatCost } from '../result/presentation';
 import { RUN_OUTPUT_BLOCKS } from './blocks';
+import { RUN_GRADING_BLOCKS, type GradingBlockProps } from './GradingBlocks';
 import { DetailSection } from './DetailSection';
 import { HuggingFaceLink } from './HuggingFace';
 import { OutcomeBadge, OutcomeText } from './Outcome';
@@ -107,8 +108,20 @@ export function OutputTab({ run, onStep, file, onFile }: OutputBlockProps) {
   );
 }
 
+/** The blocks of the grading tab that the run's benchmark shows, in its order. */
+export function GradingTab(props: GradingBlockProps) {
+  return (
+    <div className={styles.output}>
+      {props.run.gradingBlocks.map(block => {
+        const Block = RUN_GRADING_BLOCKS[block];
+        return <Block key={block} {...props} />;
+      })}
+    </div>
+  );
+}
+
 /** Each check of the run with its verdict; a check opens to its rubric, its code and what the run produced, beside the list. */
-export function GradingTab({ run, filePath, check, onCheck }: { run: RunDetail; filePath: TaskFilePath; check: string | undefined; onCheck: (id: string | undefined) => void }) {
+export function ChecksGrading({ run, filePath, check, onCheck }: GradingBlockProps) {
   const { t } = useTranslation();
   const { grading } = run;
   const chosen = grading.checks.find(item => item.id === check);

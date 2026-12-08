@@ -19,6 +19,7 @@ import { mayEdit, refusalFor } from './members';
 import { replayOf } from './replays';
 import { releaseOverview } from './workspace';
 import { consoleBenchmarkOf, overviewOf, rankingIn, unknownScopeMessage } from './results';
+import { constructionTallyOf } from './construction';
 import { taskFileOf } from './taskFiles';
 import { rowConditionsOf, tableRowsOf } from './tables';
 import { traceOf, trajectoryOf } from './trajectories';
@@ -96,7 +97,8 @@ export const consoleHandlers = [
     if (!task) {
       return response(404).json({ message: `no task ${params.taskId} in ${params.benchmarkId}` });
     }
-    return response(200).json({ task: { id: task.id, title: task.title }, construction: task.construction });
+    const { construction } = task;
+    return response(200).json({ task: { id: task.id, title: task.title }, ...(construction && { construction, tally: constructionTallyOf(construction) }) });
   }),
 
   http.get('/console/benchmarks/{benchmarkId}/tasks/{taskId}/grading', async ({ cookies, params, response }) => {

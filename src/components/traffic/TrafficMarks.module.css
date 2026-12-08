@@ -1,0 +1,22 @@
+.mark { display: inline-flex; flex: none; align-items: center; vertical-align: middle; }
+[data-result="passed"] { color: var(--accent-success); }
+:is([data-result="failed"], [data-result="partial"]) { color: var(--accent-warning); }
+[data-result="notRun"] { color: var(--text-faint); }
+[data-qualified="true"] { color: var(--accent-success); }
+[data-qualified="false"] { color: var(--accent-warning); }
+
+.kind { display: inline-flex; flex: none; align-items: center; vertical-align: middle; }
+.kind svg { width: var(--icon-small); height: var(--icon-small); }
+.kind > span { display: inline-flex; }
+.to { color: var(--text-faint); }
+
+.bar {
+  display: inline-flex;
+  flex: none;
+  inline-size: var(--space-10);
+  block-size: var(--space-1);
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--bg-muted);
+}
+.bar > span { min-inline-size: var(--space-1); border-radius: inherit; background: var(--border-emphasis); }

@@ -1,0 +1,89 @@
+.scroller { overflow-x: auto; overscroll-behavior-x: contain; container-type: inline-size; }
+
+/* A row's title gives way entirely once it would show only a letter or two; the code still names the row. */
+@container (width < 34rem) {
+  .title { display: none; }
+}
+
+.matrix {
+  /* The row heads give up their titles before the cells shrink, so a matrix beside the detail pane still shows every column. */
+  --cell-width: var(--space-10);
+  --verdict-width: var(--space-10);
+
+  width: 100%;
+  min-width: calc(var(--space-10) * 4 + var(--cell-width) * var(--columns, 1) + var(--verdict-width));
+  border-collapse: collapse;
+  font: var(--type-small);
+  table-layout: fixed;
+}
+.matrix :is(th, td) { padding: 0; font-weight: 400; text-align: start; }
+.versionHead { width: auto; padding: var(--space-3) var(--space-2); vertical-align: bottom; }
+.verdictHead { width: var(--verdict-width); padding: var(--space-3) 0; text-align: center; vertical-align: bottom; }
+.matrix .verdictHead { text-align: center; }
+.column { width: var(--cell-width); vertical-align: bottom; }
+
+.columnButton {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-2) 0 var(--space-3);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+.columnButton:hover, .column[data-open] .columnButton, .cell[data-column-open] { background: var(--bg-muted); }
+
+.code { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-main); font: var(--type-label); white-space: nowrap; }
+
+.row { border-top: var(--rule-hairline); }
+.row[data-open] { box-shadow: inset 0 0 0 var(--size-border-thick) var(--border-emphasis); }
+.rowHead { padding: var(--space-2) var(--space-2) var(--space-2) 0; }
+.matrix .rowHead { display: flex; align-items: center; gap: var(--space-2); }
+
+.expand, .expandSpace { display: inline-grid; flex: none; place-items: center; width: var(--control-small); height: var(--control-small); }
+.expand { border-radius: var(--radius-full); color: var(--text-muted); }
+.expand:hover { background: var(--bg-muted); color: var(--text-main); }
+.expand svg { rotate: -90deg; transition: rotate var(--duration-base) var(--ease-out); }
+.expand[aria-expanded="true"] svg { rotate: 0deg; }
+
+.rowButton {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-1) 0;
+  text-align: start;
+}
+.rowButton .code { min-width: var(--space-64); }
+.title { overflow: hidden; color: var(--text-muted); text-overflow: ellipsis; white-space: nowrap; }
+.rowButton:hover .title { color: var(--text-main); }
+.count { display: inline-flex; flex: none; padding: var(--space-2) 0; }
+
+.cell { text-align: center; vertical-align: middle; }
+.matrix .cell { text-align: center; }
+.cellButton {
+  display: inline-grid;
+  place-items: center;
+  width: var(--control-small);
+  height: var(--control-small);
+  margin: var(--space-1) 0;
+  border-radius: var(--radius-sm);
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+.cellButton:hover { background: var(--bg-muted); }
+.cellButton[aria-pressed="true"] { box-shadow: inset 0 0 0 var(--size-stroke) var(--text-main); }
+
+.verdict { text-align: center; }
+.matrix .verdict { text-align: center; }
+.verdict > span, .matrix tfoot span { display: inline-flex; }
+
+.matrix tfoot td { padding: var(--space-3) 0; border-top: var(--rule-hairline); }
+.matrix tfoot .cell { text-align: center; }
+
+.commit td { padding: var(--space-1) var(--space-2) var(--space-1) calc(var(--control-small) + var(--space-2)); background: var(--bg-panel); }
+.commit td > span:first-child { display: inline-block; min-width: var(--space-64); }
+
+.hint { display: grid; gap: var(--space-1); max-width: 22rem; }
+.mark { display: inline-grid; place-items: center; padding: var(--space-1); border-radius: var(--radius-full); }
+.footHead { padding: var(--space-3) var(--space-2); text-align: end; }

@@ -54,6 +54,10 @@
       "fileChanges",
       "reply"
     ],
+    "grading": [
+      "traffic",
+      "checks"
+    ],
     "replayPanel": [
       "record",
       "content",

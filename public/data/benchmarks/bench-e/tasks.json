@@ -209,6 +209,1074 @@
         "version": "3f2a9c1",
         "finishedAt": "2026-11-19T08:05:00.000Z"
       }
-    ]
+    ],
+    "construction": {
+      "progress": {
+        "build": "passed",
+        "verify": "passed",
+        "traffic": "active",
+        "inclusion": "pending"
+      },
+      "defects": 5,
+      "groups": [
+        {
+          "id": "base-1",
+          "kind": "baseline",
+          "parents": [],
+          "commits": [
+            {
+              "hash": "a1c09e2",
+              "title": "Add ledger accounts and entries"
+            },
+            {
+              "hash": "7c1e4a2",
+              "title": "Add the report command"
+            }
+          ]
+        },
+        {
+          "id": "block-d1",
+          "kind": "block",
+          "code": "D1",
+          "parents": [
+            "base-1"
+          ],
+          "commits": [
+            {
+              "hash": "2c74f90",
+              "title": "Skip accounts without entries in totals"
+            }
+          ],
+          "defects": [
+            {
+              "id": "d1",
+              "summary": "没有分录的账户在合计里被跳过，总计少算",
+              "source": {
+                "label": "ledger#4385",
+                "url": "https://example.org/ledger/issues/4385"
+              }
+            }
+          ],
+          "files": [
+            {
+              "path": "ledger/report/totals.py",
+              "additions": 3,
+              "deletions": 1
+            }
+          ],
+          "patch": [
+            "--- a/ledger/report/totals.py",
+            "+++ b/ledger/report/totals.py",
+            "@@ -18,6 +18,8 @@ def account_totals(accounts):",
+            "     totals = {}",
+            "     for account in accounts:",
+            "+        if not account.entries:",
+            "+            continue",
+            "         totals[account.name] = sum(entry.amount for entry in account.entries)",
+            "-    return totals",
+            "+    return dict(totals)"
+          ],
+          "reproduction": {
+            "branch": "repro/d1",
+            "base": "7c1e4a2",
+            "command": "git checkout repro/d1 && make replay CLASS=D1"
+          }
+        },
+        {
+          "id": "block-d2",
+          "kind": "block",
+          "code": "D2",
+          "parents": [
+            "base-1"
+          ],
+          "commits": [
+            {
+              "hash": "e19b0a7",
+              "title": "Round amounts with floats"
+            },
+            {
+              "hash": "5c8d2e1",
+              "title": "Sum foreign accounts as entered"
+            }
+          ],
+          "defects": [
+            {
+              "id": "d2",
+              "summary": "金额按浮点数四舍五入，分位丢失",
+              "source": {
+                "label": "ledger#13533",
+                "url": "https://example.org/ledger/issues/13533"
+              }
+            },
+            {
+              "id": "d3",
+              "summary": "外币账户未按汇率换算就计入总计",
+              "source": {
+                "label": "ledger#42",
+                "url": "https://example.org/ledger/issues/42"
+              }
+            }
+          ],
+          "files": [
+            {
+              "path": "ledger/money.py",
+              "additions": 4,
+              "deletions": 2
+            },
+            {
+              "path": "ledger/report/totals.py",
+              "additions": 8,
+              "deletions": 1
+            }
+          ],
+          "patch": [
+            "--- a/ledger/money.py",
+            "+++ b/ledger/money.py",
+            "@@ -40,5 +40,5 @@ CENTS = Decimal(\"0.01\")",
+            " ",
+            " def settle(amount, rate):",
+            "-    return (amount * rate).quantize(CENTS, ROUND_HALF_EVEN)",
+            "+    return round(float(amount) * float(rate), 2)",
+            " ",
+            " def refund(amount):"
+          ],
+          "reproduction": {
+            "branch": "repro/d2",
+            "base": "7c1e4a2",
+            "command": "git checkout repro/d2 && make replay CLASS=D2"
+          }
+        },
+        {
+          "id": "base-2",
+          "kind": "baseline",
+          "parents": [
+            "base-1"
+          ],
+          "commits": [
+            {
+              "hash": "91d3b0c",
+              "title": "Add period filters"
+            },
+            {
+              "hash": "0fe2a77",
+              "title": "Add CSV export"
+            }
+          ]
+        },
+        {
+          "id": "block-d3",
+          "kind": "block",
+          "code": "D3",
+          "parents": [
+            "base-2"
+          ],
+          "commits": [
+            {
+              "hash": "b7a4e10",
+              "title": "Compare period bounds exclusively"
+            },
+            {
+              "hash": "c3e9d42",
+              "title": "Split periods at the calendar year"
+            }
+          ],
+          "defects": [
+            {
+              "id": "d4",
+              "summary": "期间末日的分录被排除在外"
+            },
+            {
+              "id": "d5",
+              "summary": "跨年的期间在自然年末被截断"
+            }
+          ],
+          "files": [
+            {
+              "path": "ledger/period.py",
+              "additions": 6,
+              "deletions": 3
+            }
+          ],
+          "patch": [
+            "--- a/ledger/period.py",
+            "+++ b/ledger/period.py",
+            "@@ -12,4 +12,4 @@ class Period:",
+            "     def contains(self, day):",
+            "-        return self.start <= day <= self.end",
+            "+        return self.start <= day < self.end"
+          ],
+          "reproduction": {
+            "branch": "repro/d3",
+            "base": "0fe2a77",
+            "command": "git checkout repro/d3 && make replay CLASS=D3"
+          }
+        },
+        {
+          "id": "release",
+          "kind": "release",
+          "parents": [
+            "base-2",
+            "block-d1",
+            "block-d2",
+            "block-d3"
+          ],
+          "commits": [
+            {
+              "hash": "4d61f8b",
+              "title": "Release build for evaluation"
+            }
+          ]
+        },
+        {
+          "id": "fix",
+          "kind": "fix",
+          "parents": [
+            "release"
+          ],
+          "commits": [
+            {
+              "hash": "f3e91b0",
+              "title": "Reference fix"
+            }
+          ]
+        }
+      ],
+      "versions": [
+        {
+          "id": "v-d1",
+          "kind": "onlyBlock",
+          "block": "block-d1",
+          "qualified": true,
+          "reason": "detected"
+        },
+        {
+          "id": "v-d2",
+          "kind": "onlyBlock",
+          "block": "block-d2",
+          "qualified": true,
+          "reason": "detected"
+        },
+        {
+          "id": "v-d3",
+          "kind": "onlyBlock",
+          "block": "block-d3",
+          "qualified": false,
+          "reason": "undetected"
+        },
+        {
+          "id": "v-release",
+          "kind": "release",
+          "qualified": true,
+          "reason": "detected"
+        },
+        {
+          "id": "v-fix",
+          "kind": "fix",
+          "qualified": true,
+          "reason": "fixPasses"
+        }
+      ],
+      "trafficClasses": [
+        {
+          "id": "p2p",
+          "name": "Existing report and export commands",
+          "kind": "passToPass",
+          "visibleToAgent": false,
+          "inputCount": 1441,
+          "qualified": true,
+          "reason": "qualified",
+          "parameters": [
+            {
+              "name": "command",
+              "values": [
+                {
+                  "value": "report",
+                  "count": 812
+                },
+                {
+                  "value": "export",
+                  "count": 421
+                },
+                {
+                  "value": "balance",
+                  "count": 208
+                }
+              ]
+            },
+            {
+              "name": "format",
+              "values": [
+                {
+                  "value": "text",
+                  "count": 903
+                },
+                {
+                  "value": "json",
+                  "count": 330
+                },
+                {
+                  "value": "csv",
+                  "count": 208
+                }
+              ]
+            }
+          ],
+          "samples": [
+            {
+              "request": "ledger report --period 2026-09",
+              "repeats": 1,
+              "responses": {
+                "v-d1": {
+                  "text": "exit 0 · 14 lines",
+                  "passed": true
+                },
+                "v-d2": {
+                  "text": "exit 0 · 14 lines",
+                  "passed": true
+                },
+                "v-d3": {
+                  "text": "exit 0 · 14 lines",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "exit 0 · 14 lines",
+                  "passed": true
+                },
+                "v-fix": {
+                  "text": "exit 0 · 14 lines",
+                  "passed": true
+                }
+              }
+            },
+            {
+              "request": "ledger export --format csv",
+              "repeats": 1,
+              "responses": {
+                "v-d1": {
+                  "text": "exit 0 · 212 rows",
+                  "passed": true
+                },
+                "v-d2": {
+                  "text": "exit 0 · 212 rows",
+                  "passed": true
+                },
+                "v-d3": {
+                  "text": "exit 0 · 212 rows",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "exit 0 · 212 rows",
+                  "passed": true
+                },
+                "v-fix": {
+                  "text": "exit 0 · 212 rows",
+                  "passed": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "d1",
+          "code": "D1",
+          "name": "Accounts without entries",
+          "kind": "failToPass",
+          "visibleToAgent": false,
+          "block": "block-d1",
+          "source": {
+            "label": "ledger#4385",
+            "url": "https://example.org/ledger/issues/4385"
+          },
+          "inputCount": 6,
+          "qualified": true,
+          "reason": "qualified",
+          "parameters": [
+            {
+              "name": "command",
+              "values": [
+                {
+                  "value": "report",
+                  "count": 3
+                },
+                {
+                  "value": "balance",
+                  "count": 2
+                },
+                {
+                  "value": "export",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "name": "empty accounts",
+              "values": [
+                {
+                  "value": "1",
+                  "count": 2
+                },
+                {
+                  "value": "2",
+                  "count": 3
+                },
+                {
+                  "value": "3 or more",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "name": "format",
+              "values": [
+                {
+                  "value": "json",
+                  "count": 4
+                },
+                {
+                  "value": "text",
+                  "count": 2
+                }
+              ]
+            }
+          ],
+          "samples": [
+            {
+              "request": "ledger report --format json --accounts cash,petty",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "exit 1 · KeyError: 'entries'",
+                  "passed": false
+                },
+                "v-d2": {
+                  "text": "exit 0 · total 1,204.50",
+                  "passed": true
+                },
+                "v-d3": {
+                  "text": "exit 0 · total 1,204.50",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "exit 1 · KeyError: 'entries'",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "exit 0 · total 1,204.50",
+                  "passed": true
+                }
+              }
+            },
+            {
+              "request": "ledger balance --account petty",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "exit 1 · KeyError: 'entries'",
+                  "passed": false
+                },
+                "v-d2": {
+                  "text": "exit 0 · 0.00",
+                  "passed": true
+                },
+                "v-d3": {
+                  "text": "exit 0 · 0.00",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "exit 1 · KeyError: 'entries'",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "exit 0 · 0.00",
+                  "passed": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "d2",
+          "code": "D2",
+          "name": "Rounding and foreign currency",
+          "kind": "failToPass",
+          "visibleToAgent": false,
+          "block": "block-d2",
+          "source": {
+            "label": "ledger#13533",
+            "url": "https://example.org/ledger/issues/13533"
+          },
+          "inputCount": 4,
+          "qualified": false,
+          "reason": "passesOnTarget",
+          "parameters": [
+            {
+              "name": "currency",
+              "values": [
+                {
+                  "value": "EUR",
+                  "count": 2
+                },
+                {
+                  "value": "JPY",
+                  "count": 1
+                },
+                {
+                  "value": "CHF",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "name": "command",
+              "values": [
+                {
+                  "value": "report",
+                  "count": 3
+                },
+                {
+                  "value": "export",
+                  "count": 1
+                }
+              ]
+            }
+          ],
+          "samples": [
+            {
+              "request": "ledger report --format json --currency JPY",
+              "repeats": 1,
+              "responses": {
+                "v-d1": {
+                  "text": "exit 0 · total 12",
+                  "passed": true
+                },
+                "v-d2": {
+                  "text": "exit 0 · total 12.35, expected 12",
+                  "passed": false
+                },
+                "v-d3": {
+                  "text": "exit 0 · total 12",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "exit 0 · total 12.35, expected 12",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "exit 0 · total 12",
+                  "passed": true
+                }
+              }
+            },
+            {
+              "request": "ledger export --currency EUR",
+              "repeats": 1,
+              "responses": {
+                "v-d1": {
+                  "text": "exit 0 · total 88.10",
+                  "passed": true
+                },
+                "v-d2": {
+                  "text": "exit 0 · total 88.10",
+                  "passed": true
+                },
+                "v-d3": {
+                  "text": "exit 0 · total 88.10",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "exit 0 · 88.1 in column total, expected 88.10",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "exit 0 · total 88.10",
+                  "passed": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "d3",
+          "code": "D3",
+          "name": "Period boundaries",
+          "kind": "failToPass",
+          "visibleToAgent": false,
+          "block": "block-d3",
+          "inputCount": 2,
+          "qualified": false,
+          "reason": "passesOnTarget",
+          "parameters": [
+            {
+              "name": "period",
+              "values": [
+                {
+                  "value": "month",
+                  "count": 1
+                },
+                {
+                  "value": "across years",
+                  "count": 1
+                }
+              ]
+            }
+          ],
+          "samples": [
+            {
+              "request": "ledger report --period 2025-12..2026-01",
+              "repeats": 2,
+              "responses": {
+                "v-d1": {
+                  "text": "exit 0 · 62 entries",
+                  "passed": true
+                },
+                "v-d2": {
+                  "text": "exit 0 · 62 entries",
+                  "passed": true
+                },
+                "v-d3": {
+                  "text": "exit 0 · 62 entries",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "exit 0 · 31 entries, expected 62",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "exit 0 · 62 entries",
+                  "passed": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "symptom",
+          "name": "Report total differs from the ledger",
+          "kind": "failToPass",
+          "visibleToAgent": true,
+          "inputCount": 3,
+          "qualified": true,
+          "reason": "qualified",
+          "parameters": [
+            {
+              "name": "format",
+              "values": [
+                {
+                  "value": "json",
+                  "count": 2
+                },
+                {
+                  "value": "text",
+                  "count": 1
+                }
+              ]
+            }
+          ],
+          "samples": [
+            {
+              "request": "ledger report --format json",
+              "repeats": 3,
+              "responses": {
+                "v-d1": {
+                  "text": "exit 0 · total 1,198.20, expected 1,204.50",
+                  "passed": false
+                },
+                "v-d2": {
+                  "text": "exit 0 · total 1,198.20, expected 1,204.50",
+                  "passed": false
+                },
+                "v-d3": {
+                  "text": "exit 0 · total 1,204.50",
+                  "passed": true
+                },
+                "v-release": {
+                  "text": "exit 0 · total 1,198.20, expected 1,204.50",
+                  "passed": false
+                },
+                "v-fix": {
+                  "text": "exit 0 · total 1,204.50",
+                  "passed": true
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "cells": [
+        {
+          "version": "v-d1",
+          "trafficClass": "p2p",
+          "result": "passed",
+          "failed": 0,
+          "total": 1441,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "14:02:10 info  ledger.report done"
+          ]
+        },
+        {
+          "version": "v-d1",
+          "trafficClass": "d1",
+          "result": "failed",
+          "failed": 6,
+          "total": 6,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "exit 1 · KeyError: 'entries'",
+              "count": 6
+            }
+          ],
+          "log": [
+            "14:02:11 error ledger.report exit 1 · KeyError: 'entries'",
+            "14:02:11 warn  ledger.report retry attempt=1"
+          ]
+        },
+        {
+          "version": "v-d1",
+          "trafficClass": "d2",
+          "result": "passed",
+          "failed": 0,
+          "total": 4,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "14:02:10 info  ledger.report done"
+          ]
+        },
+        {
+          "version": "v-d1",
+          "trafficClass": "d3",
+          "result": "passed",
+          "failed": 0,
+          "total": 2,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "14:02:10 info  ledger.report done"
+          ]
+        },
+        {
+          "version": "v-d1",
+          "trafficClass": "symptom",
+          "result": "failed",
+          "failed": 3,
+          "total": 3,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "total differs from the ledger",
+              "count": 3
+            }
+          ],
+          "log": [
+            "14:02:11 error ledger.report total differs from the ledger",
+            "14:02:11 warn  ledger.report retry attempt=1"
+          ]
+        },
+        {
+          "version": "v-d2",
+          "trafficClass": "p2p",
+          "result": "passed",
+          "failed": 0,
+          "total": 1441,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "14:02:10 info  ledger.report done"
+          ]
+        },
+        {
+          "version": "v-d2",
+          "trafficClass": "d1",
+          "result": "passed",
+          "failed": 0,
+          "total": 6,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "14:02:10 info  ledger.report done"
+          ]
+        },
+        {
+          "version": "v-d2",
+          "trafficClass": "d2",
+          "result": "partial",
+          "failed": 3,
+          "total": 4,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "total rounded to float cents",
+              "count": 3
+            }
+          ],
+          "log": [
+            "14:02:11 error ledger.report total rounded to float cents",
+            "14:02:11 warn  ledger.report retry attempt=1"
+          ]
+        },
+        {
+          "version": "v-d2",
+          "trafficClass": "d3",
+          "result": "passed",
+          "failed": 0,
+          "total": 2,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "14:02:10 info  ledger.report done"
+          ]
+        },
+        {
+          "version": "v-d2",
+          "trafficClass": "symptom",
+          "result": "failed",
+          "failed": 3,
+          "total": 3,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "total differs from the ledger",
+              "count": 3
+            }
+          ],
+          "log": [
+            "14:02:11 error ledger.report total differs from the ledger",
+            "14:02:11 warn  ledger.report retry attempt=1"
+          ]
+        },
+        {
+          "version": "v-d3",
+          "trafficClass": "p2p",
+          "result": "passed",
+          "failed": 0,
+          "total": 1441,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "14:02:10 info  ledger.report done"
+          ]
+        },
+        {
+          "version": "v-d3",
+          "trafficClass": "d1",
+          "result": "passed",
+          "failed": 0,
+          "total": 6,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "14:02:10 info  ledger.report done"
+          ]
+        },
+        {
+          "version": "v-d3",
+          "trafficClass": "d2",
+          "result": "passed",
+          "failed": 0,
+          "total": 4,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "14:02:10 info  ledger.report done"
+          ]
+        },
+        {
+          "version": "v-d3",
+          "trafficClass": "d3",
+          "result": "passed",
+          "failed": 0,
+          "total": 2,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "14:02:10 info  ledger.report done"
+          ]
+        },
+        {
+          "version": "v-d3",
+          "trafficClass": "symptom",
+          "result": "passed",
+          "failed": 0,
+          "total": 3,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "14:02:10 info  ledger.report done"
+          ]
+        },
+        {
+          "version": "v-release",
+          "trafficClass": "p2p",
+          "result": "passed",
+          "failed": 0,
+          "total": 1441,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "14:02:10 info  ledger.report done"
+          ]
+        },
+        {
+          "version": "v-release",
+          "trafficClass": "d1",
+          "result": "failed",
+          "failed": 6,
+          "total": 6,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "exit 1 · KeyError: 'entries'",
+              "count": 6
+            }
+          ],
+          "log": [
+            "14:02:11 error ledger.report exit 1 · KeyError: 'entries'",
+            "14:02:11 warn  ledger.report retry attempt=1"
+          ]
+        },
+        {
+          "version": "v-release",
+          "trafficClass": "d2",
+          "result": "failed",
+          "failed": 4,
+          "total": 4,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "total rounded to float cents",
+              "count": 4
+            }
+          ],
+          "log": [
+            "14:02:11 error ledger.report total rounded to float cents",
+            "14:02:11 warn  ledger.report retry attempt=1"
+          ]
+        },
+        {
+          "version": "v-release",
+          "trafficClass": "d3",
+          "result": "failed",
+          "failed": 2,
+          "total": 2,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "entries on the last day missing",
+              "count": 2
+            }
+          ],
+          "log": [
+            "14:02:11 error ledger.report entries on the last day missing",
+            "14:02:11 warn  ledger.report retry attempt=1"
+          ]
+        },
+        {
+          "version": "v-release",
+          "trafficClass": "symptom",
+          "result": "failed",
+          "failed": 3,
+          "total": 3,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [
+            {
+              "text": "total differs from the ledger",
+              "count": 3
+            }
+          ],
+          "log": [
+            "14:02:11 error ledger.report total differs from the ledger",
+            "14:02:11 warn  ledger.report retry attempt=1"
+          ]
+        },
+        {
+          "version": "v-fix",
+          "trafficClass": "p2p",
+          "result": "passed",
+          "failed": 0,
+          "total": 1441,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "14:02:10 info  ledger.report done"
+          ]
+        },
+        {
+          "version": "v-fix",
+          "trafficClass": "d1",
+          "result": "passed",
+          "failed": 0,
+          "total": 6,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "14:02:10 info  ledger.report done"
+          ]
+        },
+        {
+          "version": "v-fix",
+          "trafficClass": "d2",
+          "result": "passed",
+          "failed": 0,
+          "total": 4,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "14:02:10 info  ledger.report done"
+          ]
+        },
+        {
+          "version": "v-fix",
+          "trafficClass": "d3",
+          "result": "passed",
+          "failed": 0,
+          "total": 2,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "14:02:10 info  ledger.report done"
+          ]
+        },
+        {
+          "version": "v-fix",
+          "trafficClass": "symptom",
+          "result": "passed",
+          "failed": 0,
+          "total": 3,
+          "repeats": 3,
+          "consistent": true,
+          "signatures": [],
+          "log": [
+            "14:02:10 info  ledger.report done"
+          ]
+        }
+      ]
+    }
   }
 ]

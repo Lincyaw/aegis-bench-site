@@ -30,10 +30,25 @@ export function consoleTasksPath(benchmarkId: string): string {
   return benchmarkSectionPath(benchmarkId, 'tasks');
 }
 
-export const CONSTRUCTION_GROUP_PARAM = 'traffic';
+/**
+ * What a task's construction page opens beside its matrix: a version (a row), a traffic class (a column) or one class
+ * on one version (a cell), and the defect block whose commits it lists under its row.
+ */
+export interface ConstructionView {
+  version?: string;
+  traffic?: string;
+  expand?: string;
+}
 
-export function consoleConstructionPath(benchmarkId: string, taskId: string): string {
-  return `${consoleTaskPath(benchmarkId, taskId)}/construction`;
+/** Every parameter a construction page keeps in its address. A cell is a version and a traffic class named together. */
+export const CONSTRUCTION_PARAMS: AddressTable<ConstructionView> = { version: undefined, traffic: undefined, expand: undefined };
+
+export function parseConstructionView(params: URLSearchParams): ConstructionView {
+  return { version: params.get('version') ?? undefined, traffic: params.get('traffic') ?? undefined, expand: params.get('expand') ?? undefined };
+}
+
+export function consoleConstructionPath(benchmarkId: string, taskId: string, view: Partial<ConstructionView> = {}): string {
+  return pathWithSearch(`${consoleTaskPath(benchmarkId, taskId)}/construction`, searchOf(CONSTRUCTION_PARAMS, view));
 }
 
 /** The parts of a task's console page, in the order its tabs show them. */

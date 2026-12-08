@@ -490,6 +490,94 @@ model RunGrading {
   passCount: int32;
   total: int32;
   codeUrl: url;
+
+  /** The submission on each traffic class of the task, for a benchmark whose tasks are graded by traffic */
+  traffic?: TrafficGrading;
+}
+
+/** What a traffic class expects: to pass on every version (passToPass) or to fail before its fix and pass after (failToPass). */
+enum TrafficKind {
+  passToPass,
+  failToPass,
+}
+
+enum TrafficCellResult {
+  passed,
+  failed,
+  partial,
+  notRun,
+}
+
+model TrafficResponse {
+  /** The response as the record states it, such as "500 · KeyError: 'legs'" */
+  text: string;
+
+  passed: boolean;
+}
+
+/** Responses grouped by what they have in common, such as one exception, with how many inputs gave each. */
+model FailureSignature {
+  text: string;
+  count: int32;
+}
+
+/** A traffic class on one version: the overall result and how many of its inputs failed. */
+model TrafficOutcome {
+  result: TrafficCellResult;
+  failed: int32;
+  total: int32;
+}
+
+/** One input of a traffic class, with the reference fix's response and the submission's. */
+model GradedTrafficInput {
+  request: string;
+  fix: TrafficResponse;
+  submission: TrafficResponse;
+}
+
+/**
+ * A traffic class of the task, graded on the submission. A class passes only when every input passes: a fail-to-pass
+ * class the submission left unfixed, or a pass-to-pass class it broke, fails.
+ */
+model GradedTrafficClass {
+  id: string;
+
+  /** The code of the defect block the class aims at, such as "D1"; absent for pass-to-pass traffic */
+  code?: string;
+
+  name: string;
+  kind: TrafficKind;
+
+  /** Symptom traffic, the part the agent sees in the task */
+  visibleToAgent: boolean;
+
+  inputCount: int32;
+  fix: TrafficOutcome;
+  submission: TrafficOutcome;
+  passed: boolean;
+  signatures: FailureSignature[];
+
+  /** The inputs the submission failed, or a sample when it failed none */
+  inputs: GradedTrafficInput[];
+}
+
+model TrafficGrading {
+  /** The submission graded, by its attempt number */
+  attempt: int32;
+
+  classes: GradedTrafficClass[];
+  passCount: int32;
+  total: int32;
+  inputCount: int32;
+}
+
+/** The parts of a run's grading tab; a benchmark's configuration lists the ones its runs show, in order. */
+enum GradingBlock {
+  /** The grading's checks, each with its verdict */
+  checks,
+
+  /** The submission on each traffic class of the task */
+  traffic,
 }
 
 model FailedCheck {
@@ -540,6 +628,9 @@ model RunDetail {
   /** The parts of the output tab the run's benchmark shows, in order */
   outputBlocks: RunOutputBlock[];
   grading: RunGrading;
+
+  /** The parts of the grading tab the run's benchmark shows, in order */
+  gradingBlocks: GradingBlock[];
 
   /** One entry per agent step of the run's trajectory, in step order */
   timeline: TimelineStep[];

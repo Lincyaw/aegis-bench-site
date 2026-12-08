@@ -169,6 +169,11 @@ model BenchmarkBlocks {
   @uniqueItems
   runOutput: RunOutputBlock[];
 
+  /** The grading tab of a run; a benchmark that leaves it out shows the checks */
+  @minItems(1)
+  @uniqueItems
+  grading?: GradingBlock[];
+
   /** A node's side panel in a run's replay; a benchmark that declares world layers lists it */
   @minItems(1)
   @uniqueItems

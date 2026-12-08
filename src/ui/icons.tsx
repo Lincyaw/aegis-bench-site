@@ -149,6 +149,38 @@ export function LegendIcon() {
   );
 }
 
+/** A circle with its left half filled, for a result that holds for some of its parts and not for the others. */
+export function PartialIcon() {
+  return <Icon><circle cx="8" cy="8" r="5.25" /><path d="M8 2.75a5.25 5.25 0 0 0 0 10.5z" fill="currentColor" stroke="none" /></Icon>;
+}
+
+/** A filled disc with a check or an exclamation in the page colour, for a verdict rather than a result. */
+export function VerdictIcon({ qualified }: { qualified: boolean }) {
+  return (
+    <Icon>
+      <circle cx="8" cy="8" r="6.5" fill="currentColor" stroke="none" />
+      {qualified
+        ? <path d="M5 8.25 7 10.25 11 5.75" stroke="var(--bg-page)" />
+        : <path d="M8 4.75v3.75M8 11v.1" stroke="var(--bg-page)" strokeWidth="1.6" />}
+    </Icon>
+  );
+}
+
+/** An eye, for what someone can see, such as the traffic the agent is shown. */
+export function EyeIcon() {
+  return <Icon><path d="M1.75 8S4 3.75 8 3.75 14.25 8 14.25 8 12 12.25 8 12.25 1.75 8 1.75 8z" /><circle cx="8" cy="8" r="2" /></Icon>;
+}
+
+/** A grid of cells, for showing items as a table. */
+export function TableIcon() {
+  return <Icon data-upright><rect x="2.25" y="3" width="11.5" height="10" rx="1.25" /><path d="M2.25 6.5h11.5M2.25 9.75h11.5M6.5 6.5V13" /></Icon>;
+}
+
+/** Three linked nodes, for showing items as a graph. */
+export function GraphIcon() {
+  return <Icon data-upright><circle cx="3.75" cy="8" r="1.75" /><circle cx="12.25" cy="4" r="1.75" /><circle cx="12.25" cy="12" r="1.75" /><path d="M5.5 8h2.25M7.75 4v8M7.75 4h2.75M7.75 12h2.75" /></Icon>;
+}
+
 /** Three dots in a row, for what is folded out of view and opens a level at a time. */
 export function MoreIcon() {
   return <Icon><path d="M3.5 8h.01M8 8h.01M12.5 8h.01" strokeWidth="2.2" /></Icon>;

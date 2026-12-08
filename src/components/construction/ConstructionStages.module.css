@@ -1,0 +1,10 @@
+.stages { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin: 0; padding: 0; list-style: none; }
+.stage { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--text-muted); }
+.stage + .stage::before { width: var(--space-8); border-top: var(--rule-hairline); content: ""; }
+.stage[data-status="active"] { color: var(--text-main); }
+.stage:is([data-status="pending"], [data-status="unrecorded"]) { color: var(--text-faint); }
+.mark { display: inline-grid; place-items: center; width: var(--space-4); height: var(--space-4); }
+.stage[data-status="passed"] .mark { color: var(--accent-success); }
+.dot { width: var(--size-dot-sm); height: var(--size-dot-sm); border: var(--size-stroke) solid currentcolor; border-radius: var(--radius-full); }
+.stage[data-status="active"] .dot { border-color: var(--half-color); background: var(--half-color); }
+.stage[data-status="unrecorded"] .dot { border-style: dashed; }
