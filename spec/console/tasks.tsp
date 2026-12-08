@@ -237,7 +237,7 @@ model ConsoleTaskEntry {
   kind: TaskEntryKind;
 
   /** Bytes in a file */
-  size?: int32;
+  size?: safeint;
 
   /** Why the public site withholds the entry; absent for what it publishes */
   withheldFromPublic?: WithheldReason;

@@ -290,7 +290,7 @@ model TaskFileRecord {
   path: string;
 
   /** Bytes in the file */
-  size: int32;
+  size: safeint;
 
   /** Why the public site withholds the file, if it does */
   withheld?: WithheldReason;

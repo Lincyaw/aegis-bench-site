@@ -287,7 +287,7 @@ model TaskEntry {
   kind: TaskEntryKind;
 
   /** Bytes in a published file */
-  size?: int32;
+  size?: safeint;
 
   /** Present when the entry is listed but not published: a withheld file cannot be read, nor a withheld directory listed */
   withheld?: WithheldReason;
@@ -308,7 +308,7 @@ model TaskFile {
   path: string;
 
   /** Bytes in the whole file */
-  size: int32;
+  size: safeint;
 
   /** The file's text, cut at its first 256 KiB; absent for a binary file */
   @maxLength(MAX_FILE_TEXT_LENGTH)
