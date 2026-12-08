@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useConsoleBenchmark, useTaskConstruction } from '../../../api/consoleClient';
 import { ConstructionDetail, ConstructionDetailTitle } from '../../../components/construction/ConstructionDetails';
+import { ConstructionGraph } from '../../../components/construction/ConstructionGraph';
 import { ConstructionMatrix } from '../../../components/construction/ConstructionMatrix';
 import { ConstructionStages } from '../../../components/construction/ConstructionStages';
 import { ConsoleHeader } from '../../../components/shell/ConsoleHeader';
@@ -9,9 +10,10 @@ import { VerdictMark } from '../../../components/traffic/TrafficMarks';
 import { searchOf } from '../../../routes/address';
 import { consoleRunsPath } from '../../../routes/consoleRuns';
 import { CONSTRUCTION_COLUMN_PAGE_SIZE, CONSTRUCTION_PARAMS, CONSTRUCTION_ROW_PAGE_SIZE, consoleTaskPath, consoleTasksPath, parseConstructionView, type ConstructionView } from '../../../routes/consoleTasks';
-import { ButtonLink } from '../../../ui/controls';
+import { ButtonLink, SegmentedControl } from '../../../ui/controls';
+import { GraphIcon, TableIcon } from '../../../ui/icons';
 import { HintedHeading } from '../../../ui/content';
-import { DetailSplit } from '../../../ui/split';
+import { DetailSplit, DropdownDetail } from '../../../ui/split';
 import styles from './TaskConstructionPage.module.css';
 
 /**
@@ -51,6 +53,14 @@ export function TaskConstructionPage() {
           <section className={styles.section}>
             <header className={styles.sectionHead}>
               <HintedHeading rank="h2" className="t-heading" title={t('console.construction.matrix')} about={t('console.construction.matrixHint')} />
+              <SegmentedControl
+                label={t('console.construction.display')} value={view.display ?? 'matrix'}
+                choices={[
+                  { value: 'matrix', label: t('console.construction.displayMatrix'), icon: <TableIcon /> },
+                  { value: 'graph', label: t('console.construction.displayGraph'), icon: <GraphIcon /> },
+                ]}
+                onChange={display => show({ ...view, display: display === 'matrix' ? undefined : display })}
+              />
               <span className={styles.tally}>
                 <VerdictMark qualified label={t('console.construction.qualified')} /><span className="t-numeric">{tally.qualified}</span>
                 <VerdictMark qualified={false} label={t('console.construction.unqualified')} /><span className="t-numeric">{tally.unqualified}</span>
@@ -59,12 +69,22 @@ export function TaskConstructionPage() {
             <DetailSplit
               title={title}
               detail={detail}
-              onClose={() => show({ expand: view.expand })}
-              list={(
+              onClose={() => show({ display: view.display, expand: view.expand })}
+              list={view.display === 'graph' ? (
+                <>
+                  <ConstructionGraph
+                    record={construction} selection={view}
+                    onSelect={selection => show(selection.version === view.version && view.traffic === undefined ? { display: view.display, expand: view.expand } : { ...selection, display: view.display, expand: view.expand })}
+                    onExpand={group => show({ ...view, expand: view.expand === group ? undefined : group })}
+                  />
+                  <DropdownDetail open={detail !== undefined}><p className="t-label">{title}</p>{detail}</DropdownDetail>
+                </>
+              ) : (
+
                 <ConstructionMatrix
                   record={construction} selection={view} rows={rows} columns={columns} detail={detail && <><p className="t-label">{title}</p>{detail}</>}
                   onRows={offset => show({ ...view, rowOffset: offset || undefined })} onColumns={offset => show({ ...view, columnOffset: offset || undefined })}
-                  onSelect={selection => show(selection.version === view.version && selection.traffic === view.traffic ? { expand: view.expand } : { ...selection, expand: view.expand })}
+                  onSelect={selection => show(selection.version === view.version && selection.traffic === view.traffic ? { display: view.display, expand: view.expand } : { ...selection, display: view.display, expand: view.expand })}
                   onExpand={group => show({ ...view, expand: view.expand === group ? undefined : group })}
                 />
               )}

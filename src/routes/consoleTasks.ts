@@ -36,6 +36,8 @@ export function consoleTasksPath(benchmarkId: string): string {
  * a large matrix shows. Without a page of columns, the matrix shows the one that holds the open class.
  */
 export interface ConstructionView {
+  /** Whether the versions show as the matrix against the traffic classes or as the graph of their commits */
+  display?: ConstructionDisplay;
   version?: string;
   traffic?: string;
   expand?: string;
@@ -43,15 +45,19 @@ export interface ConstructionView {
   columnOffset?: number;
 }
 
+export const CONSTRUCTION_DISPLAYS = ['matrix', 'graph'] as const;
+export type ConstructionDisplay = (typeof CONSTRUCTION_DISPLAYS)[number];
+
 /** How many versions and how many traffic classes a page of the matrix holds. */
 export const CONSTRUCTION_ROW_PAGE_SIZE = 20;
 export const CONSTRUCTION_COLUMN_PAGE_SIZE = 12;
 
 /** Every parameter a construction page keeps in its address. A cell is a version and a traffic class named together. */
-export const CONSTRUCTION_PARAMS: AddressTable<ConstructionView> = { version: undefined, traffic: undefined, expand: undefined, rowOffset: undefined, columnOffset: undefined };
+export const CONSTRUCTION_PARAMS: AddressTable<ConstructionView> = { display: undefined, version: undefined, traffic: undefined, expand: undefined, rowOffset: undefined, columnOffset: undefined };
 
 export function parseConstructionView(params: URLSearchParams): ConstructionView {
   return {
+    display: parseChoice(params, 'display', CONSTRUCTION_DISPLAYS),
     version: params.get('version') ?? undefined, traffic: params.get('traffic') ?? undefined, expand: params.get('expand') ?? undefined,
     rowOffset: pageOffset(params, 'rowOffset', CONSTRUCTION_ROW_PAGE_SIZE), columnOffset: pageOffset(params, 'columnOffset', CONSTRUCTION_COLUMN_PAGE_SIZE),
   };

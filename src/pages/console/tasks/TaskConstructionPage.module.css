@@ -2,4 +2,5 @@
 .page > header { margin-bottom: 0; }
 .section { display: grid; gap: var(--space-3); min-width: 0; }
 .sectionHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.sectionHead > :first-child { margin-inline-end: auto; }
 .tally { display: inline-flex; align-items: center; gap: var(--space-1) var(--space-2); }
