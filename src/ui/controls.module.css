@@ -118,6 +118,9 @@
 .more:disabled { color: var(--text-faint); cursor: progress; }
 
 .trigger { justify-content: space-between; gap: var(--space-3); min-width: 9.5rem; padding: 0 var(--space-3) 0 var(--space-4); }
+/* A value longer than the trigger ends in an ellipsis on one line; the menu names every choice in full. */
+.trigger > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trigger .chevron { flex: none; }
 .chevron { display: grid; color: var(--text-faint); transition: transform var(--duration-slow) var(--ease-out), color var(--duration-base); }
 .trigger:hover .chevron, .trigger[data-state="open"] .chevron { color: var(--text-main); }
 .trigger[data-state="open"] .chevron { transform: rotate(180deg); }
@@ -129,6 +132,7 @@
   --popover-radius: var(--radius-2xl);
   z-index: 50;
   min-width: var(--radix-select-trigger-width);
+  max-width: min(24rem, var(--radix-select-content-available-width));
   max-height: min(22.5rem, var(--radix-select-content-available-height));
   padding: var(--space-2);
   overflow: hidden;

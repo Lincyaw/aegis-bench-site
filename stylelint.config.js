@@ -9,6 +9,7 @@ const LIBRARY_PROPERTIES = {
   customProperties: {
     '--radix-select-trigger-width': '',
     '--radix-select-content-available-height': '',
+    '--radix-select-content-available-width': '',
     '--radix-popover-content-available-height': '',
   },
 };
