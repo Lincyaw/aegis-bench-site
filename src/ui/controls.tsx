@@ -137,9 +137,34 @@ export function ToggleChip({ pressed, onToggle, disabled = false, children }: { 
 export function CopyButton({ label, text }: { label: string; text: () => string }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
+  async function copy() {
+    const value = text();
+    if (navigator.clipboard) {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      return;
+    }
+    // The local HTTP preview has no Clipboard API.
+    const previous = document.activeElement;
+    const input = document.createElement('textarea');
+    input.value = value;
+    input.readOnly = true;
+    input.style.position = 'fixed';
+    input.style.opacity = '0';
+    document.body.append(input);
+    input.select();
+    try {
+      setCopied(document.execCommand('copy'));
+    } finally {
+      input.remove();
+      if (previous instanceof HTMLElement) {
+        previous.focus({ preventScroll: true });
+      }
+    }
+  }
   return (
     <span className={styles.copy}>
-      <Button variant="line" onClick={() => void navigator.clipboard.writeText(text()).then(() => setCopied(true))}>
+      <Button variant="line" onClick={() => void copy()}>
         <CopyIcon />
         {label}
       </Button>
