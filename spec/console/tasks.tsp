@@ -231,6 +231,93 @@ model TaskRevision {
   counted: int32;
 }
 
+/** A version's identity. Short version hashes are scoped to their task. */
+model TaskVersionRef {
+  taskId: string;
+  version: string;
+}
+
+enum RevisionRelation {
+  edit,
+  reviseGrading,
+  derive,
+}
+
+model TaskLineageVersion {
+  ...TaskVersionRef;
+  task: TaskRef;
+  title?: string;
+  current: boolean;
+  parent?: TaskVersionRef;
+  relation?: RevisionRelation;
+}
+
+model TaskLineage {
+  /** The selected task's ancestry and its directly derived tasks, parents first. */
+  versions: TaskLineageVersion[];
+}
+
+/** One comparison population. Execution failures are excluded from the rate. */
+model RevisionResult {
+  ...CheckPassCount;
+  executionFailed: int32;
+}
+
+model RevisionRunChange {
+  runId: string;
+  before: RunOutcome;
+  after: RunOutcome;
+}
+
+enum RevisionComparisonStatus {
+  /** Both sets share the recorded evaluation conditions. */
+  comparable,
+  /** Both sets exist, with different recorded conditions. */
+  differentConditions,
+  /** Both sets exist, but their evaluation conditions are incompletely recorded. */
+  unknownConditions,
+  /** At least one side has no counted run. */
+  insufficientRuns,
+}
+
+model RevisionComparisonRow {
+  ...Combination;
+  before: RevisionResult;
+  after: RevisionResult;
+  status: RevisionComparisonStatus;
+
+  /** After minus before as a fraction, absent unless both rates are comparable. */
+  delta?: float64;
+
+  /** Recorded regrades with changed outcomes on the same run. */
+  changes: RevisionRunChange[];
+}
+
+model RevisionPairCount {
+  /** Same-run pairs with a counted result on both sides. */
+  paired: int32;
+  eligible: int32;
+}
+
+model TaskRevisionComparison {
+  relation: RevisionRelation;
+  rows: RevisionComparisonRow[];
+
+  /** What changed and why, as the author recorded it. */
+  note?: string;
+
+  /** Absent when the regrade roster has not been recorded. */
+  regrade?: RevisionPairCount;
+
+  /** Changed paths recorded for this transition. */
+  files: string[];
+}
+
+model TaskRevisionPatch {
+  /** The recorded unified diff from the parent to this version. */
+  patch: string;
+}
+
 /** One entry of a task's Harbor directory in the console: every file can be read, and the ones the public site withholds say why. */
 model ConsoleTaskEntry {
   path: string;
@@ -296,6 +383,19 @@ interface ConsoleTasks {
   @get
   @route("/{taskId}/revisions")
   revisions(@path benchmarkId: string, @path taskId: string): TaskRevision[] | SignInRequiredError | NotFoundError;
+
+  @get
+  @route("/{taskId}/lineage")
+  lineage(@path benchmarkId: string, @path taskId: string): TaskLineage | SignInRequiredError | NotFoundError;
+
+  /** Compare this version to its registered parent, applying the requested combination scope to both sides. */
+  @get
+  @route("/{taskId}/revisions/{version}/comparison")
+  revisionComparison(@path benchmarkId: string, @path taskId: string, @path version: string, ...CombinationScopeQuery, ...LanguageHeader): Localized<TaskRevisionComparison> | SignInRequiredError | NotFoundError;
+
+  @get
+  @route("/{taskId}/revisions/{version}/patch")
+  revisionPatch(@path benchmarkId: string, @path taskId: string, @path version: string): TaskRevisionPatch | SignInRequiredError | NotFoundError | HuggingFaceUnreachableError;
 
   /** One directory of the task's Harbor directory, a page of entries at a time, directories first */
   @get

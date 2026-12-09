@@ -1,5 +1,6 @@
 import openapi from './openapi.json';
 import type { paths } from './schema';
+import type { TaskVersionRef } from './types';
 
 /*
  * The bounds, forms and defaults the spec declares for what the site sends and the server answers, read from the OpenAPI
@@ -39,6 +40,11 @@ export const MAX_FILE_TEXT_LENGTH = openapi.components.schemas.TaskFile.properti
  */
 export function combinationKey(modelId: string, harnessId: string): string {
   return `${modelId}-${harnessId}`;
+}
+
+/** A version hash identifies a version within its task. */
+export function taskVersionKey({ taskId, version }: TaskVersionRef): string {
+  return JSON.stringify([taskId, version]);
 }
 
 /** The form an account name takes; the sign-in form checks it. */

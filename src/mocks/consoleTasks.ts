@@ -1,13 +1,14 @@
-import { combinationKey } from '../api/constraints';
+import { combinationKey, taskVersionKey } from '../api/constraints';
 import type {
-  CombinationScope, ConsoleTaskDetail, ConsoleTaskEntry, ConsoleTaskRow, EntrantMark, Locale, ReferenceFile, ResultCounts, RunFact, TagCount, TaskCheckResults, TaskGrading,
-  TaskOrder, TaskRecord, TaskResults, TaskRevision, TaskSpread,
+  CombinationScope, ConsoleTaskDetail, ConsoleTaskEntry, ConsoleTaskRow, EntrantMark, Locale, ReferenceFile, ResultCounts, RevisionComparisonRow, RevisionRecord,
+  RevisionRelation, RevisionResult, RunFact, RunOutcome, TagCount, TaskCheckResults, TaskGrading, TaskLineage, TaskLineageVersion, TaskOrder, TaskRecord,
+  TaskResults, TaskRevision, TaskRevisionComparison, TaskRevisionPatch, TaskSpread, TaskVersionRef,
 } from '../api/types';
 import { benchmarkOf, benchmarkRef, hasBenchmark, matchesTaskSearch, taskOf } from './benchmarks';
 import { harnessRef, isSameCombination, keepsTo, modelRef } from './catalog';
 import { runRowOf } from './consoleRuns';
-import { huggingFacePageOf, readTaskFile, taskDirectoryOf } from './records';
-import { byPassRate, isCounted, rankingIn, resultCountsOf } from './results';
+import { huggingFacePageOf, readFromDirectory, readTaskFile, readText, taskDirectoryOf } from './records';
+import { byPassRate, isCounted, passRateOf, rankingIn, resultCountsOf } from './results';
 import { directoryEntriesOf, entryTagsOf, taskFileOf } from './taskFiles';
 
 /*
@@ -173,13 +174,133 @@ export function checkResultsOf(benchmarkId: string, task: TaskRecord, scope: Com
 /** The versions that led to a task's current one, newest first, each with the runs that answered it. */
 export function revisionsOf(benchmarkId: string, task: TaskRecord): TaskRevision[] {
   const facts = runFactsByTask(benchmarkId).get(task.id) ?? [];
-  return task.revisions.map(revision => {
-    const answered = facts.filter(fact => fact.taskVersion === revision.version);
+  return task.revisions.map(({ version, change, note, author, registeredAt }) => {
+    const answered = facts.filter(fact => fact.taskVersion === version);
     return {
-      ...revision, current: revision.version === task.version,
+      version, change, note, author, registeredAt, current: version === task.version,
       runs: answered.length, counted: answered.filter(isCounted).length,
     };
   });
+}
+
+/** Older histories record the task's single parent chain in reverse order. Cross-task parents are always explicit. */
+export function revisionParent(task: TaskRecord, revision: RevisionRecord, index: number): TaskVersionRef | undefined {
+  const previous = task.revisions[index + 1];
+  return revision.parent ?? (previous && revision.change !== 'created' ? { taskId: task.id, version: previous.version } : undefined);
+}
+
+function revisionRelationOf(taskId: string, parent: TaskVersionRef, revision: RevisionRecord): RevisionRelation {
+  return parent.taskId !== taskId ? 'derive' : revision.change === 'reviseGrading' ? 'reviseGrading' : 'edit';
+}
+
+/** The task's recorded versions, their ancestors and directly derived versions. */
+export function lineageOf(benchmarkId: string, task: TaskRecord): TaskLineage {
+  const nodes = benchmarkOf(benchmarkId).tasks.flatMap(owner => owner.revisions.map((revision, index): TaskLineageVersion => {
+    const parent = revisionParent(owner, revision, index);
+    return {
+      taskId: owner.id, version: revision.version, task: { id: owner.id, title: owner.title }, title: revision.title,
+      current: owner.id === task.id && revision.version === task.version,
+      ...(parent && { parent, relation: revisionRelationOf(owner.id, parent, revision) }),
+    };
+  }));
+  const byId = new Map(nodes.map(node => [taskVersionKey(node), node]));
+  const included = new Map<string, TaskLineageVersion>();
+  const visiting = new Set<string>();
+  function include(node: TaskLineageVersion) {
+    const key = taskVersionKey(node);
+    if (!included.has(key)) {
+      if (visiting.has(key)) {
+        throw new Error(`cyclic lineage at ${key}`);
+      }
+      visiting.add(key);
+      if (node.parent) {
+        const parent = byId.get(taskVersionKey(node.parent));
+        if (!parent) {
+          throw new Error(`unknown lineage parent ${taskVersionKey(node.parent)} of ${key}`);
+        }
+        include(parent);
+      }
+      visiting.delete(key);
+      included.set(key, node);
+    }
+  }
+  nodes.filter(node => node.taskId === task.id).forEach(include);
+  const ancestors = new Set(included.keys());
+  nodes.filter(node => node.parent && ancestors.has(taskVersionKey(node.parent))).forEach(include);
+  return { versions: [...included.values()] };
+}
+
+function revisionResultOf(runs: readonly { outcome: RunOutcome }[]): RevisionResult {
+  const counted = runs.filter(isCounted);
+  return { passed: counted.filter(run => run.outcome === 'passed').length, counted: counted.length, executionFailed: runs.length - counted.length, passRate: passRateOf(runs) };
+}
+
+type PairedRegrade = TaskRevisionComparison['rows'][number]['changes'][number] & { fact: RunFact };
+
+function revisionComparisonRow(entrant: RunFact, before: RunFact[], after: RunFact[], pairs: PairedRegrade[] | undefined, locale: Locale): RevisionComparisonRow {
+  const previous = revisionResultOf(pairs ? pairs.map(pair => ({ outcome: pair.before })) : before);
+  const next = revisionResultOf(pairs ? pairs.map(pair => ({ outcome: pair.after })) : after);
+  const conditions = new Set([...before, ...after].filter(isCounted).map(run => run.comparisonKey));
+  const difference = previous.passRate === undefined || next.passRate === undefined ? undefined : next.passRate - previous.passRate;
+  const status = difference === undefined ? 'insufficientRuns'
+    : pairs ? 'comparable' : conditions.has(undefined) ? 'unknownConditions' : conditions.size === 1 ? 'comparable' : 'differentConditions';
+  return {
+    model: modelRef(entrant.modelId, locale), harness: harnessRef(entrant.harnessId, locale), before: previous, after: next, status,
+    delta: status === 'comparable' ? difference : undefined,
+    changes: (pairs ?? []).filter(pair => pair.before !== pair.after).map(({ runId, before, after }) => ({ runId, before, after })),
+  };
+}
+
+/** Compare independent runs only under one recorded set of conditions, or compare two verdicts on the same recorded run. */
+export function revisionComparisonOf(benchmarkId: string, task: TaskRecord, version: string, scope: CombinationScope, locale: Locale): TaskRevisionComparison | undefined {
+  const index = task.revisions.findIndex(revision => revision.version === version);
+  const revision = task.revisions[index];
+  const parent = revision && revisionParent(task, revision, index);
+  if (!parent || !taskOf(benchmarkId, parent.taskId)?.revisions.some(candidate => candidate.version === parent.version)) {
+    return undefined;
+  }
+  const relation = revisionRelationOf(task.id, parent, revision);
+  const parentFacts = taskFactsIn(benchmarkId, parent.taskId, scope);
+  const targetFacts = taskFactsIn(benchmarkId, task.id, scope);
+  const before = parentFacts.filter(fact => fact.taskVersion === parent.version);
+  const after = targetFacts.filter(fact => fact.taskVersion === version);
+  const byId = new Map((runFactsByTask(benchmarkId).get(task.id) ?? []).map(fact => [fact.id, fact]));
+  const roster = relation === 'reviseGrading' ? revision.regrades : undefined;
+  const regradeIds = new Set<string>();
+  const regrades = (roster ?? []).flatMap(entry => {
+    const fact = byId.get(entry.runId);
+    if (!fact) {
+      throw new Error(`regrade of ${task.id}/${version} names unknown run ${entry.runId}`);
+    }
+    if (regradeIds.has(entry.runId)) {
+      throw new Error(`regrade of ${task.id}/${version} names run ${entry.runId} twice`);
+    }
+    regradeIds.add(entry.runId);
+    return keepsTo(scope, fact.modelId, fact.harnessId) ? [{ fact, ...entry }] : [];
+  });
+  const paired = regrades.flatMap(({ fact, runId, before, after }): PairedRegrade[] => isCounted({ outcome: before }) && after && isCounted({ outcome: after })
+    ? [{ fact, runId, before, after }] : []);
+  const combinationOf = (fact: RunFact) => combinationKey(fact.modelId, fact.harnessId);
+  const beforeByEntrant = Map.groupBy(before, combinationOf);
+  const afterByEntrant = Map.groupBy(after, combinationOf);
+  const pairsByEntrant = Map.groupBy(paired, pair => combinationOf(pair.fact));
+  const entrants = Map.groupBy([...before, ...after, ...regrades.map(entry => entry.fact)], combinationOf);
+  const rows = [...entrants].map(([key, [fact]]) => revisionComparisonRow(fact, beforeByEntrant.get(key) ?? [], afterByEntrant.get(key) ?? [],
+    relation === 'reviseGrading' ? pairsByEntrant.get(key) ?? [] : undefined, locale));
+  return {
+    relation, rows, note: revision.note.trim() ? revision.note : undefined, files: revision.changedFiles ?? [],
+    ...(roster && { regrade: { paired: paired.length, eligible: regrades.length } }),
+  };
+}
+
+/** The registered patch is read only when the reader opens the changed files. */
+export async function revisionPatchOf(benchmarkId: string, task: TaskRecord, version: string): Promise<TaskRevisionPatch | undefined> {
+  const revision = task.revisions.find(candidate => candidate.version === version);
+  if (!revision?.changedFiles?.length) {
+    return undefined;
+  }
+  const patch = await readFromDirectory(benchmarkOf(benchmarkId).record, taskDirectoryOf(task.id), `revisions/revision-${encodeURIComponent(version)}.patch`, readText);
+  return { patch };
 }
 
 /** A directory's entries as the console lists them: every file with its size, its tags, and what the public site withholds marked. */

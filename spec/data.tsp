@@ -323,6 +323,23 @@ model FileTagRecord {
 /** A version of the task; the runs that answered it are counted from runs.json. */
 model RevisionRecord {
   ...OmitProperties<TaskRevision, "current" | "runs" | "counted">;
+
+  /** The registered parent, including its task identity for a derivation. Older, linear histories store the preceding version in order. */
+  parent?: TaskVersionRef;
+
+  /** The short title shown beside the version identity. */
+  title?: string;
+
+  /** Paths in the recorded unified diff, stored at tasks/<task>/revisions/revision-<version>.patch. */
+  changedFiles?: string[];
+
+  /** The eligible runs for a grading revision. Missing after means the new verdict has not been recorded. */
+  regrades?: RegradeRecord[];
+}
+
+model RegradeRecord {
+  ...OmitProperties<RevisionRunChange, "after">;
+  after?: RunOutcome;
 }
 
 /** benchmarks/<benchmark>/runs.json: every run of the benchmark with what lists and totals read of it. */
@@ -359,6 +376,10 @@ model RunFact {
 
   /** The evaluation batch the run belongs to */
   batch: string;
+
+  /** The recorded identity of the full evaluation conditions for this run, including harness configuration, turn budget, judge and execution environment. */
+  @minLength(1)
+  comparisonKey?: string;
 
   /** The class a review gave a failed run; absent while the failure is unreviewed and for other outcomes */
   failureClass?: FailureClass;

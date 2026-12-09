@@ -77,7 +77,7 @@ export function TaskTabContent({ task, view }: { task: ConsoleTaskDetail; view: 
     case 'runs': return <TaskRunsTab task={task} view={view} />;
     case 'compare': return <TaskComparisonTab task={task} view={view} />;
     case 'files': return <TaskFilesTab task={task} view={view} />;
-    case 'revisions': return <TaskRevisionsTab task={task} version={view.version} />;
+    case 'revisions': return <TaskRevisionsTab task={task} view={view} />;
   }
 }
 

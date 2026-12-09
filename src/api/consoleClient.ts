@@ -3,7 +3,7 @@ import { useLocale } from '../i18n/localeContext';
 import { SITE_QUERY, api, languageHeader, nextPageOffset, responseBody } from './client';
 import type {
   ChangelogQuery, CombinationScope, ConsoleRunQuery, ConsoleTaskQuery, HuntTrialQuery, Invitation, ModelTaskQuery, NewReport, ReleaseContent, ReportDraft,
-  ReportEdit, ReportStatus, ReviewRequest, Role, RunEventQuery, SessionState, SettingsChange, SignInRequest, TableRowQuery, TaskOrder,
+  ReportEdit, ReportStatus, ReviewRequest, Role, RunEventQuery, SessionState, SettingsChange, SignInRequest, TableRowQuery, TaskOrder, TaskVersionRef,
 } from './types';
 
 /** Every console query key starts with this, so signing in or out can drop what the previous session read. */
@@ -207,6 +207,30 @@ export function useTaskRevisions(benchmarkId: string, taskId: string) {
   return useSuspenseQuery({
     queryKey: [CONSOLE_QUERY, 'taskRevisions', benchmarkId, taskId],
     queryFn: () => responseBody(api.GET('/console/benchmarks/{benchmarkId}/tasks/{taskId}/revisions', { params: { path: { benchmarkId, taskId } } })),
+  }).data;
+}
+
+export function useTaskLineage(benchmarkId: string, taskId: string) {
+  return useSuspenseQuery({
+    queryKey: [CONSOLE_QUERY, 'taskLineage', benchmarkId, taskId],
+    queryFn: () => responseBody(api.GET('/console/benchmarks/{benchmarkId}/tasks/{taskId}/lineage', { params: { path: { benchmarkId, taskId } } })),
+  }).data;
+}
+
+export function useTaskRevisionComparison(benchmarkId: string, { taskId, version }: TaskVersionRef, { model, harness }: CombinationScope) {
+  const locale = useLocale();
+  return useSuspenseQuery({
+    queryKey: [CONSOLE_QUERY, 'taskRevisionComparison', benchmarkId, taskId, version, model, harness, locale],
+    queryFn: () => responseBody(api.GET('/console/benchmarks/{benchmarkId}/tasks/{taskId}/revisions/{version}/comparison', {
+      params: { path: { benchmarkId, taskId, version }, query: { model, harness }, header: languageHeader(locale) },
+    })),
+  }).data;
+}
+
+export function useTaskRevisionPatch(benchmarkId: string, { taskId, version }: TaskVersionRef) {
+  return useSuspenseQuery({
+    queryKey: [CONSOLE_QUERY, 'taskRevisionPatch', benchmarkId, taskId, version],
+    queryFn: () => responseBody(api.GET('/console/benchmarks/{benchmarkId}/tasks/{taskId}/revisions/{version}/patch', { params: { path: { benchmarkId, taskId, version } } })),
   }).data;
 }
 

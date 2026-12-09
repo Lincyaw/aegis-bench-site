@@ -48,10 +48,15 @@ export function TabRow({ current, className, children, ...attributes }: { curren
       barElement.style.opacity = tab ? '1' : '0';
       barElement.style.width = `${tab?.offsetWidth ?? 0}px`;
       barElement.style.transform = `translateX(${tab?.offsetLeft ?? 0}px)`;
+      if (tab) {
+        const firstVisible = tab.offsetLeft + tab.offsetWidth - rowElement.clientWidth;
+        rowElement.scrollLeft = Math.min(tab.offsetLeft, Math.max(rowElement.scrollLeft, firstVisible));
+      }
     };
     place();
     // Tabs change width when fonts or counts arrive.
     const observer = new ResizeObserver(place);
+    observer.observe(rowElement);
     Array.from(rowElement.children).forEach(child => observer.observe(child));
     return () => observer.disconnect();
   }, [current]);

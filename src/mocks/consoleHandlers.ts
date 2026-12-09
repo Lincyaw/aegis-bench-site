@@ -7,7 +7,7 @@ import { collectionModelsOf, collectionsOf, hasCollection, matrixOf } from './co
 import { harnessIdsOf, modelDetailOf, modelResultsOver, modelTasksOf, ranOn } from './consoleModels';
 import { consoleRunOf, filteredRunsOf, matchesEventSearch, runEventRowOf, runEventsOf, runRowOf } from './consoleRuns';
 import {
-  checkResultsOf, consoleEntriesOf, consoleTaskOf, filteredTasksOf, namedTaskOf, referenceFilesOf, revisionsOf,
+  checkResultsOf, consoleEntriesOf, consoleTaskOf, filteredTasksOf, lineageOf, namedTaskOf, referenceFilesOf, revisionComparisonOf, revisionPatchOf, revisionsOf,
   tagCountsOf, taskEntrantRunsOf, taskGradingOf, taskRowOf,
 } from './consoleTasks';
 import { filteredTrialsOf, huntById, huntOf, huntTrialOf, runHuntFindingsOf } from './hunts';
@@ -183,6 +183,33 @@ export const consoleHandlers = [
     }
     const task = namedTaskOf(params.benchmarkId, params.taskId);
     return task ? response(200).json(revisionsOf(params.benchmarkId, task)) : response(404).json({ message: `no task ${params.taskId} in ${params.benchmarkId}` });
+  }),
+
+  http.get('/console/benchmarks/{benchmarkId}/tasks/{taskId}/lineage', ({ cookies, params, response }) => {
+    if (!sessionUserOf(cookies)) {
+      return response(401).json(SIGN_IN_REQUIRED);
+    }
+    const task = namedTaskOf(params.benchmarkId, params.taskId);
+    return task ? response(200).json(lineageOf(params.benchmarkId, task)) : response(404).json({ message: `no task ${params.taskId} in ${params.benchmarkId}` });
+  }),
+
+  http.get('/console/benchmarks/{benchmarkId}/tasks/{taskId}/revisions/{version}/comparison', ({ cookies, params, query, request, response }) => {
+    if (!sessionUserOf(cookies)) {
+      return response(401).json(SIGN_IN_REQUIRED);
+    }
+    const task = namedTaskOf(params.benchmarkId, params.taskId);
+    const locale = localeOf(request);
+    const comparison = task && revisionComparisonOf(params.benchmarkId, task, params.version, combinationScopeOf(query), locale);
+    return comparison ? response(200).json(comparison, writtenIn(locale)) : response(404).json({ message: `no parent of ${params.taskId}/${params.version} in ${params.benchmarkId}` });
+  }),
+
+  http.get('/console/benchmarks/{benchmarkId}/tasks/{taskId}/revisions/{version}/patch', async ({ cookies, params, response }) => {
+    if (!sessionUserOf(cookies)) {
+      return response(401).json(SIGN_IN_REQUIRED);
+    }
+    const task = namedTaskOf(params.benchmarkId, params.taskId);
+    const patch = task && await revisionPatchOf(params.benchmarkId, task, params.version);
+    return patch ? response(200).json(patch) : response(404).json({ message: `no patch for ${params.taskId}/${params.version} in ${params.benchmarkId}` });
   }),
 
   http.get('/console/benchmarks/{benchmarkId}/tasks/{taskId}/files', async ({ cookies, params, query, request, response }) => {

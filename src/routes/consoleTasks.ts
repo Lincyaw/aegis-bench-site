@@ -84,6 +84,10 @@ export type TaskTab = (typeof TASK_TABS)[number];
 export const TASK_RUN_VIEWS = ['entrants', 'checks'] as const;
 export type TaskRunView = (typeof TASK_RUN_VIEWS)[number];
 
+export const TASK_REVISION_VIEWS = ['list', 'lineage'] as const;
+export type TaskRevisionView = (typeof TASK_REVISION_VIEWS)[number];
+export const REVISION_CHANGE_DETAIL = 'change';
+
 /** A task's page: the part it shows, and the combinations it keeps to, as the page the reader came from did. */
 export interface TaskPageView extends ComparisonView, CombinationScope, TableReadingView {
   tab: TaskTab;
@@ -95,19 +99,25 @@ export interface TaskPageView extends ComparisonView, CombinationScope, TableRea
   /** The check the grading tab opens */
   check?: string;
 
-  /** The version the revisions tab marks */
+  /** The version the revisions tab marks or compares with its parent */
   version?: string;
+
+  revisionView?: TaskRevisionView;
+  revisionTask?: string;
+  revisionDetail?: string;
 }
 
 /** Every parameter a task's page keeps in its address, with the value the address leaves unsaid. */
 export const TASK_PAGE_PARAMS: AddressTable<TaskPageView> = {
-  tab: 'content', view: 'entrants', file: undefined, check: undefined, version: undefined, model: undefined, harness: undefined, ...EMPTY_COMPARISON, ...TABLE_READING_PARAMS,
+  tab: 'content', view: 'entrants', file: undefined, check: undefined, version: undefined,
+  revisionView: undefined, revisionTask: undefined, revisionDetail: undefined, model: undefined, harness: undefined, ...EMPTY_COMPARISON, ...TABLE_READING_PARAMS,
 };
 
 export function parseTaskPageView(params: URLSearchParams): TaskPageView {
   return {
     tab: parseChoice(params, 'tab', TASK_TABS) ?? TASK_PAGE_PARAMS.tab, view: parseChoice(params, 'view', TASK_RUN_VIEWS) ?? TASK_PAGE_PARAMS.view,
     file: params.get('file') ?? undefined, check: params.get('check') ?? undefined, version: params.get('version') ?? undefined, ...parseCombinationScope(params), ...parseComparisonView(params),
+    revisionView: parseChoice(params, 'revisionView', TASK_REVISION_VIEWS), revisionTask: params.get('revisionTask') ?? undefined, revisionDetail: params.get('revisionDetail') ?? undefined,
     ...parseTableReading(params),
   };
 }

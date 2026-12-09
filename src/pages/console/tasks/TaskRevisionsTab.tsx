@@ -1,58 +1,98 @@
-import { clsx } from 'clsx';
-import { useEffect, useRef } from 'react';
+import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useTaskRevisions } from '../../../api/consoleClient';
-import type { ConsoleTaskDetail } from '../../../api/types';
-import { useLocale } from '../../../i18n/localeContext';
-import { dateTimeOf } from '../../../i18n/locales';
-import { Tag } from '../../../ui/content';
-import { InfoHint } from '../../../ui/hint';
-import table from '../../../ui/table.module.css';
+import { useSearchParams } from 'react-router-dom';
+import { taskVersionKey } from '../../../api/constraints';
+import { useTaskLineage, useTaskRevisionComparison, useTaskRevisionPatch, useTaskRevisions } from '../../../api/consoleClient';
+import type { ConsoleTaskDetail, TaskVersionRef } from '../../../api/types';
+import { HuggingFaceBoundary } from '../../../components/run/HuggingFace';
+import { TaskLineageGraph } from '../../../components/task/TaskLineageGraph';
+import { TaskRevisionComparisonTable } from '../../../components/task/TaskRevisionComparison';
+import { TaskRevisionList } from '../../../components/task/TaskRevisionList';
+import { searchOf } from '../../../routes/address';
+import { consoleRunPath } from '../../../routes/consoleRuns';
+import { REVISION_CHANGE_DETAIL, TASK_PAGE_PARAMS, TASK_REVISION_VIEWS, consoleTaskPath, type TaskPageView } from '../../../routes/consoleTasks';
+import { Loading } from '../../../ui/content';
+import { SegmentedControl } from '../../../ui/controls';
+import { PatchView } from '../../../ui/patch';
 import styles from './TaskDetailPage.module.css';
 
-/**
- * The versions that led to the task's current one, newest first, with the runs each version's results count; the
- * version the reader came for is marked and scrolled to.
- */
-export function TaskRevisionsTab({ task, version }: { task: ConsoleTaskDetail; version?: string }) {
+type RevisionsProps = { task: ConsoleTaskDetail; view: TaskPageView };
+
+export function TaskRevisionsTab({ task, view }: RevisionsProps) {
   const { t } = useTranslation();
-  const locale = useLocale();
+  const [, setParams] = useSearchParams();
+  const display = view.revisionView ?? (view.version ? 'list' : 'lineage');
+  const listVersion = view.revisionTask ? undefined : view.version;
+  return (
+    <section className={styles.section}>
+      <div className={styles.toolbar}>
+        <SegmentedControl
+          label={t('console.task.revisions.viewLabel')}
+          choices={TASK_REVISION_VIEWS.map(value => ({ value, label: t(`console.task.revisions.view.${value}`) }))}
+          value={display}
+          onChange={revisionView => setParams(searchOf(TASK_PAGE_PARAMS, { ...view, revisionView }), { replace: true, preventScrollReset: true })}
+        />
+      </div>
+      <Suspense fallback={<Loading />}>
+        {display === 'list' ? <RevisionHistory task={task} version={listVersion} /> : <RevisionLineage task={task} view={view} />}
+      </Suspense>
+    </section>
+  );
+}
+
+function RevisionHistory({ task, version }: { task: ConsoleTaskDetail; version?: string }) {
   const revisions = useTaskRevisions(task.benchmark.id, task.id);
-  const marked = useRef<HTMLDivElement>(null);
-  // A block, not an expression: browsers that return a promise from scrollIntoView would hand React a cleanup that is not a function.
-  useEffect(() => {
-    marked.current?.scrollIntoView({ block: 'center' });
-  }, [version]);
   if (version && !revisions.some(revision => revision.version === version)) {
     throw new Error(`${task.id} has no version ${version}`);
   }
+  return <TaskRevisionList revisions={revisions} version={version} />;
+}
+
+function RevisionLineage({ task, view }: RevisionsProps) {
+  const { t } = useTranslation();
+  const [, setParams] = useSearchParams();
+  const { versions } = useTaskLineage(task.benchmark.id, task.id);
+  const selected = versions.find(version => view.version
+    ? version.taskId === (view.revisionTask ?? task.id) && version.version === view.version
+    : version.current);
   return (
-    <div className={styles.section}>
-      <div className={clsx(table.table, styles.revisions)} role="table" aria-label={t('console.task.tabs.revisions')}>
-        <div className={clsx(table.row, table.head, 't-micro c-faint')} role="row">
-          <span role="columnheader">{t('console.task.revisions.column.version')}</span>
-          <span role="columnheader">{t('console.task.revisions.column.change')}</span>
-          <span role="columnheader">{t('console.task.revisions.column.note')}</span>
-          <span role="columnheader">{t('console.task.revisions.column.author')}</span>
-          <span role="columnheader">{t('console.task.revisions.column.registeredAt')}</span>
-          <span role="columnheader" className={table.hinted}>
-            {t('console.task.revisions.column.runs')}<InfoHint label={t('ui.about', { subject: t('console.task.revisions.column.runs') })}>{t('console.task.revisions.note')}</InfoHint>
-          </span>
-        </div>
-        {revisions.map(revision => (
-          <div
-            key={revision.version} ref={revision.version === version ? marked : undefined} className={table.row} role="row"
-            aria-current={revision.version === version ? 'true' : undefined}
-          >
-            <span role="cell" className={styles.version}><span className="t-mono">{revision.version}</span>{revision.current && <Tag>{t('console.task.revisions.current')}</Tag>}</span>
-            <span role="cell" className="t-small">{t(`console.task.revisions.change.${revision.change}`)}</span>
-            <span role="cell" className="t-small c-muted">{revision.note}</span>
-            <span role="cell" className="t-mono c-muted">{revision.author}</span>
-            <span role="cell" className="t-mono c-faint">{dateTimeOf(locale, revision.registeredAt)}</span>
-            <span role="cell" className="t-micro c-muted">{t('console.task.revisions.runs', { runs: revision.runs, counted: revision.counted })}</span>
-          </div>
-        ))}
-      </div>
-    </div>
+    <>
+      <TaskLineageGraph
+        taskId={task.id} versions={versions} selected={selected}
+        onSelect={({ taskId, version }) => setParams(searchOf(TASK_PAGE_PARAMS, {
+          ...view, version, revisionView: 'lineage', revisionTask: taskId === task.id ? undefined : taskId, revisionDetail: undefined,
+        }), { preventScrollReset: true })}
+        taskPath={version => consoleTaskPath(task.benchmark.id, version.taskId, {
+          tab: 'revisions', revisionView: 'lineage', version: version.version, model: view.model, harness: view.harness,
+        })}
+      />
+      {selected?.parent ? (
+        <Suspense fallback={<Loading />}>
+          <RevisionComparison key={taskVersionKey(selected)} task={task} view={view} target={selected} />
+        </Suspense>
+      ) : <p className="t-small c-muted">{t(selected ? 'console.task.revisions.noParent' : 'console.task.revisions.noVersion')}</p>}
+    </>
   );
+}
+
+function RevisionComparison({ task, view, target }: RevisionsProps & { target: TaskVersionRef }) {
+  const [, setParams] = useSearchParams();
+  const benchmarkId = task.benchmark.id;
+  const comparison = useTaskRevisionComparison(benchmarkId, target, view);
+  return (
+    <TaskRevisionComparisonTable
+      comparison={comparison} openEntrant={view.revisionDetail} changeOpen={view.revisionDetail === REVISION_CHANGE_DETAIL}
+      onOpenEntrant={revisionDetail => setParams(searchOf(TASK_PAGE_PARAMS, { ...view, revisionDetail }), { replace: true, preventScrollReset: true })}
+      onToggleChange={() => setParams(searchOf(TASK_PAGE_PARAMS, {
+        ...view, revisionDetail: view.revisionDetail === REVISION_CHANGE_DETAIL ? undefined : REVISION_CHANGE_DETAIL,
+      }), { replace: true, preventScrollReset: true })}
+      runPath={runId => consoleRunPath(benchmarkId, runId)}
+      patch={<HuggingFaceBoundary resetKey={taskVersionKey(target)}><Suspense fallback={<Loading />}><RevisionPatch benchmarkId={benchmarkId} target={target} /></Suspense></HuggingFaceBoundary>}
+    />
+  );
+}
+
+function RevisionPatch({ benchmarkId, target }: { benchmarkId: string; target: TaskVersionRef }) {
+  const { patch } = useTaskRevisionPatch(benchmarkId, target);
+  return <PatchView text={patch} />;
 }
