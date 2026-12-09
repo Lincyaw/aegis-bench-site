@@ -1,5 +1,6 @@
 import "@typespec/http";
 import "./session.tsp";
+import "./construction-live.tsp";
 
 using Http;
 
