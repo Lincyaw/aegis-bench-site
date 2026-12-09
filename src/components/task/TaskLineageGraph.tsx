@@ -55,21 +55,34 @@ type LineageProps = {
   taskPath: (version: TaskVersionRef) => string;
 };
 
+function revealLineageSelection(scroller: HTMLElement | null, selected: HTMLDivElement | null) {
+  if (!scroller?.clientWidth || !selected) {
+    return;
+  }
+  const viewport = scroller.getBoundingClientRect();
+  const node = selected.getBoundingClientRect();
+  const outsideWidth = node.left < viewport.left || node.right > viewport.left + scroller.clientWidth;
+  const outsideHeight = node.top < viewport.top || node.bottom > viewport.top + scroller.clientHeight;
+  scroller.scrollBy({
+    left: outsideWidth ? node.left - viewport.left - (scroller.clientWidth - node.width) / 2 : 0,
+    top: outsideHeight ? node.top - viewport.top - (scroller.clientHeight - node.height) / 2 : 0,
+  });
+}
+
 export function TaskLineageGraph({ taskId, versions, defaultVersion, selected, onSelect, taskPath }: LineageProps) {
   const { t } = useTranslation();
   const heading = useId();
   const scroller = useRef<HTMLDivElement>(null);
   const selectedEdge = useRef<HTMLDivElement>(null);
+  const treeScroller = useRef<HTMLOListElement>(null);
+  const selectedRow = useRef<HTMLDivElement>(null);
   const positions = placeLineage(versions, defaultVersion);
   const selectedKey = selected && taskVersionKey(selected);
   const defaultKey = defaultVersion && taskVersionKey(defaultVersion);
   const columns = Math.max(1, ...positions.map(position => position.column));
   useLayoutEffect(() => {
-    const viewport = scroller.current?.getBoundingClientRect();
-    const edge = selectedEdge.current?.getBoundingClientRect();
-    if (scroller.current && viewport?.width && edge && (edge.left < viewport.left || edge.right > viewport.right)) {
-      scroller.current.scrollLeft += edge.left - viewport.left - (viewport.width - edge.width) / 2;
-    }
+    revealLineageSelection(scroller.current, selectedEdge.current);
+    revealLineageSelection(treeScroller.current, selectedRow.current);
   }, [selectedKey]);
   return (
     <section className={styles.lineage} aria-labelledby={heading}>
@@ -95,7 +108,7 @@ export function TaskLineageGraph({ taskId, versions, defaultVersion, selected, o
           })}
         </div>
       </div>
-      <ol className={styles.tree}>
+      <ol ref={treeScroller} className={styles.tree}>
         {positions.map(({ version, row, indent, parent }) => {
           const key = taskVersionKey(version);
           const active = key === selectedKey;
@@ -103,7 +116,7 @@ export function TaskLineageGraph({ taskId, versions, defaultVersion, selected, o
             <li key={key} data-active={active} data-current={version.current} data-derived={version.relation === 'derive'}>
               {parent && <span className={styles.treeStem} aria-hidden="true" style={{ gridRow: `${parent.row} / ${row}`, gridColumn: parent.indent + 1 }} />}
               {parent && indent > parent.indent && <span className={styles.treeElbow} aria-hidden="true" style={{ gridRow: row, gridColumn: parent.indent + 1 }} />}
-              <div className={styles.treeNode} style={{ gridRow: row, gridColumn: `${indent + 1} / -1` }}>
+              <div ref={active ? selectedRow : undefined} className={styles.treeNode} style={{ gridRow: row, gridColumn: `${indent + 1} / -1` }}>
                 <span className={styles.dot} aria-hidden="true" />
                 <RevisionNode version={version} taskId={taskId} latest={key === defaultKey} taskPath={taskPath} />
                 <RevisionRelationButton version={version} taskId={taskId} active={active} onSelect={onSelect} />
