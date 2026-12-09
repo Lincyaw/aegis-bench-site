@@ -116,26 +116,17 @@ model ConstructionLogPage {
   submission?: ConstructionSubmission;
 }
 
-@error
-model ConstructionUnavailableError {
-  @statusCode _: 503;
-  message: string;
-}
-
-/** Service credential sent by the Console gateway to the internal Display service. */
-model DisplayBearer is BearerAuth;
-
 @tag("construction-live")
 @route("/console/benchmarks/{benchmarkId}/tasks/{taskId}/construction/live")
 @useAuth(SessionCookie | DisplayBearer)
 interface ConsoleConstructionLive {
   @get
   read(@path benchmarkId: string, @path taskId: string, @query(#{ explode: true }) constructionId?: string):
-    TaskConstructionLive | SignInRequiredError | NotFoundError | ConstructionUnavailableError;
+    TaskConstructionLive | SignInRequiredError | NotFoundError | DisplayUnavailableError;
 
   @get @route("/{constructionId}/agent/{attemptId}/logs")
   agentLogs(@path benchmarkId: string, @path taskId: string, @path constructionId: string, @path attemptId: string,
     @query(#{ explode: true }) @minValue(0) after?: int32 = 0,
     @query(#{ explode: true }) @minValue(1) @maxValue(50) limit?: int32 = 25,
-  ): ConstructionLogPage | SignInRequiredError | NotFoundError | ConstructionUnavailableError;
+  ): ConstructionLogPage | SignInRequiredError | NotFoundError | DisplayUnavailableError;
 }

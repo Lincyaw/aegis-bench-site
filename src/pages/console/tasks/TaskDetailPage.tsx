@@ -34,7 +34,7 @@ export function TaskDetailPage() {
   // The task as the page kept to it stays until the task as it now keeps to arrives.
   const task = useConsoleTask(benchmark.id, taskId, parseTaskPageView(new URLSearchParams(useDeferredValue(params.toString()))));
   const counts: Record<TaskTab, number | undefined> = {
-    content: undefined, grading: task.sizes.checks, reference: task.sizes.references, runs: task.result.runs, compare: undefined, files: task.sizes.files, revisions: task.sizes.revisions,
+    content: undefined, grading: task.sizes.checks, reference: task.sizes.references, runs: task.result.runs, compare: undefined, files: task.sizes.files, revisions: undefined,
   };
   // A task that withholds nothing has no reference answer to show, so it has no reference tab.
   const tabs = TASK_TABS.filter(tab => tab !== 'reference' || task.sizes.references > 0);

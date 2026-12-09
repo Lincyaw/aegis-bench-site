@@ -244,8 +244,9 @@ function revisionComparisonRow(entrant: RunFact, before: RunFact[], after: RunFa
   const difference = previous.passRate === undefined || next.passRate === undefined ? undefined : next.passRate - previous.passRate;
   const status = difference === undefined ? 'insufficientRuns'
     : pairs ? 'comparable' : conditions.has(undefined) ? 'unknownConditions' : conditions.size === 1 ? 'comparable' : 'differentConditions';
+  const { id, name } = modelRef(entrant.modelId, locale);
   return {
-    model: modelRef(entrant.modelId, locale), harness: harnessRef(entrant.harnessId, locale), before: previous, after: next, status,
+    model: { id, name }, harness: harnessRef(entrant.harnessId, locale), before: previous, after: next, status,
     delta: status === 'comparable' ? difference : undefined,
     changes: (pairs ?? []).filter(pair => pair.before !== pair.after).map(({ runId, before, after }) => ({ runId, before, after })),
   };

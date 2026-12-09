@@ -41,24 +41,28 @@ export function TaskRevisionsTab({ task, view }: RevisionsProps) {
 }
 
 function RevisionHistory({ task, version }: { task: ConsoleTaskDetail; version?: string }) {
+  const { t } = useTranslation();
   const revisions = useTaskRevisions(task.benchmark.id, task.id);
-  if (version && !revisions.some(revision => revision.version === version)) {
-    throw new Error(`${task.id} has no version ${version}`);
-  }
-  return <TaskRevisionList revisions={revisions} version={version} />;
+  const marked = revisions.find(revision => revision.version === version)?.version;
+  return <>
+    {version && !marked && <p className="t-small c-muted">{t('console.task.revisions.noVersion')}</p>}
+    <TaskRevisionList revisions={revisions} version={marked} />
+  </>;
 }
 
 function RevisionLineage({ task, view }: RevisionsProps) {
   const { t } = useTranslation();
   const [, setParams] = useSearchParams();
-  const { versions } = useTaskLineage(task.benchmark.id, task.id);
-  const selected = versions.find(version => view.version
-    ? version.taskId === (view.revisionTask ?? task.id) && version.version === view.version
-    : version.current);
+  const { versions, defaultVersion } = useTaskLineage(task.benchmark.id, task.id);
+  const { version: requestedVersion, revisionTask = task.id } = view;
+  const requested = versions.find(version => version.taskId === revisionTask && version.version === requestedVersion
+    && (revisionTask === task.id || version.task));
+  const selected = requested ?? versions.find(version => defaultVersion
+    ? taskVersionKey(version) === taskVersionKey(defaultVersion) : version.current);
   return (
     <>
       <TaskLineageGraph
-        taskId={task.id} versions={versions} selected={selected}
+        taskId={task.id} versions={versions} defaultVersion={defaultVersion} selected={selected}
         onSelect={({ taskId, version }) => setParams(searchOf(TASK_PAGE_PARAMS, {
           ...view, version, revisionView: 'lineage', revisionTask: taskId === task.id ? undefined : taskId, revisionDetail: undefined,
         }), { preventScrollReset: true })}
@@ -93,6 +97,15 @@ function RevisionComparison({ task, view, target }: RevisionsProps & { target: T
 }
 
 function RevisionPatch({ benchmarkId, target }: { benchmarkId: string; target: TaskVersionRef }) {
-  const { patch } = useTaskRevisionPatch(benchmarkId, target);
-  return <PatchView text={patch} />;
+  const { t } = useTranslation();
+  const { patch, omittedFiles } = useTaskRevisionPatch(benchmarkId, target);
+  return <>
+    {patch && <PatchView text={patch} />}
+    {omittedFiles && omittedFiles.length > 0 && (
+      <section>
+        <h3 className="t-label">{t('console.task.revisions.omittedFiles')}</h3>
+        <ul>{omittedFiles.map(path => <li key={path} className="t-mono">{path}</li>)}</ul>
+      </section>
+    )}
+  </>;
 }

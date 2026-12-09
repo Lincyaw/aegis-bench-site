@@ -12,6 +12,15 @@ namespace AegisBench.Console;
 /** The cookie that carries a signed-in session. */
 model SessionCookie is ApiKeyAuth<ApiKeyLocation.cookie, "aegis_console">;
 
+/** Service credential sent by the Console gateway to the internal Display service. */
+model DisplayBearer is BearerAuth;
+
+@error
+model DisplayUnavailableError {
+  @statusCode _: 503;
+  message: string;
+}
+
 /** The request carries no signed-in session. */
 @error
 model SignInRequiredError {

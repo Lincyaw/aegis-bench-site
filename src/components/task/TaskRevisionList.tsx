@@ -1,12 +1,14 @@
 import { clsx } from 'clsx';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { versionLabel } from '../../api/constraints';
 import type { TaskRevision } from '../../api/types';
 import { useLocale } from '../../i18n/localeContext';
 import { dateTimeOf } from '../../i18n/locales';
 import { Tag } from '../../ui/content';
 import { InfoHint } from '../../ui/hint';
 import table from '../../ui/table.module.css';
+import { NO_VALUE } from '../result/presentation';
 import styles from './TaskRevisions.module.css';
 
 /**
@@ -38,10 +40,10 @@ export function TaskRevisionList({ revisions, version }: { revisions: TaskRevisi
           key={revision.version} ref={revision.version === version ? marked : undefined} className={table.row} role="row"
           aria-current={revision.version === version ? 'true' : undefined}
         >
-          <span role="cell" className={styles.version}><span className="t-mono">{revision.version}</span>{revision.current && <Tag>{t('console.task.revisions.current')}</Tag>}</span>
+          <span role="cell" className={styles.version}><span className="t-mono" title={revision.version}>{versionLabel(revision.version)}</span>{revision.current && <Tag>{t('console.task.revisions.current')}</Tag>}</span>
           <span role="cell" className="t-small">{t(`console.task.revisions.change.${revision.change}`)}</span>
           <span role="cell" className="t-small c-muted">{revision.note}</span>
-          <span role="cell" className="t-mono c-muted">{revision.author}</span>
+          <span role="cell" className="t-mono c-muted">{revision.author ?? NO_VALUE}</span>
           <span role="cell" className="t-mono c-faint">{dateTimeOf(locale, revision.registeredAt)}</span>
           <span role="cell" className="t-micro c-muted">{t('console.task.revisions.runs', { runs: revision.runs, counted: revision.counted })}</span>
         </div>

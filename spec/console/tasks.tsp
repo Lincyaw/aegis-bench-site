@@ -211,6 +211,9 @@ enum RevisionChange {
 
   /** Only the grading changed; runs on earlier versions count once regraded */
   reviseGrading,
+
+  /** A different task was registered from the parent version. */
+  derive,
 }
 
 model TaskRevision {
@@ -220,7 +223,8 @@ model TaskRevision {
   /** What changed and why, as the author recorded it */
   note: string;
 
-  author: string;
+  /** Absent when the register did not record an author. */
+  author?: string;
   registeredAt: utcDateTime;
   current: boolean;
 
@@ -231,7 +235,7 @@ model TaskRevision {
   counted: int32;
 }
 
-/** A version's identity. Short version hashes are scoped to their task. */
+/** The task-scoped identity recorded by the version's source. */
 model TaskVersionRef {
   taskId: string;
   version: string;
@@ -245,7 +249,8 @@ enum RevisionRelation {
 
 model TaskLineageVersion {
   ...TaskVersionRef;
-  task: TaskRef;
+  /** Supplied when the benchmark catalogue has this task. */
+  task?: TaskRef;
   title?: string;
   current: boolean;
   parent?: TaskVersionRef;
@@ -253,8 +258,11 @@ model TaskLineageVersion {
 }
 
 model TaskLineage {
-  /** The selected task's ancestry and its directly derived tasks, parents first. */
+  /** Registered versions of the task, their ancestors and directly derived versions, parents first. */
   versions: TaskLineageVersion[];
+
+  /** The benchmark's registered selection, or the newest registered version when the selection cannot be resolved. */
+  defaultVersion?: TaskVersionRef;
 }
 
 /** One comparison population. Execution failures are excluded from the rate. */
@@ -280,8 +288,12 @@ enum RevisionComparisonStatus {
   insufficientRuns,
 }
 
+/** The model identity recorded for a revision's evaluation. */
+model RevisionModelRef is PickProperties<ModelRef, "id" | "name">;
+
 model RevisionComparisonRow {
-  ...Combination;
+  `model`: RevisionModelRef;
+  harness: HarnessRef;
   before: RevisionResult;
   after: RevisionResult;
   status: RevisionComparisonStatus;
@@ -314,8 +326,11 @@ model TaskRevisionComparison {
 }
 
 model TaskRevisionPatch {
-  /** The recorded unified diff from the parent to this version. */
+  /** The unified text diff from the parent's recorded files to this version's. */
   patch: string;
+
+  /** Changed paths whose contents cannot be represented in the bounded text diff. */
+  omittedFiles?: string[];
 }
 
 /** One entry of a task's Harbor directory in the console: every file can be read, and the ones the public site withholds say why. */
@@ -379,24 +394,6 @@ interface ConsoleTasks {
   @route("/{taskId}/check-results")
   checkResults(@path benchmarkId: string, @path taskId: string, ...CombinationScopeQuery, ...LanguageHeader): Localized<TaskCheckResults> | SignInRequiredError | NotFoundError;
 
-  /** The versions that led to the task's current one, newest first */
-  @get
-  @route("/{taskId}/revisions")
-  revisions(@path benchmarkId: string, @path taskId: string): TaskRevision[] | SignInRequiredError | NotFoundError;
-
-  @get
-  @route("/{taskId}/lineage")
-  lineage(@path benchmarkId: string, @path taskId: string): TaskLineage | SignInRequiredError | NotFoundError;
-
-  /** Compare this version to its registered parent, applying the requested combination scope to both sides. */
-  @get
-  @route("/{taskId}/revisions/{version}/comparison")
-  revisionComparison(@path benchmarkId: string, @path taskId: string, @path version: string, ...CombinationScopeQuery, ...LanguageHeader): Localized<TaskRevisionComparison> | SignInRequiredError | NotFoundError;
-
-  @get
-  @route("/{taskId}/revisions/{version}/patch")
-  revisionPatch(@path benchmarkId: string, @path taskId: string, @path version: string): TaskRevisionPatch | SignInRequiredError | NotFoundError | HuggingFaceUnreachableError;
-
   /** One directory of the task's Harbor directory, a page of entries at a time, directories first */
   @get
   @route("/{taskId}/files")
@@ -432,4 +429,32 @@ interface ConsoleTasks {
     ...TableRowQuery,
     ...PageQuery<50>,
   ): TableRowPage | SignInRequiredError | NotFoundError | HuggingFaceUnreachableError;
+}
+
+/** The full registered node selected by the benchmark, supplied by the Console gateway when known. */
+model SelectedTaskVersionQuery {
+  @query(#{ explode: true }) currentVersion?: string;
+}
+
+@tag("task-versions")
+@route("/console/benchmarks/{benchmarkId}/tasks/{taskId}")
+@useAuth(SessionCookie | DisplayBearer)
+interface ConsoleTaskVersions {
+  /** Registered versions of this task, newest first. */
+  @get @route("/revisions")
+  revisions(@path benchmarkId: string, @path taskId: string, ...SelectedTaskVersionQuery):
+    TaskRevision[] | SignInRequiredError | NotFoundError | DisplayUnavailableError;
+
+  @get @route("/lineage")
+  lineage(@path benchmarkId: string, @path taskId: string, ...SelectedTaskVersionQuery):
+    TaskLineage | SignInRequiredError | NotFoundError | DisplayUnavailableError;
+
+  /** Compare this version to its registered parent, applying the requested combination scope to both sides. */
+  @get @route("/revisions/{version}/comparison")
+  revisionComparison(@path benchmarkId: string, @path taskId: string, @path version: string, ...CombinationScopeQuery, ...LanguageHeader):
+    Localized<TaskRevisionComparison> | SignInRequiredError | NotFoundError | DisplayUnavailableError;
+
+  @get @route("/revisions/{version}/patch")
+  revisionPatch(@path benchmarkId: string, @path taskId: string, @path version: string):
+    TaskRevisionPatch | SignInRequiredError | NotFoundError | DisplayUnavailableError | HuggingFaceUnreachableError;
 }

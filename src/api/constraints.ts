@@ -47,6 +47,13 @@ export function taskVersionKey({ taskId, version }: TaskVersionRef): string {
   return JSON.stringify([taskId, version]);
 }
 
+const VERSION_LABEL_LENGTH = 7;
+
+/** Keep full registered node identities in links and show their short labels in the page. */
+export function versionLabel(version: string): string {
+  return version.slice(0, VERSION_LABEL_LENGTH);
+}
+
 /** The form an account name takes; the sign-in form checks it. */
 export const ACCOUNT_PATTERN = openapi.components.schemas['Console.AccountName'].pattern;
 
