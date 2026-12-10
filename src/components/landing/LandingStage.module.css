@@ -13,7 +13,7 @@
 .stationLabel b { margin-right: var(--space-2); color: var(--text-faint); font: var(--type-mono); }
 .stationLabel.planned { color: var(--text-muted); cursor: default; }
 .lobe { display: flex; flex-direction: column; align-items: center; gap: var(--space-px); }
-.lobe strong { padding-left: 0.4em; color: var(--half-color); font: var(--type-label); letter-spacing: 0.4em; }
+.lobe strong { padding-left: 0.4em; color: var(--half-ink); font: var(--type-label); letter-spacing: 0.4em; }
 .lobe span { padding-left: 0.36em; color: var(--text-faint); font: var(--type-mono); letter-spacing: 0.36em; }
 
 /* A node's hotspot rings it on hover and names its benchmarks; a node still being built only says so. */

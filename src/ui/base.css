@@ -82,8 +82,8 @@
 }
 
 /* A container names its half of the loop once; everything inside colours itself from it. */
-[data-half="dev"] { --half-color: var(--brand-dev); --half-color-soft: var(--brand-dev-soft); }
-[data-half="ops"] { --half-color: var(--brand-ops); --half-color-soft: var(--brand-ops-soft); }
+[data-half="dev"] { --half-color: var(--brand-dev); --half-color-soft: var(--brand-dev-soft); --half-ink: var(--brand-dev-ink); }
+[data-half="ops"] { --half-color: var(--brand-ops); --half-color-soft: var(--brand-ops-soft); --half-ink: var(--brand-ops-ink); }
 
 *, *::before, *::after { box-sizing: border-box; }
 
