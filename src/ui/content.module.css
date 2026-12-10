@@ -38,7 +38,7 @@
 .stat { display: grid; align-content: start; gap: var(--space-1); padding: var(--space-4) var(--space-5); border: var(--rule-hairline); border-radius: var(--radius-lg); background: var(--bg-panel); }
 /* Every tile's name takes the ⓘ's height, so the figures of a row line up whether or not their names carry one. */
 .statLabel { display: flex; align-items: center; gap: var(--space-1); min-height: var(--space-5); }
-.statValue { font: var(--type-title); font-variant-numeric: tabular-nums; }
+.statValue { font: var(--type-title); font-variant-numeric: tabular-nums; letter-spacing: var(--tracking-display); }
 
 @media (max-width: 760px) {
   .rows > div { grid-template-columns: 6rem 1fr; }

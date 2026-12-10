@@ -1,6 +1,6 @@
 /* A document's own Markdown: second-level headings open sections, prose keeps a readable measure. A page may set --section-gap. */
 .document { display: grid; }
-.document > h2 { margin: var(--section-gap, var(--space-96)) 0 var(--space-6); font: var(--type-title); }
+.document > h2 { margin: var(--section-gap, var(--space-96)) 0 var(--space-6); font: var(--type-title); letter-spacing: var(--tracking-display); }
 .document > h2:first-child { margin-top: 0; }
 .document > h3 { margin: var(--space-10) 0 var(--space-3); font: var(--type-heading); }
 .document > p { max-width: var(--measure); margin-bottom: var(--space-4); color: var(--text-muted); }

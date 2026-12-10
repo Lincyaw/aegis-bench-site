@@ -1,8 +1,9 @@
 /*
  * Rows of a data table; each table names its columns with --columns, and a table that names none has one. A table
- * whose columns need more than the page's width scrolls sideways inside itself, so the page never does.
+ * whose columns need more than the page's width scrolls sideways inside itself, so the page never does. Its digits
+ * are all one width, so a column of numbers lines up and a changing count does not shift the row.
  */
-.table { display: grid; overflow-x: auto; overscroll-behavior-x: contain; }
+.table { display: grid; overflow-x: auto; overscroll-behavior-x: contain; font-variant-numeric: tabular-nums; }
 .row {
   display: grid;
   grid-template-columns: var(--columns, minmax(0, 1fr));
