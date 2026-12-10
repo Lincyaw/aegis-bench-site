@@ -3,9 +3,13 @@
 
 .table { --columns: minmax(12rem, 1.6fr) minmax(12rem, 1.4fr) 7rem 6rem 4rem 4.5rem 6.5rem; }
 .task { display: grid; gap: var(--space-px); min-width: 0; }
-.task a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .task a:hover { text-decoration: underline; text-underline-offset: var(--space-1); }
-.entrant { display: grid; gap: var(--space-px); }
+/* Each line of the task and the combination keeps to one line, cut with an ellipsis where the column is narrow. */
+.entrant { display: grid; gap: var(--space-px); min-width: 0; }
+:is(.task, .entrant) > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The model's label is a badge and a name side by side; the name is what gives way. */
+.entrant > :first-child { display: flex; }
+.entrant > :first-child > span:last-child { overflow: hidden; text-overflow: ellipsis; }
 
 @media (max-width: 760px) {
   .search { width: 100%; }

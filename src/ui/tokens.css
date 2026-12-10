@@ -19,13 +19,16 @@
   --space-64: 64px;
   --space-96: 96px;
   --space-120: 120px;
-  --font-size-sm: 13px;
-  --font-size-md: 16px;
-  --font-size-lg: 20px;
-  --font-size-xl: 25px;
-  --font-size-2xl: 31px;
-  --font-size-3xl: 39px;
-  --font-size-4xl: 49px;
+  --font-size-2xs: 12px;
+  --font-size-xs: 13px;
+  --font-size-sm: 14px;
+  --font-size-md: 15px;
+  --font-size-lg: 17px;
+  --font-size-xl: 20px;
+  --font-size-2xl: 24px;
+  --font-size-3xl: 28px;
+  --font-size-4xl: 36px;
+  --font-size-5xl: 44px;
   /* Aegis · 色阶: the ramps the semantic colours below refer to; components never read them directly. */
   --neutral-50: #f6f7f9;
   --neutral-100: #eff0f3;
