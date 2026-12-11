@@ -9,17 +9,20 @@
 /* The handle runs the height of the pane beside it. */
 .split > [role="separator"] { align-self: stretch; }
 .detail {
+  --detail-height: calc(100vh - max(var(--foot-top, var(--anchor-offset)), var(--anchor-offset)) - var(--space-4));
+
   position: sticky;
   top: var(--anchor-offset);
   display: flex;
   flex-direction: column;
   min-width: 0;
-  max-height: calc(100vh - max(var(--foot-top, var(--anchor-offset)), var(--anchor-offset)) - var(--space-4));
+  max-height: var(--detail-height);
   border: var(--rule-hairline);
   border-radius: var(--radius-md);
   background: var(--bg-panel);
   animation: detail-in var(--duration-base) var(--ease-out);
 }
+.detail[data-fill] { height: var(--detail-height); }
 .head { display: flex; flex: none; align-items: center; gap: var(--space-2); justify-content: space-between; padding: var(--space-2) var(--space-3); border-bottom: var(--rule-hairline); }
 .head > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .body { flex: 1; min-height: 0; padding: var(--space-3); overflow: auto; overscroll-behavior: contain; }
