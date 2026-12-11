@@ -64,9 +64,15 @@
   /* One lap of the gradient that runs round a hovered control's edge. */
   --duration-sweep: 2.4s;
   --ease-out: cubic-bezier(.3, .8, .2, 1);
-  --control-transition: background-color var(--duration-base), border-color var(--duration-base), color var(--duration-base), box-shadow var(--duration-slow), transform var(--duration-fast);
+  /* A selection arriving at its choice: a damped spring (ω 14, ζ 0.75), 0.58s, overshooting 2.8% before it settles. */
+  --duration-spring: .58s;
+  --ease-spring: linear(0, .095, .305, .49, .633, .74, .817, .873, .914, .944, .967, .984, 1.002, 1.017, 1.025, 1.028, 1.027, 1.022, 1.015, 1.008, 1.004, 1.001, 1);
+  --control-transition: background-color var(--duration-base), border-color var(--duration-base), color var(--duration-base), box-shadow var(--duration-slow), transform var(--duration-spring) var(--ease-spring);
   --blur-glass: 14px;
   --saturate-glass: 180%;
+  /* Glass edge: a line of light just inside the top, which clear glass catches more of than tinted glass (see tokens.css). */
+  --shadow-glass-clear: inset 0 1px 0 var(--rim-glass-clear), var(--shadow-float);
+  --shadow-glass-tinted: inset 0 1px 0 var(--rim-glass-tinted);
   --shadow-float: 0 14px 36px -16px var(--effect-shadow);
   --shadow-glow: 0 8px 28px -10px var(--brand-dev), 0 8px 28px -12px var(--brand-ops);
   /* Keeps text legible where it lies over a drawing. */

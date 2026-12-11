@@ -10,6 +10,11 @@
   white-space: nowrap;
   transition: var(--control-transition);
 }
+/*
+ * A pressed pill (`.loop-edge:active` in base.css) gives at once, and comes back on the spring once let go; the
+ * colour timings are those of `--control-transition`.
+ */
+.pill:active { transition-duration: var(--duration-fast); }
 .pill:hover, .pill:is([aria-pressed="true"], [aria-current="true"], [aria-expanded="true"], [data-state="open"]) { background: var(--bg-muted); }
 
 /* A quiet control keeps the pill's shape and size but not its outline, its text muted until the pointer reaches it; a bar of them leaves its one outlined pill to stand out. */
@@ -53,7 +58,7 @@
  * controls the track keeps its own height, so its edge still hugs the choices.
  */
 .segmented { position: relative; display: inline-flex; align-self: center; padding: var(--space-px); border: var(--rule-hairline); border-radius: var(--radius-full); background: var(--bg-muted); transition: var(--control-transition); }
-.thumb { position: absolute; top: var(--space-px); left: 0; height: var(--control-small); border-radius: var(--radius-full); background: var(--bg-page); transition: transform var(--duration-slow) var(--ease-out), width var(--duration-slow) var(--ease-out); }
+.thumb { position: absolute; top: var(--space-px); left: 0; height: var(--control-small); border-radius: var(--radius-full); background: var(--bg-page); transition: transform var(--duration-spring) var(--ease-spring), width var(--duration-spring) var(--ease-spring); }
 /* Positioned after the thumb in source order, the choices paint above it. */
 .segment { position: relative; height: var(--control-small); padding: 0 var(--space-4); border-radius: var(--radius-full); color: var(--text-muted); font: var(--type-micro); line-height: 1; white-space: nowrap; transition: color var(--duration-base); }
 /* A long name ends in an ellipsis, so a run of choices does not push past the page. */

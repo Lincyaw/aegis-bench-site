@@ -115,7 +115,7 @@
 |---|---|---|
 | 表面 | `--bg-page`、`--bg-panel`、`--bg-muted`、`--bg-inverted`、`--bg-glass`、`--bg-glass-strong`、`--bg-glass-thin` | 页面；凸起的面板和代码；悬停与轨道；实心按钮和提示气泡；浮在内容上的导航与弹层；滚动后浮起的导航药丸，透出下面的页面 |
 | 文字 | `--text-main`、`--text-muted`、`--text-faint`、`--text-on-inverted` | 主要文字；次要文字；元信息、占位和行号；反色表面上的文字 |
-| 边线 | `--border-hairline`、`--border-emphasis`、`--border-glass` | 分隔线；控件描边；玻璃表面的边 |
+| 边线 | `--border-hairline`、`--border-emphasis`、`--border-glass`、`--rim-glass-clear`、`--rim-glass-tinted` | 分隔线；控件描边；玻璃表面的边；玻璃上沿内侧的一道高光，浮起的玻璃（导航药丸、弹层）用 clear，留在原处的玻璃（中台顶栏、工具条）用 tinted |
 | 循环两半 | `--brand-dev`、`--brand-ops`，文字用 `--brand-dev-ink`、`--brand-ops-ink` | 研发一半为蓝，运维一半为琥珀；容器写 `data-half="dev"` 或 `"ops"`，内部统一读取 `--half-color`、`--half-color-soft`，作文字时读 `--half-ink` |
 | 状态 | `--accent-success`、`--accent-warning`、`--ink-warn` 及对应的 `*-soft` 底色 | 只表示真实的状态：通过、失败或告警、需要留意 |
 | 焦点 | `--accent-brand` | 焦点环 |
@@ -145,9 +145,9 @@
 
 ## 动效
 
-- **时长**：`--duration-fast`（0.15s）用于颜色和选项高亮；`--duration-base`（0.25s）用于大多数状态变化；`--duration-slow`（0.4s）用于形状变化和指示条移动；`--duration-sweep`（2.4s）是流光绕一圈的时间。
-- **缓动**：`--ease-out`，减速、不回弹。
-- **出现方式**：弹层、菜单和悬浮说明从触发方向淡入，带 4px 位移，不放大。复制成功时画出对勾。标签行的指示条滑到当前项，分段选择的底色滑到选中项。
+- **时长**：`--duration-fast`（0.15s）用于颜色和选项高亮；`--duration-base`（0.25s）用于大多数状态变化；`--duration-slow`（0.4s）用于形状变化；`--duration-spring`（0.58s）用于选中态滑到新位置和按下的控件回弹；`--duration-sweep`（2.4s）是流光绕一圈的时间。
+- **缓动**：状态和颜色的变化用 `--ease-out`，减速、不回弹。选中态滑到新位置（分段选择的底色、标签行的指示条）和按下的控件回弹用 `--ease-spring`（0.58s，过冲 2.8% 后落定，取自阻尼弹簧 ω 14、ζ 0.75），到位时有一点点回弹，像一个实体从手里落回原处。
+- **出现方式**：弹层、菜单和悬浮说明从触发方向淡入，带 4px 位移，不放大。复制成功时画出对勾。标签行的指示条滑到当前项，分段选择的底色滑到选中项，到位时按 `--ease-spring` 轻微过冲。
 - **减少动态**：用户要求减少动态时，全局关闭过渡和动画；首页的场景停在最后一帧。
 
 ## 焦点与无障碍

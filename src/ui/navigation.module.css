@@ -16,5 +16,5 @@
   border-radius: var(--size-hairline);
   background: var(--loop-gradient);
   pointer-events: none;
-  transition: transform var(--duration-slow) var(--ease-out), width var(--duration-slow) var(--ease-out), opacity var(--duration-base);
+  transition: transform var(--duration-spring) var(--ease-spring), width var(--duration-spring) var(--ease-spring), opacity var(--duration-base);
 }
