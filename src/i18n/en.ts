@@ -172,6 +172,8 @@ export const en: Messages = {
   reports: {
     title: 'Reports',
     lead: 'Analyses and reports built on the public evaluation data.',
+    form: { label: 'Read as', web: 'Web page', slides: 'Slides' },
+    frame: '{{title}} ({{form}})',
     run: {
       open: 'Open the run record',
       loading: 'Reading the run…',

@@ -195,3 +195,13 @@ export function GraphIcon() {
 export function MoreIcon() {
   return <Icon><path d="M3.5 8h.01M8 8h.01M12.5 8h.01" strokeWidth="2.2" /></Icon>;
 }
+
+/** A page of lines, for a document read as one long page. */
+export function ArticleIcon() {
+  return <Icon data-upright><rect x="3.25" y="2" width="9.5" height="12" rx="1.25" /><path d="M5.75 5.25h4.5M5.75 8h4.5M5.75 10.75h2.75" /></Icon>;
+}
+
+/** A screen on a stand, for a document shown a slide at a time. */
+export function SlidesIcon() {
+  return <Icon data-upright><rect x="1.75" y="2.75" width="12.5" height="8" rx="1.25" /><path d="M8 10.75v2.5M5.5 13.25h5" /></Icon>;
+}

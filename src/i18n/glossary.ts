@@ -61,4 +61,6 @@ export const GLOSSARY: Record<string, Term> = {
   containment: { code: ['WorldNode.parent', 'guide'], zh: '归属', en: 'belongs to', drift: { zh: [], en: [] } },
   layerRelation: { code: ['WorldEdge', 'edge'], zh: '同层关系', en: 'relation within a layer', drift: { zh: [], en: [] } },
   crossLayerLink: { code: ['links', 'link'], zh: '跨层关联', en: 'link across layers', drift: { zh: [], en: [] } },
+  webForm: { code: ['PresentationForm.web'], zh: '网页', en: 'web page', drift: { zh: [], en: [] } },
+  slidesForm: { code: ['PresentationForm.slides'], zh: '幻灯片', en: 'slides', drift: { zh: [/演示文稿/], en: [/\bdeck\b/i] } },
 };

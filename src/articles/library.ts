@@ -1,3 +1,4 @@
+import type { PresmiumDocument } from '@lincyaw/presmium/vite';
 import type { Toc } from '@stefanprobst/rehype-extract-toc';
 import type { MDXContent } from 'mdx/types';
 import { lazy, type LazyExoticComponent } from 'react';
@@ -5,6 +6,7 @@ import type { z } from 'zod';
 import { ReportFrontmatter } from '../api/reportFrontmatter';
 import { isLocale, type Locale } from '../i18n/locales';
 import type { PageSection } from '../ui/navigation';
+import { PRESENTATIONS } from './presentations';
 
 /**
  * The site's editorial documents: one body per benchmark page and one per report, each in every language, at
@@ -20,16 +22,52 @@ export const DOCUMENTS: Record<string, LazyExoticComponent<MDXContent>> = Object
   Object.entries(DOCUMENT_LOADERS).map(([path, load]) => [path, lazy(async () => ({ default: await load() }))]),
 );
 
-export type ReportEntry = z.infer<typeof ReportFrontmatter> & { slug: string; locale: Locale; path: string };
+/**
+ * A report written as a Presmium document (content/reports/<slug>/index.pmd) declares in report.json beside it what a
+ * Markdown report's frontmatter does, but its title and summary, which are the document's own title and description.
+ */
+const PresentationReportFile = ReportFrontmatter.omit({ title: true, summary: true });
+const PRESENTATION_REPORT_FILES = import.meta.glob<unknown>('/content/reports/*/report.json', { import: 'default', eager: true });
 
-/** Every report in every language, newest first. */
-export const REPORTS: ReportEntry[] = Object.entries(REPORT_FRONTMATTER).map(([path, frontmatter]) => {
+/** A report as the site publishes it: a Markdown or MDX document, or a Presmium document shown as its web page or slides. */
+export type ReportEntry = z.infer<typeof ReportFrontmatter> & { slug: string; locale: Locale } & (
+  | { kind: 'document'; path: string }
+  | { kind: 'presentation'; presentation: PresmiumDocument }
+);
+
+const DOCUMENT_REPORTS: ReportEntry[] = Object.entries(REPORT_FRONTMATTER).map(([path, frontmatter]) => {
   const [, slug, locale] = path.match(REPORT_PATH) ?? [];
   if (!slug || !isLocale(locale)) {
     throw new Error(`${path} is not at content/reports/<slug>/<locale>.md or .mdx`);
   }
-  return { ...ReportFrontmatter.parse(frontmatter), slug, locale, path };
-}).sort((a, b) => b.date.localeCompare(a.date));
+  return { ...ReportFrontmatter.parse(frontmatter), slug, locale, kind: 'document', path };
+});
+
+const PRESENTATION_REPORTS: ReportEntry[] = PRESENTATIONS.flatMap(presentation => {
+  const [, slug] = presentation.dir.match(/^reports\/([^/]+)$/) ?? [];
+  if (!slug) {
+    return [];
+  }
+  const file = PRESENTATION_REPORT_FILES[`/content/reports/${slug}/report.json`];
+  if (file === undefined) {
+    throw new Error(`content/reports/${slug} has no report.json`);
+  }
+  if (!isLocale(presentation.lang) || !presentation.description) {
+    throw new Error(`content/reports/${slug}/index.pmd needs a description and a language of the site, not ${presentation.lang}`);
+  }
+  if (DOCUMENT_REPORTS.some(report => report.slug === slug)) {
+    throw new Error(`content/reports/${slug} holds both a Presmium document and Markdown`);
+  }
+  return [{ ...PresentationReportFile.parse(file), title: presentation.title, summary: presentation.description, slug, locale: presentation.lang, kind: 'presentation', presentation }];
+});
+
+/** Every report in every language, newest first. */
+export const REPORTS: ReportEntry[] = [...DOCUMENT_REPORTS, ...PRESENTATION_REPORTS].sort((a, b) => b.date.localeCompare(a.date));
+
+/** Whether a report is a Presmium document, whose page fills the window with the document. */
+export function isPresentationReport(slug: string): boolean {
+  return PRESENTATION_REPORTS.some(report => report.slug === slug);
+}
 
 export function reportsIn(locale: Locale): ReportEntry[] {
   return REPORTS.filter(report => report.locale === locale);
@@ -51,12 +89,17 @@ const REPORT_SOURCE_LOADERS = import.meta.glob<string>('/content/reports/*/*.{md
  * report not yet published. A Markdown file stays Markdown.
  */
 export function reportFileOf(slug: string, locale: Locale): string {
-  return REPORTS.find(report => report.slug === slug && report.locale === locale)?.path ?? `/content/reports/${slug}/${locale}.mdx`;
+  const published = DOCUMENT_REPORTS.find(report => report.slug === slug && report.locale === locale);
+  return published?.kind === 'document' ? published.path : `/content/reports/${slug}/${locale}.mdx`;
 }
 
-/** The published text of a report's document in a language. */
+/** The published text of a report's Markdown or MDX document in a language. */
 export function reportSourceOf(slug: string, locale: Locale): Promise<string> {
-  return REPORT_SOURCE_LOADERS[reportOf(slug, locale).path]();
+  const report = reportOf(slug, locale);
+  if (report.kind !== 'document') {
+    throw new Error(`report ${slug} is a Presmium document, not Markdown`);
+  }
+  return REPORT_SOURCE_LOADERS[report.path]();
 }
 
 export function benchmarkDocumentPath(benchmarkId: string, locale: Locale): string {

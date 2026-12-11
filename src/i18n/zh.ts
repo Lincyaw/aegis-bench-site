@@ -172,6 +172,8 @@ export const zh = {
   reports: {
     title: '研究报告',
     lead: '基于公开评测数据的分析与报告。',
+    form: { label: '阅读方式', web: '网页', slides: '幻灯片' },
+    frame: '{{title}}（{{form}}）',
     run: {
       open: '打开运行记录',
       loading: '正在读取运行……',

@@ -5,6 +5,9 @@
 .item { display: grid; grid-template-columns: 7.5rem 1fr var(--space-6); gap: var(--space-6); align-items: start; padding: var(--space-6) var(--space-4); border-bottom: var(--rule-hairline); transition: background-color var(--duration-base); }
 .item:hover { background: var(--bg-muted); }
 .item > div { display: grid; gap: var(--space-2); }
+/* A report written as a Presmium document carries the slides' icon after its title. */
+.title { display: inline-flex; align-items: center; gap: var(--space-2); }
+.title > svg { color: var(--text-faint); }
 .arrow { color: var(--text-faint); transition: transform var(--duration-base), color var(--duration-base); }
 .item:hover .arrow { color: var(--text-main); transform: translateX(var(--space-1)); }
 

@@ -1,3 +1,4 @@
+import type { Params } from 'react-router-dom';
 import { LIST_SEPARATOR } from './comparison';
 
 /*
@@ -76,14 +77,20 @@ export function parseIndex(params: URLSearchParams, name: string): number | unde
   return Number(raw);
 }
 
-/** What a route tells its layout: a page that fills the window below the bar scrolls inside its own panes, and the layout leaves its footer out. */
+/**
+ * What a route tells its layout: a page that fills the window below the bar scrolls inside its own panes, and the layout
+ * leaves its footer out. A route whose pages differ in this says so for the parameters of each address.
+ */
 export interface RouteHandle {
-  fillsWindow?: boolean;
+  fillsWindow?: boolean | ((params: Params) => boolean);
 }
 
 /** Whether any route of the matched ones fills the window. */
-export function fillsWindow(matches: { handle: unknown }[]): boolean {
-  return matches.some(match => (match.handle as RouteHandle | undefined)?.fillsWindow);
+export function fillsWindow(matches: { handle: unknown; params: Params }[]): boolean {
+  return matches.some(match => {
+    const fills = (match.handle as RouteHandle | undefined)?.fillsWindow;
+    return typeof fills === 'function' ? fills(match.params) : fills === true;
+  });
 }
 
 /** A route's pattern as the router nests it: relative to the route above it, which the pattern starts with; the site's own routes sit under the empty parent. */

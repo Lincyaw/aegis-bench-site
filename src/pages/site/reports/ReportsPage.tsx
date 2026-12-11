@@ -8,8 +8,9 @@ import { LocaleLink } from '../../../i18n/LocaleRouting';
 import { useLocale } from '../../../i18n/localeContext';
 import { REPORTS_PATH, reportPath } from '../../../routes/site';
 import { HintedHeading } from '../../../ui/content';
-import { GoArrowIcon } from '../../../ui/icons';
+import { GoArrowIcon, SlidesIcon } from '../../../ui/icons';
 import { Breadcrumbs } from '../../../ui/navigation';
+import { PresentationReportPage } from './PresentationReportPage';
 import styles from './ReportsPage.module.css';
 
 /** The reports in the reader's language, newest first. */
@@ -26,7 +27,7 @@ export function ReportsPage() {
           <li key={report.slug}>
             <LocaleLink className={styles.item} to={reportPath(report.slug)}>
               <span className="t-mono c-faint">{report.date}</span>
-              <div><span className="t-heading">{report.title}</span><span className="t-small c-muted">{report.summary}</span></div>
+              <div><span className={clsx('t-heading', styles.title)}>{report.title}{report.kind === 'presentation' && <><SlidesIcon /><span className="visually-hidden">{t('reports.form.slides')}</span></>}</span><span className="t-small c-muted">{report.summary}</span></div>
               <span className={styles.arrow}><GoArrowIcon /></span>
             </LocaleLink>
           </li>
@@ -36,11 +37,14 @@ export function ReportsPage() {
   );
 }
 
-/** One report, compiled from its Markdown or MDX document. */
+/** One report: compiled from its Markdown or MDX document, or a Presmium document filling the window. */
 export function ReportPage() {
   const { t } = useTranslation();
   const { slug = '' } = useParams();
   const report = reportOf(slug, useLocale());
+  if (report.kind === 'presentation') {
+    return <PresentationReportPage report={report} />;
+  }
   return (
     <div className="page">
       <article className={styles.article}>

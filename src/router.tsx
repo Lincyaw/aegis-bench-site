@@ -1,4 +1,5 @@
 import { createBrowserRouter, type RouteObject } from 'react-router-dom';
+import { isPresentationReport } from './articles/library';
 import { LocaleRoot } from './i18n/LocaleRouting';
 import { LOCALES, LOCALE_PREFIX } from './i18n/locales';
 import { ConsoleLayout } from './pages/console/ConsoleLayout';
@@ -71,7 +72,7 @@ export function sitePages(): RouteObject[] {
           { path: siteRoute(SITE_ROUTES.leaderboard), element: <LeaderboardPage /> },
           { path: siteRoute(SITE_ROUTES.model), element: <ModelPage /> },
           { path: siteRoute(SITE_ROUTES.reports), element: <ReportsPage /> },
-          { path: siteRoute(SITE_ROUTES.report), element: <ReportPage /> },
+          { path: siteRoute(SITE_ROUTES.report), element: <ReportPage />, handle: { fillsWindow: ({ slug = '' }) => isPresentationReport(slug) } satisfies RouteHandle },
           { path: '*', element: <PendingPage /> },
         ],
       }],

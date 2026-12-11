@@ -1,7 +1,7 @@
 import { generatePath } from 'react-router-dom';
 import type { LeaderboardView } from '../api/types';
 import { leaderboardViewValues } from '../api/schema';
-import { parseChoice, pathWithSearch, searchOf, type AddressTable } from './address';
+import { parseChoice, parseIndex, pathWithSearch, searchOf, type AddressTable } from './address';
 import { TABLE_READING_PARAMS, parseTableReading, type TableReadingView } from './tables';
 
 export const BENCHMARKS_PATH = '/benchmarks';
@@ -70,6 +70,27 @@ export function modelPath(modelId: string): string {
 
 export function reportPath(slug: string): string {
   return generatePath(SITE_ROUTES.report, { slug });
+}
+
+/** How a report written as a Presmium document is read: as its web page, or a slide at a time. */
+export const PRESENTATION_FORMS = ['web', 'slides'] as const;
+export type PresentationForm = (typeof PRESENTATION_FORMS)[number];
+
+/** What such a report keeps in its address: the form, and where the reader is, which the other form opens at. */
+export interface PresentationView {
+  form: PresentationForm;
+  section?: string;
+  step: number;
+}
+
+export const PRESENTATION_PARAMS: AddressTable<PresentationView> = { form: 'web', section: undefined, step: 0 };
+
+export function parsePresentationView(params: URLSearchParams): PresentationView {
+  return {
+    form: parseChoice(params, 'form', PRESENTATION_FORMS) ?? PRESENTATION_PARAMS.form,
+    section: params.get('section') ?? undefined,
+    step: parseIndex(params, 'step') ?? PRESENTATION_PARAMS.step,
+  };
 }
 
 /** The file a run's input links to: the task text the model receives. */
