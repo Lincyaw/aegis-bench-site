@@ -29,7 +29,7 @@ src/api/schema.ts
 public/schema/
 
 # What Presmium builds from the documents under content/
-content/.presmium/
+content/**/.presmium/
 
 # Intermediate results of manual checks
 .scratch/
