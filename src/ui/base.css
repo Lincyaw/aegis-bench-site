@@ -11,7 +11,8 @@
   --font-mono: "JetBrains Mono", ui-monospace, "Menlo", "Consolas", monospace;
   --page-gutter: 120px;
   --content-width: 1200px;
-  --nav-height: 64px;
+  /* As tall as the floating pill and its top margin, so the bar keeps one height whether it rests or floats. */
+  --nav-height: 56px;
   /* The measure of running text, about 40 Chinese or 75 Latin characters at 15px, and of a page's introduction at 17px. */
   --measure: 600px;
   --measure-intro: 560px;
@@ -80,7 +81,6 @@
 @media (max-width: 760px) {
   :root {
     --page-gutter: 24px;
-    --nav-height: 56px;
     --type-display: 600 var(--font-size-3xl)/1.15 var(--font-text);
     --type-title: 600 var(--font-size-xl)/1.25 var(--font-text);
     --type-hero: 600 var(--font-size-3xl)/1.1 var(--font-text);

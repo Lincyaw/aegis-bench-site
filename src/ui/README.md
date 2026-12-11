@@ -61,7 +61,7 @@
 | 线宽 | `--size-hairline` 1px（分隔线、描边）、`--size-stroke` 1.5px（空心标记）、`--size-border-thick` 2px（强调线、指示条、焦点环） |
 | 分隔线 | `--rule-hairline`、`--rule-emphasis`，直接用作 `border` 的值 |
 | 圆点 | `--size-dot` 8px、`--size-dot-sm` 6px |
-| 布局 | `--content-width` 1200px、`--page-gutter`（120 / 48 / 24px）、`--nav-height`（64 / 56px）、`--anchor-gap` 56px |
+| 布局 | `--content-width` 1200px、`--page-gutter`（120 / 48 / 24px）、`--nav-height` 56px、`--anchor-gap` 56px |
 | 阅读宽度 | `--measure` 600px、`--measure-intro` 560px |
 
 圆角：标签和徽标用 `--radius-sm`，面板和代码块用 `--radius-md`，卡片和弹层用 `--radius-lg`，下拉面板用 `--radius-2xl`（与内部的胶囊选项同心），控件和圆点用 `--radius-full`。
