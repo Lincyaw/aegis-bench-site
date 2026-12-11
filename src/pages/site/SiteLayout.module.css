@@ -30,7 +30,7 @@
   border-radius: var(--radius-full);
   background: var(--bg-glass-thin);
   backdrop-filter: blur(var(--blur-glass)) saturate(var(--saturate-glass));
-  box-shadow: var(--shadow-float);
+  box-shadow: var(--shadow-glass-clear);
 }
 
 .start, .end { display: flex; align-items: center; gap: var(--space-10); }

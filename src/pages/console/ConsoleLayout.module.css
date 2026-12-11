@@ -13,6 +13,7 @@
   border-bottom: var(--rule-hairline);
   background: var(--bg-glass);
   backdrop-filter: blur(var(--blur-glass));
+  box-shadow: var(--shadow-glass-tinted);
 }
 .brand { display: inline-flex; align-items: center; gap: var(--space-3); color: var(--text-main); }
 .end { display: flex; align-items: center; gap: var(--space-3); margin-left: auto; }

@@ -9,6 +9,7 @@
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--bg-page) 78%, transparent);
   backdrop-filter: blur(var(--blur-glass));
+  box-shadow: var(--shadow-glass-clear);
   will-change: transform, opacity;
 }
 .covered { cursor: pointer; transition: border-color var(--duration-base) var(--ease-out); }

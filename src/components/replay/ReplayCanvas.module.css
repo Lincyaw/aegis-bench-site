@@ -152,7 +152,7 @@
   border: var(--size-hairline) solid var(--border-glass);
   border-radius: var(--radius-full);
   background: var(--bg-glass);
-  box-shadow: var(--shadow-float);
+  box-shadow: var(--shadow-glass-clear);
   backdrop-filter: blur(var(--blur-glass));
 }
 .scale {

@@ -25,7 +25,9 @@ const DETAIL_MIN = 320;
  * choosing the row again, gives the list back its width. Where details drop down instead, the list's rows open them in
  * place with DropdownDetail and no pane is drawn: on a narrow screen, and wherever the split is too narrow to hold both.
  */
-export function DetailSplit({ list, title, detail, onClose }: { list: ReactNode; title: ReactNode; detail: ReactNode | undefined; onClose: () => void }) {
+export function DetailSplit({ list, title, detail, onClose, fill }: {
+  list: ReactNode; title: ReactNode; detail: ReactNode | undefined; onClose: () => void; fill?: boolean;
+}) {
   const { t } = useTranslation();
   const [split, splitWidth] = useWidth<HTMLDivElement>();
   const widest = splitWidth > 0 ? Math.max(LIST_MIN, splitWidth - DETAIL_MIN) : Number.POSITIVE_INFINITY;
@@ -45,7 +47,7 @@ export function DetailSplit({ list, title, detail, onClose }: { list: ReactNode;
             label={t('ui.resizeList')} size={width} min={LIST_MIN} max={widest} grows="end"
             onResize={setWidth} onReset={() => setWidth(LIST_WIDTH)}
           />
-          <aside ref={pane} className={styles.detail} aria-label={t('ui.detailPane')}>
+          <aside ref={pane} className={styles.detail} data-fill={fill ? '' : undefined} aria-label={t('ui.detailPane')}>
             <header className={styles.head}>
               <span className="t-label">{title}</span>
               <IconButton label={t('ui.closeDetail')} variant="quiet" size="small" onClick={onClose}><CloseIcon /></IconButton>

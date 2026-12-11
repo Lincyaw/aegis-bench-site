@@ -120,6 +120,12 @@
   --bg-glass-strong: rgb(246 247 249 / 92%);
   --bg-glass-thin: rgb(246 247 249 / 56%);
   --border-glass: rgb(12 14 20 / 10%);
+  /*
+   * The line of light just inside a glass surface's top edge. Clear glass is lifted off the page (the floating nav,
+   * popovers) and catches more of it than tinted glass that stays in place (toolbars).
+   */
+  --rim-glass-clear: rgb(255 255 255 / 80%);
+  --rim-glass-tinted: rgb(255 255 255 / 45%);
   --brand-dev: #5a72b5;
   --brand-ops: #b07a45;
   --brand-dev-ink: #495fa1;
@@ -183,6 +189,8 @@
   --bg-glass-strong: rgb(12 14 20 / 90%);
   --bg-glass-thin: rgb(12 14 20 / 50%);
   --border-glass: rgb(228 230 234 / 10%);
+  --rim-glass-clear: rgb(255 255 255 / 18%);
+  --rim-glass-tinted: rgb(255 255 255 / 9%);
   --brand-dev: #a3b6e6;
   --brand-ops: #e2b892;
   --brand-dev-ink: #a3b6e6;
