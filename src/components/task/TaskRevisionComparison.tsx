@@ -22,11 +22,39 @@ type ComparisonProps = {
   patch: ReactNode;
 };
 
+export function RevisionFileList({ files, open, patch, onOpen }: {
+  files: NonNullable<TaskRevisionComparison['fileChanges']>;
+  open?: string;
+  patch: ReactNode;
+  onOpen: (file?: string) => void;
+}) {
+  const { t } = useTranslation();
+  return <ul className={styles.runChanges}>{files.map(file => {
+    const selected = open === file.path;
+    const name = <span className="t-mono">{file.path}</span>;
+    return <li key={file.path}>
+      <div>
+        {file.contentChanged
+          ? <SmallPill pressed={selected} aria-expanded={selected} onClick={() => onOpen(selected ? undefined : file.path)}>{name}</SmallPill>
+          : name}
+        {file.beforeMode && file.afterMode && file.beforeMode !== file.afterMode && <span className="t-small c-muted">
+          {' · '}{t('console.task.revisions.modeChange')} {file.beforeMode} <ArrowIcon direction="right" /> {file.afterMode}
+        </span>}
+        {file.beforeTarget !== file.afterTarget && <span className="t-small c-muted">
+          {' · '}{t('console.task.revisions.targetChange')} {file.beforeTarget ?? NO_VALUE} <ArrowIcon direction="right" /> {file.afterTarget ?? NO_VALUE}
+        </span>}
+        {selected && patch}
+      </div>
+    </li>;
+  })}</ul>;
+}
+
 export function TaskRevisionComparisonTable({ comparison, openEntrant, changeOpen, onOpenEntrant, onToggleChange, runPath, patch }: ComparisonProps) {
   const { t } = useTranslation();
   const heading = useId();
   const { relation, rows, files, note } = comparison;
-  const chosen = rows.find(row => combinationKey(row.model.id, row.harness.id) === openEntrant && row.changes.length > 0);
+  const chosen = rows.find(row => combinationKey(row.model.id, row.harness.id) === openEntrant
+    && (row.changes.length > 0 || (row.reasons?.length ?? 0) > 0));
   const showChange = changeOpen && (Boolean(note) || files.length > 0);
   const title = showChange ? t('console.task.revisions.changeDetail') : chosen && `${chosen.model.name} · ${chosen.harness.name}`;
   const change = showChange && <div className={styles.changeDetail}>
@@ -91,7 +119,7 @@ function RevisionComparisonHeader({ heading, comparison, changeOpen, onToggleCha
 function RevisionComparisonLine({ row, chosen, onSelect, children }: { row: RevisionComparisonRow; chosen: boolean; onSelect: () => void; children: ReactNode }) {
   const { t } = useTranslation();
   const locale = useLocale();
-  const interactive = row.changes.length > 0;
+  const interactive = row.changes.length > 0 || (row.reasons?.length ?? 0) > 0;
   const identity = <span className={styles.entrant}><span className="t-label" title={row.model.name}>{row.model.name}</span><span className="t-micro c-muted" title={row.harness.name}>{row.harness.name}</span></span>;
   const delta = row.delta === undefined ? undefined : Math.round(row.delta * 1000) / 10;
   const status = row.status === 'differentConditions' || row.status === 'unknownConditions' ? t(`console.task.revisions.status.${row.status}`) : NO_VALUE;
@@ -129,6 +157,12 @@ function RevisionRunChanges({ row, runPath }: { row: RevisionComparisonRow; runP
       {row.changes.map(({ runId, before, after }) => <li key={runId}>
         <LocaleLink className="t-mono" to={runPath(runId)}>{runId}</LocaleLink>
         <span className={styles.verdicts}><span className="c-muted">{t(`runs.outcome.${before}`)}</span><ArrowIcon direction="right" /><span>{t(`runs.outcome.${after}`)}</span></span>
+      </li>)}
+      {row.reasons?.map(({ reason, field, actual, expected }) => <li key={JSON.stringify([reason, field, actual, expected])}>
+        <span className="t-small">{t(`console.task.revisions.exclusion.${reason}`)}</span>
+        {field && <code>{field}</code>}
+        {actual !== undefined && <span className="t-mono">{String(actual)}</span>}
+        {expected !== undefined && <span className="t-mono c-muted">{String(expected)}</span>}
       </li>)}
     </ul>
   );

@@ -116,3 +116,72 @@ interface ConsoleBenchmarks {
   @route("/{benchmarkId}/overview")
   overview(@path benchmarkId: string, ...LanguageHeader): Localized<BenchmarkOverview> | SignInRequiredError | NotFoundError;
 }
+
+enum EvaluationPurpose {
+  formal,
+  preflight,
+}
+
+enum EvaluationBatchStatus {
+  running,
+  completed,
+  failed,
+  interrupted,
+}
+
+model EvaluationTotals {
+  planned: safeint;
+  valid: safeint;
+  correct: safeint;
+  wrong: safeint;
+  execution_failed: safeint;
+  counted: safeint;
+  counted_correct: safeint;
+  pass_rate: float64 | null;
+  exclusions: Record<safeint>;
+}
+
+model EvaluationExclusion {
+  reason: string;
+  field: string | null;
+  actual?: string | safeint | boolean;
+  expected?: string | safeint | boolean;
+}
+
+model EvaluationAttemptAssessment {
+  outcome: "correct" | "wrong" | "execution-failed" | "pending";
+  failure: string | null;
+  reasons: EvaluationExclusion[];
+  counted: boolean;
+}
+
+model EvaluationAttemptResult {
+  attempt_id: string;
+  sample: safeint;
+  assessment: EvaluationAttemptAssessment;
+}
+
+model EvaluationTaskResult {
+  harbor_task_id: string;
+  task: string | null;
+  version: string | null;
+  totals: EvaluationTotals;
+  attempts: EvaluationAttemptResult[];
+}
+
+model EvaluationBatchResult {
+  evaluation_id: safeint;
+  purpose: EvaluationPurpose;
+  status: EvaluationBatchStatus;
+  standard: string | null;
+  tasks: EvaluationTaskResult[];
+  totals: EvaluationTotals;
+}
+
+@tag("evaluation-results")
+@route("/display/evaluations/{evaluationId}")
+@useAuth(SessionCookie | DisplayBearer)
+interface EvaluationResults {
+  @get @route("/result")
+  result(@path evaluationId: safeint): EvaluationBatchResult | SignInRequiredError | NotFoundError | DisplayUnavailableError;
+}

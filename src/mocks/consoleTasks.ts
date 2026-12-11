@@ -1,7 +1,7 @@
 import { combinationKey, taskVersionKey } from '../api/constraints';
 import type {
   CombinationScope, ConsoleTaskDetail, ConsoleTaskEntry, ConsoleTaskRow, EntrantMark, Locale, ReferenceFile, ResultCounts, RevisionComparisonRow, RevisionRecord,
-  RevisionRelation, RevisionResult, RunFact, RunOutcome, TagCount, TaskCheckResults, TaskGrading, TaskLineage, TaskLineageVersion, TaskOrder, TaskRecord,
+  RevisionRelation, RevisionResult, RunFact, TagCount, TaskCheckResults, TaskGrading, TaskLineage, TaskLineageVersion, TaskOrder, TaskRecord,
   TaskResults, TaskRevision, TaskRevisionComparison, TaskRevisionPatch, TaskSpread, TaskVersionRef,
 } from '../api/types';
 import { benchmarkOf, benchmarkRef, hasBenchmark, matchesTaskSearch, taskOf } from './benchmarks';
@@ -230,9 +230,12 @@ export function lineageOf(benchmarkId: string, task: TaskRecord): TaskLineage {
   return { versions: [...included.values()] };
 }
 
-function revisionResultOf(runs: readonly { outcome: RunOutcome }[]): RevisionResult {
+function revisionResultOf(runs: readonly Pick<RunFact, 'outcome' | 'counted'>[]): RevisionResult {
   const counted = runs.filter(isCounted);
-  return { passed: counted.filter(run => run.outcome === 'passed').length, counted: counted.length, executionFailed: runs.length - counted.length, passRate: passRateOf(runs) };
+  return {
+    passed: counted.filter(run => run.outcome === 'passed').length, counted: counted.length,
+    executionFailed: runs.filter(run => run.outcome === 'executionFailed').length, passRate: passRateOf(runs),
+  };
 }
 
 type PairedRegrade = TaskRevisionComparison['rows'][number]['changes'][number] & { fact: RunFact };

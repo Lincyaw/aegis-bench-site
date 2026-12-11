@@ -182,6 +182,24 @@ export const consoleHandlers = [
     return response(200).json(checkResultsOf(params.benchmarkId, task, scope, locale), writtenIn(locale));
   }),
 
+  http.get('/console/benchmarks/{benchmarkId}/tasks/{taskId}/validation-runs', ({ cookies, params, query, response }) => {
+    if (!sessionUserOf(cookies)) {
+      return response(401).json(SIGN_IN_REQUIRED);
+    }
+    const task = namedTaskOf(params.benchmarkId, params.taskId);
+    if (!task) {
+      return response(404).json({ message: `no task ${params.taskId} in ${params.benchmarkId}` });
+    }
+    const version = query.get('currentVersion');
+    return response(200).json(version ? task.validations.filter(run => run.version === version) : task.validations);
+  }),
+
+  http.get('/display/evaluations/{evaluationId}/result', ({ cookies, params, response }) => (
+    sessionUserOf(cookies)
+      ? response(404).json({ message: `No recorded evaluation ${params.evaluationId}` })
+      : response(401).json(SIGN_IN_REQUIRED)
+  )),
+
   http.get('/console/benchmarks/{benchmarkId}/tasks/{taskId}/revisions', ({ cookies, params, response }) => {
     if (!sessionUserOf(cookies)) {
       return response(401).json(SIGN_IN_REQUIRED);

@@ -105,12 +105,13 @@ export interface TaskPageView extends ComparisonView, CombinationScope, TableRea
   revisionView?: TaskRevisionView;
   revisionTask?: string;
   revisionDetail?: string;
+  revisionFile?: string;
 }
 
 /** Every parameter a task's page keeps in its address, with the value the address leaves unsaid. */
 export const TASK_PAGE_PARAMS: AddressTable<TaskPageView> = {
   tab: 'content', view: 'entrants', file: undefined, check: undefined, version: undefined,
-  revisionView: undefined, revisionTask: undefined, revisionDetail: undefined, model: undefined, harness: undefined, ...EMPTY_COMPARISON, ...TABLE_READING_PARAMS,
+  revisionView: undefined, revisionTask: undefined, revisionDetail: undefined, revisionFile: undefined, model: undefined, harness: undefined, ...EMPTY_COMPARISON, ...TABLE_READING_PARAMS,
 };
 
 export function parseTaskPageView(params: URLSearchParams): TaskPageView {
@@ -118,6 +119,7 @@ export function parseTaskPageView(params: URLSearchParams): TaskPageView {
     tab: parseChoice(params, 'tab', TASK_TABS) ?? TASK_PAGE_PARAMS.tab, view: parseChoice(params, 'view', TASK_RUN_VIEWS) ?? TASK_PAGE_PARAMS.view,
     file: params.get('file') ?? undefined, check: params.get('check') ?? undefined, version: params.get('version') ?? undefined, ...parseCombinationScope(params), ...parseComparisonView(params),
     revisionView: parseChoice(params, 'revisionView', TASK_REVISION_VIEWS), revisionTask: params.get('revisionTask') ?? undefined, revisionDetail: params.get('revisionDetail') ?? undefined,
+    revisionFile: params.get('revisionFile') ?? undefined,
     ...parseTableReading(params),
   };
 }

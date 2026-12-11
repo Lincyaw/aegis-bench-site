@@ -358,6 +358,9 @@ model RunFact {
 
   outcome: RunOutcome;
 
+  /** The evaluation's recorded inclusion decision. Absent in legacy indexes. */
+  counted?: boolean;
+
   /** The run's result in the benchmark's metric, from 0 to 1 */
   @minValue(0)
   @maxValue(1)

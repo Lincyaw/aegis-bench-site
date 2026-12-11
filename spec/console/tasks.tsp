@@ -291,6 +291,40 @@ enum RevisionComparisonStatus {
 /** The model identity recorded for a revision's evaluation. */
 model RevisionModelRef is PickProperties<ModelRef, "id" | "name">;
 
+enum RevisionExclusion {
+  preflight,
+  validation,
+  notRecorded: "not-recorded",
+  wrongVersion: "wrong-version",
+  executionFailed: "execution-failed",
+  noStandard: "no-standard",
+  missingCondition: "missing-condition",
+  differentCondition: "different-condition",
+}
+
+model RevisionResultReason {
+  reason: RevisionExclusion;
+  field?: string;
+  actual?: string | safeint | boolean;
+  expected?: string | safeint | boolean;
+}
+
+enum RevisionFileChangeKind {
+  added,
+  removed,
+  modified,
+}
+
+model RevisionFileChange {
+  path: string;
+  kind: RevisionFileChangeKind;
+  beforeMode?: string;
+  afterMode?: string;
+  beforeTarget?: string;
+  afterTarget?: string;
+  contentChanged: boolean;
+}
+
 model RevisionComparisonRow {
   `model`: RevisionModelRef;
   harness: HarnessRef;
@@ -303,6 +337,9 @@ model RevisionComparisonRow {
 
   /** Recorded regrades with changed outcomes on the same run. */
   changes: RevisionRunChange[];
+  beforeExclusions?: Record<int32>;
+  afterExclusions?: Record<int32>;
+  reasons?: RevisionResultReason[];
 }
 
 model RevisionPairCount {
@@ -323,6 +360,7 @@ model TaskRevisionComparison {
 
   /** Changed paths recorded for this transition. */
   files: string[];
+  fileChanges?: RevisionFileChange[];
 }
 
 model TaskRevisionPatch {
@@ -440,6 +478,11 @@ model SelectedTaskVersionQuery {
 @route("/console/benchmarks/{benchmarkId}/tasks/{taskId}")
 @useAuth(SessionCookie | DisplayBearer)
 interface ConsoleTaskVersions {
+  /** Validation attempts for the selected version, or the most recently validated version. */
+  @get @route("/validation-runs")
+  validationRuns(@path benchmarkId: string, @path taskId: string, ...SelectedTaskVersionQuery):
+    ValidationRun[] | SignInRequiredError | NotFoundError | DisplayUnavailableError;
+
   /** Registered versions of this task, newest first. */
   @get @route("/revisions")
   revisions(@path benchmarkId: string, @path taskId: string, ...SelectedTaskVersionQuery):
@@ -451,10 +494,10 @@ interface ConsoleTaskVersions {
 
   /** Compare this version to its registered parent, applying the requested combination scope to both sides. */
   @get @route("/revisions/{version}/comparison")
-  revisionComparison(@path benchmarkId: string, @path taskId: string, @path version: string, ...CombinationScopeQuery, ...LanguageHeader):
+  revisionComparison(@path benchmarkId: string, @path taskId: string, @path version: string, @query(#{ explode: true }) standard?: string, ...CombinationScopeQuery, ...LanguageHeader):
     Localized<TaskRevisionComparison> | SignInRequiredError | NotFoundError | DisplayUnavailableError;
 
   @get @route("/revisions/{version}/patch")
-  revisionPatch(@path benchmarkId: string, @path taskId: string, @path version: string):
+  revisionPatch(@path benchmarkId: string, @path taskId: string, @path version: string, @query(#{ explode: true }) path?: string):
     TaskRevisionPatch | SignInRequiredError | NotFoundError | DisplayUnavailableError | HuggingFaceUnreachableError;
 }

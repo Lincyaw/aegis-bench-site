@@ -1,6 +1,6 @@
 import { combinationKey } from '../api/constraints';
 import { consolePendingKindValues } from '../api/schema';
-import type { BenchmarkOverview, CombinationScope, ConsoleBenchmark, Cost, EntrantKey, EntrantResult, LeaderboardEntry, Locale, PendingKind, PendingWork, ResultCounts, RunFact, RunOutcome } from '../api/types';
+import type { BenchmarkOverview, CombinationScope, ConsoleBenchmark, Cost, EntrantKey, EntrantResult, LeaderboardEntry, Locale, PendingKind, PendingWork, ResultCounts, RunFact } from '../api/types';
 import { benchmarkOf, benchmarkRef, meanCostOf } from './benchmarks';
 import { harnessRef, isSameCombination, keepsTo, modelRef, stageRef } from './catalog';
 import { runRowOf } from './consoleRuns';
@@ -9,13 +9,13 @@ import { recordedRunOf } from './records';
 /** Failed runs the overview lists, newest first. */
 export const RECENT_FAILURE_COUNT = 5;
 
-/** Whether a run counts as a model result: an execution failure does not. */
-export function isCounted(run: { outcome: RunOutcome }): boolean {
-  return run.outcome !== 'executionFailed';
+/** The evaluation's inclusion decision, with historical indexes using the recorded outcome. */
+export function isCounted(run: Pick<RunFact, 'outcome' | 'counted'>): boolean {
+  return run.counted ?? (run.outcome !== 'executionFailed');
 }
 
 /** Share of passed runs among the counted ones; absent when no run counts, as the spec declares. */
-export function passRateOf(runs: readonly { outcome: RunOutcome }[]): number | undefined {
+export function passRateOf(runs: readonly Pick<RunFact, 'outcome' | 'counted'>[]): number | undefined {
   const counted = runs.filter(isCounted);
   return counted.length === 0 ? undefined : counted.filter(run => run.outcome === 'passed').length / counted.length;
 }
@@ -33,7 +33,8 @@ export function resultCountsOf(facts: readonly RunFact[]): ResultCounts {
   const tasks = [...Map.groupBy(counted, fact => fact.taskId).values()];
   const mean = (value: (fact: RunFact) => number) => counted.reduce((sum, fact) => sum + value(fact), 0) / counted.length;
   return {
-    runs: facts.length, passed: passed.length, failed: failed.length, executionFailed: facts.length - counted.length,
+    runs: facts.length, passed: passed.length, failed: failed.length,
+    executionFailed: facts.filter(fact => fact.outcome === 'executionFailed').length,
     tasks: tasks.length,
     solvedEveryTime: tasks.filter(runs => runs.every(fact => fact.outcome === 'passed')).length,
     solvedOnce: tasks.filter(runs => runs.some(fact => fact.outcome === 'passed')).length,

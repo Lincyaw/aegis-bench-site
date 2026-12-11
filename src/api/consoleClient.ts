@@ -210,6 +210,15 @@ export function useTaskRevisions(benchmarkId: string, taskId: string) {
   }).data;
 }
 
+export function useTaskValidationRuns(benchmarkId: string, { taskId, version }: TaskVersionRef) {
+  return useSuspenseQuery({
+    queryKey: [CONSOLE_QUERY, 'taskValidationRuns', benchmarkId, taskId, version],
+    queryFn: () => responseBody(api.GET('/console/benchmarks/{benchmarkId}/tasks/{taskId}/validation-runs', {
+      params: { path: { benchmarkId, taskId }, query: { currentVersion: version } },
+    })),
+  }).data;
+}
+
 export function useTaskLineage(benchmarkId: string, taskId: string) {
   return useSuspenseQuery({
     queryKey: [CONSOLE_QUERY, 'taskLineage', benchmarkId, taskId],
@@ -227,10 +236,12 @@ export function useTaskRevisionComparison(benchmarkId: string, { taskId, version
   }).data;
 }
 
-export function useTaskRevisionPatch(benchmarkId: string, { taskId, version }: TaskVersionRef) {
+export function useTaskRevisionPatch(benchmarkId: string, { taskId, version }: TaskVersionRef, path?: string) {
   return useSuspenseQuery({
-    queryKey: [CONSOLE_QUERY, 'taskRevisionPatch', benchmarkId, taskId, version],
-    queryFn: () => responseBody(api.GET('/console/benchmarks/{benchmarkId}/tasks/{taskId}/revisions/{version}/patch', { params: { path: { benchmarkId, taskId, version } } })),
+    queryKey: [CONSOLE_QUERY, 'taskRevisionPatch', benchmarkId, taskId, version, path],
+    queryFn: () => responseBody(api.GET('/console/benchmarks/{benchmarkId}/tasks/{taskId}/revisions/{version}/patch', {
+      params: { path: { benchmarkId, taskId, version }, query: { path } },
+    })),
   }).data;
 }
 
