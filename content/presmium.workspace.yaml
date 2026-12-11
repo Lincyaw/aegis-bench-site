@@ -1,0 +1,5 @@
+# The Presmium documents under content/ form one workspace, which vite.config.ts publishes at <base>presmium/: their own
+# source is index.pmd and its code, assets and theme, and they share the theme in presmium-theme/.
+title: Aegis Bench
+site:
+  theme: ./presmium-theme

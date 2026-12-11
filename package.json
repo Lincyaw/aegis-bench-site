@@ -55,6 +55,7 @@
   "devDependencies": {
     "@hono/node-server": "^2.1.11",
     "@hono/swagger-ui": "^0.6.2",
+    "@lincyaw/presmium": "file:../../ops/workspace/presmium/packages/presmium",
     "@mdx-js/rollup": "^3.1.1",
     "@stefanprobst/rehype-extract-toc": "^3.0.0",
     "@types/mdx": "^2.0.14",

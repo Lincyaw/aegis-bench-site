@@ -1,0 +1,12 @@
+.pm-slide.g2r-talk .pm-scene__frame,
+.pm-slide.g2r-talk .pm-scene {
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  max-width: none;
+  box-shadow: none;
+}
+.pm-slide.g2r-talk .pm-slide__content > .pm-block {
+  margin: 0;
+}
+.talk-figure:focus-visible { outline: 2px solid var(--pm-color-accent); outline-offset: -3px; }

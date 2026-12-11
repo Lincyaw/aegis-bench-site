@@ -28,5 +28,8 @@ src/api/openapi.json
 src/api/schema.ts
 public/schema/
 
+# What Presmium builds from the documents under content/
+content/.presmium/
+
 # Intermediate results of manual checks
 .scratch/

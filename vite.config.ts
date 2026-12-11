@@ -1,3 +1,4 @@
+import { presmium } from '@lincyaw/presmium/vite';
 import mdx from '@mdx-js/rollup';
 import rehypeExtractToc from '@stefanprobst/rehype-extract-toc';
 import rehypeExportToc from '@stefanprobst/rehype-extract-toc/mdx';
@@ -59,6 +60,8 @@ export default defineConfig({
     },
     react({ include: /\.(mdx|md|tsx|ts|jsx|js)$/ }),
     dataInPlace,
+    // The Presmium documents under content/, published at <base>presmium/ and listed in virtual:presmium/documents.
+    presmium({ root: 'content' }),
   ],
   build: { copyPublicDir: false },
   server: { proxy: apiForwarding },
