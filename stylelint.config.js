@@ -4,6 +4,9 @@
  */
 const TOKEN_FILES = ['src/ui/tokens.css', 'src/ui/base.css'];
 
+/** A colour ramp step, e.g. var(--neutral-600); only the semantic tokens read these. */
+const RAMP = /var\(--(?:neutral|blue|red|green|amber)-\d+\)/;
+
 /** Properties a library sets on the elements it renders, for the stylesheet to read. */
 const LIBRARY_PROPERTIES = {
   customProperties: {
@@ -16,7 +19,7 @@ const LIBRARY_PROPERTIES = {
 
 export default {
   extends: ['stylelint-config-standard'],
-  plugins: ['stylelint-value-no-unknown-custom-properties'],
+  plugins: ['stylelint-value-no-unknown-custom-properties', './scripts/stylelint-rules.js'],
   ignoreFiles: ['dist/**', 'node_modules/**'],
   rules: {
     'color-no-hex': true,
@@ -27,11 +30,16 @@ export default {
     'csstools/value-no-unknown-custom-properties': [true, { importFrom: [...TOKEN_FILES, LIBRARY_PROPERTIES] }],
     'declaration-property-value-allowed-list': [{ 'font-weight': ['400', '500', '600'] }, { message: 'Use the weights 400, 500 and 600: PingFang SC, the Chinese face, goes no heavier than 600.' }],
     'declaration-property-value-disallowed-list': [
-      { 'font-style': ['italic', 'oblique'], content: [/[→←‹›×−⋯↗]/u] },
+      { 'font-style': ['italic', 'oblique'], content: [/[→←‹›×−⋯↗]/u], '/.*/': [RAMP] },
       {
-        message: (property) => (property === 'content'
-          ? 'Draw arrows, crosses and the like with an icon from src/ui/icons.tsx: a typed character takes the font\'s shape and weight, not the site\'s 16px line icons.'
-          : 'Interface text is never italic; emphasis comes from weight and colour.'),
+        message: (property, value) => {
+          if (RAMP.test(value)) {
+            return 'Take colours from the semantic tokens (--text-muted, --accent-warning): the ramps in tokens.css only feed them, so a theme or brand change stays in one file.';
+          }
+          return property === 'content'
+            ? 'Draw arrows, crosses and the like with an icon from src/ui/icons.tsx: a typed character takes the font\'s shape and weight, not the site\'s 16px line icons.'
+            : 'Interface text is never italic; emphasis comes from weight and colour.';
+        },
       },
     ],
     'function-disallowed-list': [['cubic-bezier', 'steps'], { message: 'Take easing from the tokens: every change decelerates with --ease-out and never bounces.' }],
@@ -59,7 +67,12 @@ export default {
     {
       // The token files define the raw values everything else reads, and name the Figma collections they are exported from.
       files: TOKEN_FILES,
-      rules: { 'color-no-hex': null, 'unit-disallowed-list': null, 'function-disallowed-list': null, 'comment-pattern': null },
+      rules: { 'color-no-hex': null, 'unit-disallowed-list': null, 'function-disallowed-list': null, 'comment-pattern': null, 'declaration-property-value-disallowed-list': null },
+    },
+    {
+      // The colour tokens are where every text and its ground are defined, so their contrast is checked there.
+      files: ['src/ui/tokens.css'],
+      rules: { 'aegis/text-contrast': true },
     },
   ],
 };

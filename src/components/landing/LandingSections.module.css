@@ -16,8 +16,8 @@
 .dot { width: var(--size-dot); height: var(--size-dot); border-radius: var(--radius-full); background: var(--half-color, var(--text-muted)); }
 .planned { border: var(--size-stroke) dashed var(--text-faint); background: transparent; }
 
-.title { margin: var(--space-4) 0 var(--space-3); font: var(--type-hero); letter-spacing: -0.01em; }
-.heading { margin: var(--space-3) 0 var(--space-2); font: var(--type-section); }
+.title { margin: var(--space-4) 0 var(--space-3); font: var(--type-hero); letter-spacing: var(--tracking-display); }
+.heading { margin: var(--space-3) 0 var(--space-2); font: var(--type-section); letter-spacing: var(--tracking-display); }
 /* The title breaks between its halves; on a narrow screen a half wider than the line wraps within itself. */
 .titleHalf { white-space: nowrap; }
 .lead { max-width: 32em; margin: 0 auto var(--space-6); }
