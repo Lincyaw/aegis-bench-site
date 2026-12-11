@@ -57,3 +57,7 @@
   .versions > li { grid-template-columns: var(--space-12) 1fr; }
   .versions > li > :last-child { grid-column: 1 / -1; }
 }
+
+/* A Presmium document's slides in the text, at the slides' own shape; the frame fills the figure. */
+.presentation { display: grid; margin: 0 0 var(--space-10); overflow: hidden; border: var(--rule-hairline); border-radius: var(--radius-md); }
+.presentation > iframe { height: 100%; }
