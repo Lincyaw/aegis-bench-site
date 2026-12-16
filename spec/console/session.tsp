@@ -58,7 +58,7 @@ enum Role {
 
 /** What the signed-in member may change, as their role allows; the pages offer only these. */
 model Abilities {
-  /** Draft, publish and restore releases, and draft, submit, review and discard reports */
+  /** Review trajectory analysis, manage releases, and draft, submit, review and discard reports */
   edit: boolean;
 
   /** Manage the members and the settings */

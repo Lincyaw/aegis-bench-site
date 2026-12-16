@@ -4,13 +4,15 @@ import type { Hunt, HuntTrial } from '../../api/types';
 import { LocaleLink } from '../../i18n/LocaleRouting';
 import { consoleRunPath } from '../../routes/consoleRuns';
 import { Tag } from '../../ui/content';
-import { TextLink } from '../../ui/controls';
+import { SmallPill, TextLink } from '../../ui/controls';
 import table from '../../ui/table.module.css';
 import { ModelLabel } from '../model/ModelBadge';
 import styles from './HuntTrialTable.module.css';
 
-/** The trajectories a hunt marked or read, one row each; a row opens its run on this hunt's findings, and its first mark opens the trajectory, the run keeping to the hunt. */
-export function HuntTrialTable({ benchmarkId, hunt, trials }: { benchmarkId: string; hunt: Hunt; trials: HuntTrial[] }) {
+type ReviewAction = { onReview?: (runId: string) => void };
+
+/** Keep the recorded classification, the mark and the editor action separate even when the row stacks. */
+export function HuntTrialTable({ benchmarkId, hunt, trials, onReview }: { benchmarkId: string; hunt: Hunt; trials: HuntTrial[] } & ReviewAction) {
   const { t } = useTranslation();
   return (
     <div className={clsx(table.table, styles.trials)} role="table" aria-label={t('console.analysis.trials')}>
@@ -19,15 +21,15 @@ export function HuntTrialTable({ benchmarkId, hunt, trials }: { benchmarkId: str
         <span role="columnheader">{t('console.analysis.column.entrant')}</span>
         <span role="columnheader">{t('console.analysis.column.verdict')}</span>
         <span role="columnheader">{t('console.analysis.column.facets')}</span>
-        <span role="columnheader">{t('console.analysis.column.marks')}</span>
         <span role="columnheader">{t('console.analysis.column.firstStep')}</span>
+        <span role="columnheader">{t('console.analysis.action')}</span>
       </div>
-      {trials.map(trial => <HuntTrialRow key={trial.run.id} benchmarkId={benchmarkId} hunt={hunt} trial={trial} />)}
+      {trials.map(trial => <HuntTrialRow key={trial.run.id} benchmarkId={benchmarkId} hunt={hunt} trial={trial} onReview={onReview} />)}
     </div>
   );
 }
 
-export function HuntTrialRow({ benchmarkId, hunt, trial }: { benchmarkId: string; hunt: Hunt; trial: HuntTrial }) {
+function HuntTrialRow({ benchmarkId, hunt, trial, onReview }: { benchmarkId: string; hunt: Hunt; trial: HuntTrial } & ReviewAction) {
   const { t } = useTranslation();
   const { run } = trial;
   const nameOf = (facetId: string) => {
@@ -42,18 +44,27 @@ export function HuntTrialRow({ benchmarkId, hunt, trial }: { benchmarkId: string
     <div className={table.row} role="row">
       <span role="cell" className={styles.run}>
         <LocaleLink to={consoleRunPath(benchmarkId, run.id, { tab: 'hunts', hunt: hunt.id })} className="t-label">{run.task.title}</LocaleLink>
-        <span className="t-mono c-faint">{run.task.id} · {t('console.runs.attempt', { attempt: run.attempt })}</span>
+        <span className="t-mono c-muted">{run.id}</span>
+        <span className="t-micro c-muted">{t('console.runs.attempt', { attempt: run.attempt })}</span>
       </span>
       <span role="cell" className={styles.entrant}><ModelLabel model={run.model} /><span className="t-small c-muted">{run.harness.name}</span></span>
-      <span role="cell"><Tag dashed={trial.verdict === 'unread'}>{t(`console.analysis.verdict.${trial.verdict}`)}</Tag></span>
+      <span role="cell" className={styles.status}>
+        <Tag dashed={trial.verdict === 'unread'}>{t(`console.analysis.verdict.${trial.verdict}`)}</Tag>
+        {trial.verdict !== 'unread' && <span className="t-micro c-muted">{trial.review?.account ?? t('console.analysis.source.recorded')}</span>}
+      </span>
       <span role="cell" className={styles.tags}>
+        {trial.confirmedFacets.length === 0 && <span className="t-small c-muted">{t('console.analysis.unassigned')}</span>}
         {trial.confirmedFacets.map(facetId => <Tag key={facetId}>{nameOf(facetId)}</Tag>)}
-        {markedOnly.map(facetId => <Tag key={facetId} dashed>{nameOf(facetId)}</Tag>)}
+        {markedOnly.map(facetId => <span key={facetId} className="t-micro c-muted">{t('console.analysis.markedOnly', { name: nameOf(facetId) })}</span>)}
       </span>
-      <span role="cell" className="t-numeric c-muted">{trial.marks}</span>
       <span role="cell">
-        {trial.firstStep !== undefined && <TextLink className="t-micro" to={consoleRunPath(benchmarkId, run.id, { tab: 'trajectory', step: trial.firstStep, hunt: hunt.id })}>{t('console.analysis.step', { step: trial.firstStep })}</TextLink>}
+        {trial.firstStep !== undefined
+          ? <TextLink className="t-micro" to={consoleRunPath(benchmarkId, run.id, { tab: 'trajectory', step: trial.firstStep, hunt: hunt.id })}>{t('console.analysis.step', { step: trial.firstStep })}</TextLink>
+          : <span className="t-micro c-muted">{t('console.analysis.source.random')}</span>}
       </span>
+      <span role="cell">{onReview
+        ? <SmallPill onClick={() => onReview(run.id)}>{trial.verdict === 'unread' ? t('console.analysis.review') : t('console.analysis.revisit')}</SmallPill>
+        : <TextLink className="t-label" to={consoleRunPath(benchmarkId, run.id, { tab: 'hunts', hunt: hunt.id })}>{t('console.analysis.details')}</TextLink>}</span>
     </div>
   );
 }

@@ -102,14 +102,14 @@ export function SmallPill({ pressed, current, className, ...button }: ComponentP
  * A labelled pill field for a line of text; the label sits above it. A field with a pattern has the browser hold back
  * the form until the text matches, and its hint says what matches.
  */
-export function TextField({ label, type, autoComplete, value, onChange, pattern }: {
-  label: string; type: 'text' | 'password'; autoComplete: string; value: string; onChange: (value: string) => void; pattern?: { regex: string; hint: string };
+export function TextField({ label, type, autoComplete, value, onChange, pattern, required = true }: {
+  label: string; type: 'text' | 'password'; autoComplete: string; value: string; onChange: (value: string) => void; pattern?: { regex: string; hint: string }; required?: boolean;
 }) {
   return (
     <label className={styles.textField}>
       <span className="t-micro c-muted">{label}</span>
       <input
-        className={clsx(styles.pill, styles.large, styles.input)} type={type} autoComplete={autoComplete} required value={value}
+        className={clsx(styles.pill, styles.large, styles.input)} type={type} autoComplete={autoComplete} required={required} value={value}
         pattern={pattern?.regex} title={pattern?.hint} onChange={event => onChange(event.target.value)}
       />
       {pattern && <span className="t-micro c-faint">{pattern.hint}</span>}

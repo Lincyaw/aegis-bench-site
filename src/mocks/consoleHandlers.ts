@@ -10,7 +10,7 @@ import {
   checkResultsOf, consoleEntriesOf, consoleTaskOf, filteredTasksOf, lineageOf, namedTaskOf, referenceFilesOf, revisionComparisonOf, revisionPatchOf, revisionsOf,
   tagCountsOf, taskEntrantRunsOf, taskGradingOf, taskRowOf,
 } from './consoleTasks';
-import { filteredTrialsOf, huntById, huntOf, huntTrialOf, runHuntFindingsOf } from './hunts';
+import { filteredTrialsOf, huntById, huntOf, huntTrialOf, reviewTrial, runHuntFindingsOf } from './hunts';
 import { combinationScopeOf, http, localeOf, pageOf, pageRangeOf, writtenIn } from './protocol';
 import { benchmarksPublishingModel, publishesRun } from './published';
 import { openedIndexes } from './records';
@@ -362,9 +362,40 @@ export const consoleHandlers = [
       return response(404).json({ message: `no hunt ${params.huntId}${facet ? ` with facet ${facet}` : ''} on ${params.benchmarkId}` });
     }
     const locale = localeOf(request);
-    const page = pageOf(filteredTrialsOf(hunt, facet, query.get('verdict') ?? undefined), query, '/console/benchmarks/{benchmarkId}/hunts/{huntId}/trials');
     await delay(100);
-    return response(200).json({ ...page, items: page.items.map(trial => huntTrialOf(params.benchmarkId, trial, locale)) }, writtenIn(locale));
+    const trials = filteredTrialsOf(params.benchmarkId, hunt, {
+      facet, verdict: query.get('verdict') ?? undefined, source: query.get('source') ?? undefined,
+      q: query.get('q') ?? undefined, probe: query.get('probe') ?? undefined, runId: query.get('runId') ?? undefined,
+    });
+    const { offset, limit } = pageRangeOf(query, '/console/benchmarks/{benchmarkId}/hunts/{huntId}/trials');
+    const items = trials.slice(offset, offset + limit).map(trial => huntTrialOf(params.benchmarkId, trial, locale));
+    return response(200).json({ items, total: trials.length, nextRunId: trials[offset + limit]?.runId }, writtenIn(locale));
+  }),
+
+  http.put('/console/benchmarks/{benchmarkId}/hunts/{huntId}/trials/{runId}', async ({ cookies, params, request, response }) => {
+    const user = sessionUserOf(cookies);
+    if (!user) {
+      return response(401).json(SIGN_IN_REQUIRED);
+    }
+    if (!mayEdit(user.role)) {
+      return response(403).json(refusalFor(user, 'editor'));
+    }
+    const input = await request.json();
+    await delay(150);
+    const hunt = hasBenchmark(params.benchmarkId) ? huntById(params.benchmarkId, params.huntId) : undefined;
+    const trial = hunt?.trials.find(candidate => candidate.runId === params.runId);
+    if (!hunt || !trial) {
+      return response(404).json({ message: 'The trial is not part of this analysis.' });
+    }
+    const status = reviewTrial(hunt, trial, input, user.account);
+    if (status === 'conflict') {
+      return response(409).json({ message: 'The trial or its definitions have changed.' });
+    }
+    if (status === 'invalid') {
+      return response(422).json({ message: 'Check the verdict, facets, reason and evidence steps.' });
+    }
+    const locale = localeOf(request);
+    return response(200).json(huntTrialOf(params.benchmarkId, trial, locale), writtenIn(locale));
   }),
 
   http.get('/console/runs/{runId}/hunts', async ({ cookies, params, response }) => {

@@ -15,6 +15,7 @@ export function AnalysisPage() {
   return (
     <div className={styles.page} data-half={benchmark.stage.half}>
       <ConsoleHeader crumbs={[{ label: benchmark.name, to: consoleBenchmarkPath(benchmark.id) }, { label: t('console.analysis.title') }]} title={t('console.analysis.title')} about={t('console.analysis.about')} />
+      {hunts.length === 0 && <p className="t-body c-muted">{t('console.analysis.noHunts')}</p>}
       <ul className={styles.hunts}>
         {hunts.map(hunt => <HuntCard key={hunt.id} benchmarkId={benchmark.id} hunt={hunt} />)}
       </ul>

@@ -17,7 +17,7 @@ import { dateTimeOf } from '../../../i18n/locales';
 import { pathWithSearch, searchOf } from '../../../routes/address';
 import { consoleBenchmarkPath } from '../../../routes/console';
 import { consoleRunReplayPath } from '../../../routes/consoleReplay';
-import { CONSOLE_RUN_TABS, RUN_VIEW_PARAMS, consoleRunsPath, parseConsoleRunView, type ConsoleRunTab, type ConsoleRunView } from '../../../routes/consoleRuns';
+import { CONSOLE_RUN_TABS, EVENT_PAGE_SIZE, RUN_VIEW_PARAMS, consoleRunsPath, parseConsoleRunView, type ConsoleRunTab, type ConsoleRunView } from '../../../routes/consoleRuns';
 import { consoleConstructionPath, consoleTaskPath } from '../../../routes/consoleTasks';
 import { publicRunCounterpartOf } from '../../../routes/publicCounterpart';
 import { defaultRunTab, isRunTab } from '../../../routes/runRecords';
@@ -108,6 +108,7 @@ export function RunTabContent({ benchmark, run, view, onView }: { benchmark: Con
   switch (tab) {
     case 'events': return <RunEventsTab run={run} view={view} onView={onView} onStep={onStep} />;
     case 'usage': return <RunUsageTab run={run} />;
-    case 'hunts': return <RunHuntsTab benchmarkId={benchmark.id} run={run} view={view} onStep={onStep} />;
+    case 'hunts': return <RunHuntsTab benchmarkId={benchmark.id} run={run} view={view} onStep={onStep}
+      onEvent={event => onView({ tab: 'events', event, kind: undefined, q: '', offset: Math.floor((event - 1) / EVENT_PAGE_SIZE) * EVENT_PAGE_SIZE })} />;
   }
 }

@@ -9,8 +9,8 @@ namespace AegisBench.Console;
 /*
  * Trajectory analysis: hunts search every trajectory of a benchmark for the behaviour a question describes. A probe
  * marks positions mechanically; a reader reads a whole trajectory and gives a verdict. A trial a reader confirmed was
- * read; a trial that is only marked was read by nobody, and rests on its probes' precision alone. The console reads
- * what the hunts recorded and changes none of it.
+ * read; a trial that is only marked rests on its probes' precision alone. Manual reviews overlay the original record
+ * in the console. The recorded random sample and double-read calibration remain fixed.
  */
 
 /** A probe of a hunt and how it held up over the hits that were read. */
@@ -20,7 +20,9 @@ model HuntProbe {
   /** How the probe finds positions, such as a pattern over tool calls */
   kind: string;
 
+  /** Distinct marked trajectories, independent of the number of matching steps */
   hits: int32;
+  positions: int32;
   read: int32;
 
   /** Of the hits read, those a reader confirmed */
@@ -62,6 +64,12 @@ model HuntFacet {
 
   /** Trials the facet's probes mark */
   marked: int32;
+  unread: int32;
+  /** Confirmations, partitioned first by sampling and independently by reviewer */
+  markedFinds: int32;
+  randomFinds: int32;
+  otherFinds: int32;
+  manualFinds: int32;
 
   probes: HuntProbe[];
 }
@@ -69,6 +77,11 @@ model HuntFacet {
 /** How much of the benchmark's trajectories the hunt saw, and how much it may have missed. */
 model HuntCoverage {
   trajectories: int32;
+  candidates: int32;
+  pending: int32;
+
+  /** Distinct trajectories confirmed in more than one facet */
+  overlap: int32;
 
   /** Trajectories a reader read */
   read: int32;
@@ -107,6 +120,9 @@ model Hunt {
 
   recordedAt: utcDateTime;
 
+  /** The active set of facet definitions, numbered from one */
+  version: int32;
+
   /** Trials a reader confirmed for any facet */
   found: int32;
 
@@ -127,24 +143,64 @@ enum HuntVerdict {
   unread,
 }
 
+enum HuntSource {
+  marked,
+  random,
+  overlap,
+  manual,
+  recorded,
+}
+
+/** Only the signed-in editor can supply a manual decision, for the exact trial and definitions displayed. */
+model TrialReviewInput {
+  version: int32;
+  revision: int32;
+  verdict: "confirmed" | "cleared";
+  confirmedFacets: string[];
+  why: string;
+  steps: int32[];
+}
+
+model TrialReview {
+  account: string;
+  savedAt: utcDateTime;
+  steps: int32[];
+}
+
+model TrialDecision {
+  revision: int32;
+  verdict: HuntVerdict;
+  confirmedFacets: string[];
+  why?: string;
+  review?: TrialReview;
+  /** A recorded decision before a manual change, if there was one */
+  original?: {
+    verdict: HuntVerdict;
+    confirmedFacets: string[];
+    why?: string;
+  };
+}
+
 /** One trial a hunt marked or read. */
 model HuntTrial {
   run: RunRow;
-  verdict: HuntVerdict;
-
-  /** Facets the reader confirmed */
-  confirmedFacets: string[];
+  ...TrialDecision;
 
   /** Facets the probes marked */
   markedFacets: string[];
 
   marks: int32;
+  markedSteps: int32[];
 
   /** The first marked step, which opens the trajectory where the probes point */
   firstStep?: int32;
 }
 
-model HuntTrialPage is Page<HuntTrial>;
+model HuntTrialPage {
+  ...Page<HuntTrial>;
+  /** The first run on the next page before a review removes an item from this page */
+  nextRunId?: string;
+}
 
 /**
  * A position a probe marked in a trajectory, recognisable without its step number. The mark stands for the first of the
@@ -155,7 +211,7 @@ model TrialMark {
   /** The step of the trajectory, numbered as the run's trajectory numbers it */
   step: int32;
 
-  ...OmitProperties<RunEventRow, "index" | "stepId">;
+  ...OmitProperties<RunEventRow, "stepId">;
   probes: string[];
 }
 
@@ -175,12 +231,22 @@ model RunHuntFinding {
   huntId: string;
   title: string;
   need: string;
-  verdict: HuntVerdict;
-
-  /** The reader's reason, present when a reader read the run */
-  why?: string;
+  ...TrialDecision;
+  marked: boolean;
 
   facets: TrialFacetFinding[];
+}
+
+@error
+model AnalysisConflictError {
+  @statusCode _: 409;
+  message: string;
+}
+
+@error
+model AnalysisInputError {
+  @statusCode _: 422;
+  message: string;
 }
 
 @route("/console/benchmarks/{benchmarkId}/hunts")
@@ -199,10 +265,24 @@ interface ConsoleHunts {
     /** Only the trials marked or confirmed for this facet; every trial when empty */
     @query(#{ explode: true }) facet?: string = "",
 
-    @query(#{ explode: true }) verdict?: HuntVerdict,
+    @query(#{ explode: true }) verdict?: HuntVerdict | "reviewed",
+    @query(#{ explode: true }) source?: HuntSource,
+    @query(#{ explode: true }) probe?: string,
+    @query(#{ explode: true }) q?: string,
+    @query(#{ explode: true }) runId?: string,
     ...PageQuery<25>,
     ...LanguageHeader,
   ): Localized<HuntTrialPage> | SignInRequiredError | NotFoundError;
+
+  @put
+  @route("/{huntId}/trials/{runId}")
+  review(
+    @path benchmarkId: string,
+    @path huntId: string,
+    @path runId: string,
+    @body review: TrialReviewInput,
+    ...LanguageHeader,
+  ): Localized<HuntTrial> | SignInRequiredError | ForbiddenError | NotFoundError | AnalysisConflictError | AnalysisInputError;
 }
 
 @route("/console/runs/{runId}/hunts")

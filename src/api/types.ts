@@ -203,6 +203,9 @@ export type HuntFacet = Schemas['Console.HuntFacet'];
 export type HuntCoverage = Schemas['Console.HuntCoverage'];
 export type Hunt = Schemas['Console.Hunt'];
 export type HuntVerdict = Schemas['Console.HuntVerdict'];
+export type HuntSource = Schemas['Console.HuntSource'];
+export type TrialReviewInput = Schemas['Console.TrialReviewInput'];
+export type TrialDecision = Schemas['Console.TrialDecision'];
 export type HuntTrial = Schemas['Console.HuntTrial'];
 export type TrialMark = Schemas['Console.TrialMark'];
 export type TrialFacetFinding = Schemas['Console.TrialFacetFinding'];
@@ -310,10 +313,14 @@ export interface ModelTaskQuery {
   offset: number;
 }
 
-/** What a hunt's trial list asks for: a facet or all, a verdict or all, and the page. */
+/** What a hunt's trial list asks for, with an optional exact run for returning to an earlier review. */
 export interface HuntTrialQuery {
   facet?: string;
-  verdict?: HuntVerdict;
+  verdict?: HuntVerdict | 'reviewed';
+  source?: HuntSource;
+  probe?: string;
+  runId?: string;
+  q?: string;
   offset: number;
 }
 

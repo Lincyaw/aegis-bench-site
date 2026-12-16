@@ -5,7 +5,7 @@ import { SITE_QUERY, api, languageHeader, nextPageOffset, responseBody } from '.
 import { ApiError } from './errors';
 import type {
   ChangelogQuery, CombinationScope, ConsoleRunQuery, ConsoleTaskQuery, DraftUpdate, HuntTrialQuery, Invitation, ModelTaskQuery, NewReport, PublishRequest, ReportDraft,
-  ReportEdit, ReportStatus, ReviewRequest, Role, RunEventQuery, SessionState, SettingsChange, SignInRequest, TableRowQuery, TaskOrder, TaskVersionRef,
+  ReportEdit, ReportStatus, ReviewRequest, Role, RunEventQuery, SessionState, SettingsChange, SignInRequest, TableRowQuery, TaskOrder, TaskVersionRef, TrialReviewInput,
 } from './types';
 
 /** Every console query key starts with this, so signing in or out can drop what the previous session read. */
@@ -424,9 +424,32 @@ export function useHuntTrials(benchmarkId: string, huntId: string, query: HuntTr
   return useSuspenseQuery({
     queryKey: [CONSOLE_QUERY, 'huntTrials', benchmarkId, huntId, query, pageSize, locale],
     queryFn: () => responseBody(api.GET('/console/benchmarks/{benchmarkId}/hunts/{huntId}/trials', {
-      params: { path: { benchmarkId, huntId }, query: { facet: query.facet, verdict: query.verdict, offset: query.offset, limit: pageSize }, header: languageHeader(locale) },
+      params: { path: { benchmarkId, huntId }, query: { ...query, limit: pageSize }, header: languageHeader(locale) },
     })),
   }).data;
+}
+
+async function refreshHunt(client: QueryClient, benchmarkId: string, huntId: string) {
+  await Promise.all([
+    client.invalidateQueries({ queryKey: [CONSOLE_QUERY, 'hunts', benchmarkId] }),
+    client.invalidateQueries({ queryKey: [CONSOLE_QUERY, 'huntTrials', benchmarkId, huntId] }),
+    client.invalidateQueries({ queryKey: [CONSOLE_QUERY, 'runHunts'] }),
+  ]);
+}
+
+export function useReviewTrial(benchmarkId: string, huntId: string, runId: string) {
+  const client = useQueryClient();
+  const locale = useLocale();
+  return useMutation({
+    mutationFn: (body: TrialReviewInput) => responseBody(api.PUT('/console/benchmarks/{benchmarkId}/hunts/{huntId}/trials/{runId}', {
+      params: { path: { benchmarkId, huntId, runId }, header: languageHeader(locale) }, body,
+    })),
+    onSettled: (_data, error) => {
+      if (!error || (error instanceof ApiError && error.status === 409)) {
+        return refreshHunt(client, benchmarkId, huntId);
+      }
+    },
+  });
 }
 
 export function useRunHunts(runId: string) {
