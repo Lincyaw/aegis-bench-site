@@ -2,6 +2,20 @@ import type { Span, TracesView } from '../../api/types';
 
 /** Milliseconds in one of each unit a column of durations may count in. */
 export const MILLISECONDS_PER: Record<TracesView['durationUnit'], number> = { nanoseconds: 1e-6, microseconds: 1e-3, milliseconds: 1, seconds: 1000 };
+export const UNIT_SYMBOL: Record<TracesView['durationUnit'], string> = { nanoseconds: 'ns', microseconds: 'µs', milliseconds: 'ms', seconds: 's' };
+
+/** Preserve precision below a millisecond instead of subtracting two truncated Date objects. */
+export function durationText(value: unknown, unit: TracesView['durationUnit']): string {
+  const raw = cellText(value);
+  const ms = Number(raw) * MILLISECONDS_PER[unit];
+  if (!raw || !Number.isFinite(ms)) {
+    return raw;
+  }
+  if (ms > 0 && ms < 0.001) {
+    return '<0.001 ms';
+  }
+  return ms >= 1000 ? `${Number((ms / 1000).toFixed(3))} s` : `${Number(ms.toFixed(3))} ms`;
+}
 
 /** A cell's value as text: text as it is, anything else as JSON. */
 export function cellText(value: unknown): string {

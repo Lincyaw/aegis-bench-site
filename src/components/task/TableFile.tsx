@@ -7,10 +7,10 @@ import { LocaleLink } from '../../i18n/LocaleRouting';
 import { LIST_SEPARATOR } from '../../routes/comparison';
 import { TABLE_PAGE_SIZE, type TableReading, type TableReadingView } from '../../routes/tables';
 import { Loading } from '../../ui/content';
-import { ScopeChip, SearchField, SegmentedControl, Select, TextLink } from '../../ui/controls';
+import { CopyButton, ScopeChip, SearchField, SegmentedControl, Select, SmallPill, TextLink, ToggleChip } from '../../ui/controls';
 import { Pager } from '../../ui/navigation';
 import { TraceWaterfall } from '../replay/TraceWaterfall';
-import { cellText, clockText, spansOf } from './tableRows';
+import { UNIT_SYMBOL, cellText, clockText, durationText, spansOf } from './tableRows';
 import type { TaskFileAddress, TaskFileSource } from './TaskFileBrowser';
 import styles from './TableFile.module.css';
 
@@ -36,6 +36,11 @@ export function TableFile(context: TableContext) {
   const navigate = useLocalizedNavigate();
   const { table, reading, path, addressOf } = context;
   const readings: TableReading[] = ['table', ...table.views.map(view => view.kind)];
+  const [examples, setExamples] = useState(false);
+  const [original, setOriginal] = useState(false);
+  const trace = table.views.find(view => view.kind === 'traces');
+  const invalid = reading.equals.find(condition => !validCondition(table, condition));
+  const invalidSearch = reading.search && !table.columns.some(column => column.name === reading.searchIn);
   const go = (next: Partial<TableReadingView>) => navigate(addressOf(path, { ...reading, offset: 0, ...next }));
   return (
     <div className={styles.table}>
@@ -46,15 +51,62 @@ export function TableFile(context: TableContext) {
             choices={readings.map(value => ({ value, label: t(`tasks.readings.${value}`) }))}
           />
         )}
-        <ColumnSearch key={reading.reading} context={context} onSearch={(searchIn, search) => go({ searchIn, search: search || undefined })} />
+        <ColumnSearch key={JSON.stringify([path, reading.reading, reading.searchIn, reading.search])} context={context} onSearch={(searchIn, search) => go({ searchIn, search: search || undefined })} />
+        <SmallPill aria-expanded={examples} onClick={() => setExamples(!examples)}>{t('tasks.conditions')}</SmallPill>
+        {trace && reading.reading === 'table' && <ToggleChip pressed={original} onToggle={() => setOriginal(!original)}>{t('tasks.rawDuration', { unit: UNIT_SYMBOL[trace.durationUnit] })}</ToggleChip>}
+        {reading.search && <ScopeChip name={t('tasks.contains', { column: reading.searchIn, value: reading.search })} to={addressOf(path, { ...reading, offset: 0, searchIn: undefined, search: undefined })} />}
         {reading.equals.map(condition => (
           <ScopeChip key={condition} name={condition} to={addressOf(path, { ...reading, offset: 0, equals: reading.equals.filter(other => other !== condition) })} />
         ))}
       </div>
-      <Suspense fallback={<Loading />}>
-        <TableReadingRows context={context} />
-      </Suspense>
+      {examples && <Suspense fallback={<Loading />}><ExactFilter key={path} context={context} onAdd={condition => go({ equals: [...new Set([...reading.equals, condition])] })} /></Suspense>}
+      {invalid !== undefined || invalidSearch ? <p className="t-small c-bad" role="alert">{t('tasks.invalidField', { condition: invalid ?? reading.searchIn })}</p> : (
+        <Suspense fallback={<Loading />}>
+          <TableReadingRows context={context} original={original} />
+        </Suspense>
+      )}
     </div>
+  );
+}
+
+function validCondition(table: TableShape, condition: string) {
+  const at = condition.indexOf('=');
+  return at > 0 && at < condition.length - 1 && !condition.includes(LIST_SEPARATOR) && table.columns.some(column => column.name === condition.slice(0, at));
+}
+
+/** Examples come from the first unfiltered page, so they remain available even on an empty search. */
+function ExactFilter({ context, onAdd }: { context: TableContext; onAdd: (condition: string) => void }) {
+  const { t } = useTranslation();
+  const { source, path, table } = context;
+  const sample = source.useRows({ path, equals: [], contains: [], offset: 0, limit: TABLE_PAGE_SIZE }).items[0];
+  const [condition, setCondition] = useState('');
+  const [invalid, setInvalid] = useState(false);
+  const candidates = table.views.flatMap(view => [view.source, view.kind === 'logs' ? view.level : view.status]);
+  const fields = [...new Set([...candidates, ...table.columns.map(column => column.name)])];
+  const examples = sample ? fields.filter(field => sample[field] != null).map(field => `${field}=${cellText(sample[field])}`)
+    .filter(value => value.length < 56 && validCondition(table, value)).slice(0, 2) : [];
+  const change = (value: string) => {
+    setInvalid(false);
+    setCondition(value);
+  };
+  return (
+    <form className={styles.conditions} onSubmit={event => {
+      event.preventDefault();
+      if (validCondition(table, condition)) {
+        onAdd(condition);
+        change('');
+      } else {
+        setInvalid(true);
+      }
+    }}>
+      <p className="t-micro c-muted">{t('tasks.conditionHelp')}</p>
+      <div className={styles.toolbar}>
+        <SearchField className={styles.searchField} label={t('tasks.condition')} value={condition} onChange={change} />
+        <SmallPill type="submit">{t('tasks.addCondition')}</SmallPill>
+        {examples.map(example => <SmallPill key={example} className={styles.example} onClick={() => change(example)}>{example}</SmallPill>)}
+      </div>
+      {invalid && <p role="alert" className="t-small c-bad">{t('tasks.invalidField', { condition })}</p>}
+    </form>
   );
 }
 
@@ -80,12 +132,13 @@ export function ColumnSearch({ context, onSearch }: { context: TableContext; onS
     <form className={styles.search} onSubmit={submit}>
       <Select label={t('tasks.searchIn')} variant="quiet" value={column} onChange={setColumn} choices={table.columns.map(({ name }) => ({ value: name, label: name }))} />
       <SearchField className={styles.searchField} label={t('tasks.search', { column })} value={text} onChange={setText} />
+      <SmallPill type="submit">{t('tasks.find')}</SmallPill>
     </form>
   );
 }
 
 /** The rows the address asks for, drawn the way it reads them, and the pager under them. */
-export function TableReadingRows({ context }: { context: TableContext }) {
+export function TableReadingRows({ context, original }: { context: TableContext; original: boolean }) {
   const { t } = useTranslation();
   const { source, path, reading, table, addressOf } = context;
   const page = source.useRows({
@@ -98,12 +151,13 @@ export function TableReadingRows({ context }: { context: TableContext }) {
     switch (view?.kind) {
       case 'logs': return <LogRows context={context} view={view} page={page} />;
       case 'traces': return <TraceRows context={context} view={view} page={page} />;
-      case undefined: return <PlainRows context={context} page={page} />;
+      case undefined: return <PlainRows context={context} page={page} original={original} />;
     }
   })();
   return (
     <>
-      {page.total === 0 ? <p className="t-small c-faint">{t('tasks.noRows')}</p> : rows}
+      {page.total === 0 ? <p role="status" className="t-small c-muted">{t('tasks.noRows')}</p> : rows}
+      {page.total > 0 && page.total <= TABLE_PAGE_SIZE && <p role="status" className="t-micro c-muted">{t('tasks.rows', { from: 1, to: page.items.length, total: page.total.toLocaleString() })}</p>}
       {page.total > TABLE_PAGE_SIZE && (
         <Pager
           label={t('tasks.rows', { from: reading.offset + 1, to: reading.offset + page.items.length, total: page.total.toLocaleString() })}
@@ -117,11 +171,11 @@ export function TableReadingRows({ context }: { context: TableContext }) {
 }
 
 /** A cell, cut when long; a value the column holds again can keep the rows that have it. */
-export function Cell({ context, column, value }: { context: TableContext; column: string; value: unknown }) {
+export function Cell({ context, column, value, display }: { context: TableContext; column: string; value: unknown; display?: string }) {
   const { t } = useTranslation();
   const { path, reading, addressOf } = context;
   const text = cellText(value);
-  const shown = text.length > CELL_TEXT_LENGTH ? `${text.slice(0, CELL_TEXT_LENGTH)}…` : text;
+  const shown = display ?? (text.length > CELL_TEXT_LENGTH ? `${text.slice(0, CELL_TEXT_LENGTH)}…` : text);
   const condition = `${column}=${text}`;
   // The address joins conditions with the list separator, so a value holding it cannot be one.
   const keeps = text !== '' && text.length <= CELL_TEXT_LENGTH && !text.includes(LIST_SEPARATOR) && !reading.equals.includes(condition);
@@ -131,17 +185,30 @@ export function Cell({ context, column, value }: { context: TableContext; column
 }
 
 /** The rows as they are: a column for each of the file's columns, its type under its name. */
-export function PlainRows({ context, page }: { context: TableContext; page: TableRowPage }) {
+export function PlainRows({ context, page, original }: { context: TableContext; page: TableRowPage; original: boolean }) {
+  const { t } = useTranslation();
   const { columns } = context.table;
+  const trace = context.table.views.find(view => view.kind === 'traces');
   return (
     <div className={styles.scroll}>
       <table className={styles.grid}>
         <thead>
-          <tr>{columns.map(column => <th key={column.name}><span className="t-micro">{column.name}</span><span className="t-mono c-faint">{column.type}</span></th>)}</tr>
+          <tr>{columns.map(column => <th key={column.name}><span className="t-micro">{column.name}</span>
+            <span className="t-mono c-faint">{column.type}{trace?.duration === column.name && ` · ${UNIT_SYMBOL[trace.durationUnit]}`}</span>
+          </th>)}</tr>
         </thead>
         <tbody>
           {page.items.map((row, index) => (
-            <tr key={index}>{columns.map(column => <td key={column.name} className="t-mono"><Cell context={context} column={column.name} value={row[column.name]} /></td>)}</tr>
+            <tr key={index}>{columns.map(column => {
+              const value = row[column.name];
+              const unit = trace?.duration === column.name ? trace.durationUnit : undefined;
+              return (
+                <td key={column.name} className="t-mono">
+                  <Cell context={context} column={column.name} value={value} display={unit && !original ? durationText(value, unit) : undefined} />
+                  {unit && value != null && <CopyButton compact key={cellText(value)} label={t('tasks.copyDuration', { value: cellText(value), unit: UNIT_SYMBOL[unit] })} text={() => cellText(value)} />}
+                </td>
+              );
+            })}</tr>
           ))}
         </tbody>
       </table>
@@ -207,14 +274,14 @@ export function TraceRows({ context, view, page }: { context: TableContext; view
     <>
       <p className="t-micro c-faint">{t('tasks.pickTrace', { column: view.trace })}</p>
       <ol className={styles.spans}>
-        {spansOf(view, page.items).map(span => {
-          const milliseconds = Date.parse(span.end) - Date.parse(span.start);
+        {spansOf(view, page.items).map((span, index) => {
+          const duration = page.items[index][view.duration];
           return (
             <li key={`${span.traceId}:${span.spanId}`} className={styles.span} data-status={span.status}>
               <span className="t-mono c-faint">{clockText(span.start)}</span>
               <span className="t-small">{span.node}</span>
               <span className={clsx(styles.message, 't-mono')}>{span.name}</span>
-              <span className="t-mono c-muted">{milliseconds.toFixed(1)} ms</span>
+              <span className="t-mono c-muted" title={`${cellText(duration)} ${UNIT_SYMBOL[view.durationUnit]}`}>{durationText(duration, view.durationUnit)}</span>
               <LocaleLink className={clsx(styles.cell, styles.keep, 't-mono')} to={addressOf(path, { reading: 'traces', equals: [`${view.trace}=${span.traceId}`] })}>{span.traceId}</LocaleLink>
             </li>
           );

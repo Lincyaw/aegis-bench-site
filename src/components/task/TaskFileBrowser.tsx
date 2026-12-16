@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { FileTag, TableRowPage, TableRowQuery, TaskFile } from '../../api/types';
 import type { TableReadingView } from '../../routes/tables';
 import { Loading, Tag } from '../../ui/content';
-import { ChevronIcon, IconButton, MoreButton } from '../../ui/controls';
+import { ChevronIcon, CopyButton, IconButton, MoreButton } from '../../ui/controls';
 import { useDetailLayout } from '../../ui/detailLayout';
 import { Hint, InfoHint } from '../../ui/hint';
 import { CloseIcon } from '../../ui/icons';
@@ -152,6 +152,8 @@ export function EntryRow({ tree, entry }: { tree: Tree; entry: BrowsedEntry }) {
     <button
       type="button"
       className={clsx(styles.entry, directory && styles.directory)}
+      title={entry.path}
+      data-path={entry.path}
       disabled={closed}
       aria-expanded={directory && !closed ? expanded : undefined}
       aria-current={current ? 'true' : undefined}
@@ -159,11 +161,11 @@ export function EntryRow({ tree, entry }: { tree: Tree; entry: BrowsedEntry }) {
     >
       <span className={styles.chevron}>{directory && !closed && <ChevronIcon />}</span>
       <span className={clsx(styles.name, 't-small')}>{nameOf(entry.path)}{directory && '/'}</span>
-      <span className={styles.aside}>
+      {(entry.tags.length > 0 || entry.mark || entry.size !== undefined) && <span className={styles.aside}>
         <FileTags tags={entry.tags} />
         {entry.mark && <Tag dashed>{entry.mark.label}</Tag>}
         {entry.size !== undefined && <span className="t-micro c-faint">{formatSize(entry.size)}</span>}
-      </span>
+      </span>}
     </button>
   );
 }
@@ -175,6 +177,7 @@ export function FileTags({ tags }: { tags: FileTag[] }) {
     <Hint key={`${tag.name}:${tag.label}`} content={tag.partial ? <span className={styles.lines}>{t('tasks.partialAbout', { name: tag.name })}{'\n'}{tag.about}</span> : tag.about}>
       <span className={styles.tag}>
         <Tag accent={tag.tone === 'accent'} dashed={tag.tone === 'dashed' || tag.partial}>
+          {tag.tone === 'accent' && t('tasks.agentTag')}
           {tag.partial ? t('tasks.partialTag', { name: tag.name }) : t('tasks.tag', { name: tag.name, label: tag.label })}
         </Tag>
       </span>
@@ -191,14 +194,21 @@ export function FileView({ source, path, reading, addressOf, onClose }: {
 }) {
   const { t } = useTranslation();
   const file = source.useFile(path);
-  const kind = file.table ? `${t('tasks.asTable')} · ${t('tasks.tableSize', { rows: file.table.rows.toLocaleString(), columns: file.table.columns.length })}` : undefined;
+  const { table } = file;
   return (
     <div className={styles.file}>
       <header className={styles.fileHead}>
-        <span className={styles.filePath}><span className="t-mono">{file.path}</span><FileTags tags={file.tags} /></span>
-        <span className={clsx(styles.fileKind, 't-micro c-faint')}>{formatSize(file.size)}{kind && ` · ${kind}`}</span>
+        <span className={styles.filePath}><span className="t-mono">{file.path}</span><CopyButton compact label={t('tasks.copyPath')} text={() => file.path} /></span>
         {onClose && <IconButton label={t('ui.closeDetail')} variant="quiet" size="small" onClick={onClose}><CloseIcon /></IconButton>}
       </header>
+      <p className={clsx(styles.fileKind, 't-micro c-muted')}>
+        <span>{t('tasks.sourceSize', { size: formatSize(file.size) })}</span>
+        {table && <span>{t('tasks.asTable', { size: formatSize(table.previewBytes) })} · {t('tasks.tableSize', { rows: table.rows.toLocaleString(), columns: table.columns.length })}</span>}
+      </p>
+      {file.tags.length > 0 && <div className={styles.filePath}>
+        <FileTags tags={file.tags} />
+        {file.tags.some(tag => tag.tone === 'accent') && <span className="t-micro c-muted">{t('tasks.agentAccess')}</span>}
+      </div>}
       {file.truncated && <p className="t-micro c-faint">{t('tasks.truncated')}</p>}
       {file.table && <TableFile source={source} path={file.path} table={file.table} reading={reading} addressOf={addressOf} />}
       {!file.table && (file.text === undefined ? <p className="t-small c-faint">{t('tasks.binary')}</p> : <SourceFile path={file.path} text={file.text} />)}

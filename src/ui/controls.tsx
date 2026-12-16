@@ -1,6 +1,6 @@
 import * as RadixSelect from '@radix-ui/react-select';
 import { clsx } from 'clsx';
-import { useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Locale } from '../i18n/locales';
 import { LocaleLink } from '../i18n/LocaleRouting';
@@ -134,9 +134,15 @@ export function ToggleChip({ pressed, onToggle, disabled = false, children }: { 
 }
 
 /** Copies a text and confirms beside the button, drawing a check, once the text is on the clipboard. */
-export function CopyButton({ label, text }: { label: string; text: () => string }) {
+export function CopyButton({ label, text, compact }: { label: string; text: () => string; compact?: boolean }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (copied) {
+      const timer = window.setTimeout(() => setCopied(false), 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [copied]);
   async function copy() {
     const value = text();
     if (navigator.clipboard) {
@@ -151,7 +157,7 @@ export function CopyButton({ label, text }: { label: string; text: () => string 
     input.readOnly = true;
     input.style.position = 'fixed';
     input.style.opacity = '0';
-    document.body.append(input);
+    (previous?.closest('dialog') ?? document.body).append(input);
     input.select();
     try {
       setCopied(document.execCommand('copy'));
@@ -161,6 +167,16 @@ export function CopyButton({ label, text }: { label: string; text: () => string 
         previous.focus({ preventScroll: true });
       }
     }
+  }
+  if (compact) {
+    return (
+      <span className={styles.copy}>
+        <Hint content={copied ? t('ui.copied') : label}>
+          <IconButton variant="quiet" size="small" label={label} onClick={() => void copy()}>{copied ? <CheckIcon /> : <CopyIcon />}</IconButton>
+        </Hint>
+        {copied && <span className="visually-hidden" role="status">{t('ui.copied')}</span>}
+      </span>
+    );
   }
   return (
     <span className={styles.copy}>
