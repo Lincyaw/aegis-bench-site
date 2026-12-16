@@ -4,7 +4,6 @@
 /* The toolbar wraps once its controls outgrow the window, the legend keeping to the end of its row. */
 .toolbar { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3) 0; }
 .crumbs { margin-right: var(--space-3); white-space: nowrap; }
-.legend { margin-left: auto; }
 
 .browser {
   display: grid;
@@ -17,6 +16,7 @@
 }
 /* Rules that change a pane's own layout are qualified by the browser, so they win whatever order the stylesheets load in. */
 .browser .stacked { flex-direction: column; align-items: flex-start; gap: var(--space-px); }
+.failure { display: flex; grid-column: 1 / -1; align-items: center; align-self: start; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-4); overflow-wrap: anywhere; }
 .back { padding-bottom: var(--space-2); }
 
 /*
@@ -28,7 +28,7 @@
 .taskHead > :last-child { margin-left: auto; }
 
 .combination { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-bottom: var(--rule-hairline); }
-.comboName { display: flex; align-items: center; gap: var(--space-2); }
+.comboName { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; overflow-wrap: anywhere; }
 .comboName > :last-child { margin-left: auto; }
 
 .detail { padding: 0 var(--space-6) var(--space-5); overflow-y: auto; overscroll-behavior: contain; }

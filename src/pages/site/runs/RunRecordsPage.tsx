@@ -1,4 +1,6 @@
-import { Suspense, useDeferredValue } from 'react';
+import { QueryErrorResetBoundary } from '@tanstack/react-query';
+import { Suspense, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ErrorBoundary } from 'react-error-boundary';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -12,9 +14,8 @@ import { COMPARISON_LEGEND_KEY } from '../../../components/comparison/Comparison
 import { RunComparison, TaskInput } from '../../../components/comparison/TaskComparison';
 import { CombinationLabel, VendorBadge } from '../../../components/model/ModelBadge';
 import { HuggingFaceBoundary } from '../../../components/run/HuggingFace';
-import { OUTCOME_LEGEND_KEY, OutcomeLegend } from '../../../components/run/OutcomeLegend';
 import {
-  CombinationColumn, Pane, PaneEmpty, PaneHead, PaneList, PaneMore, PassRateText, RunChips, TaskColumn,
+  AttemptCounts, AttemptKey, CombinationColumn, Pane, PaneEmpty, PaneHead, PaneList, PaneMore, PassRateText, RunChips, TaskColumn,
 } from '../../../components/run/RunRecords';
 import { combinationName } from '../../../components/result/presentation';
 import { EVERY_CHOICE, searchOf } from '../../../routes/address';
@@ -24,9 +25,9 @@ import {
   runRecordsLevel, runRecordsPath, withCombination, withDetail, withFilter, withMode, withRecordsView, withRun, withSearch, withTask,
   type RunRecordsLevel, type RunRecordsQuery,
 } from '../../../routes/runRecords';
-import { INSTRUCTION_PATH, taskFilesPath } from '../../../routes/site';
+import { INSTRUCTION_PATH, benchmarkPath, taskFilesPath } from '../../../routes/site';
 import { Loading } from '../../../ui/content';
-import { BackButton, ScopeChip, SearchField, SegmentedControl, Select, TextLink } from '../../../ui/controls';
+import { BackButton, Button, ScopeChip, SearchField, SegmentedControl, Select, SmallPill, TextLink } from '../../../ui/controls';
 import { NARROW_QUERY, useMediaQuery } from '../../../ui/media';
 import { Breadcrumbs } from '../../../ui/navigation';
 import { RunDetailPanel } from './RunDetailPanel';
@@ -42,32 +43,85 @@ export function RunRecordsPage() {
   const [search, setSearch] = useSearchParams();
   const narrow = useMediaQuery(NARROW_QUERY);
   const benchmark = useBenchmark(benchmarkId);
-  const query = parseRunRecordsQuery(search);
+  const query = useMemo(() => parseRunRecordsQuery(search), [search]);
+  const saved = useRef(new Map<string, RunRecordsQuery>());
+  const [recent, setRecent] = useState<{ benchmarkId: string; query: RunRecordsQuery }>();
+  const key = (task: string) => JSON.stringify([benchmark.id, task]);
   const level = runRecordsLevel(query, narrow);
   const update = (next: RunRecordsQuery) => {
+    // Remember an explicit selection per task, never a default run inferred for a new search.
+    if (query.by === 'task' && query.task) {
+      saved.current.set(key(query.task), query);
+      if (query.compared.length && (next.by !== query.by || next.task !== query.task)) {
+        setRecent({ benchmarkId: benchmark.id, query: { ...query, mode: 'compare' } });
+      } else if (!query.compared.length && recent?.query.task === query.task) {
+        setRecent(undefined);
+      }
+    }
+    if (next.by === 'task' && next.task && !next.compared.length && (query.by !== next.by || next.task !== query.task)) {
+      const previous = saved.current.get(key(next.task));
+      if (previous?.compared.length) {
+        const { compared, panel, labels, expand, allChecks, mode } = previous;
+        next = { ...next, compared, panel, labels, expand, allChecks, mode };
+      }
+    }
     const sameChoice = next.by === query.by && next.combination === query.combination && next.task === query.task && next.run === query.run && next.mode === query.mode;
     // Only a narrow window replacing one level with another starts again from the top.
-    setSearch(searchOf(RUN_RECORDS_PARAMS, next), { replace: sameChoice, preventScrollReset: runRecordsLevel(next, narrow) === level });
+    // Commit the field first so a deferred list can announce that it is still showing the previous response.
+    const filtering = next.q !== query.q || next.outcome !== query.outcome || (next.by === 'task' && next.combination !== query.combination);
+    setSearch(searchOf(RUN_RECORDS_PARAMS, next), { replace: sameChoice, preventScrollReset: runRecordsLevel(next, narrow) === level, flushSync: filtering });
   };
   const compare = (next: RunRecordsQuery) => setSearch(searchOf(RUN_RECORDS_PARAMS, next), COMPARISON_NAVIGATE_OPTIONS);
   return (
     <div className={styles.workspace} data-half={benchmark.stage.half}>
-      <RunToolbar benchmark={benchmark} query={query} onQuery={update} />
+      <RunToolbar benchmark={benchmark} query={query} onQuery={update} recent={recent?.benchmarkId === benchmark.id ? recent.query : undefined} />
       <div className={styles.browser}>
-        {query.by === 'task' && <TaskView benchmark={benchmark} query={query} level={level} onQuery={update} onCompare={compare} />}
-        {query.by === 'model' && (query.combination || !query.task || !query.run
-          ? <ModelView benchmark={benchmark} query={query} level={level} onQuery={update} />
-          : (
-            <Suspense fallback={<Loading />}>
-              <RunModelView benchmark={benchmark} query={query} task={query.task} run={query.run} level={level} onQuery={update} />
-            </Suspense>
-          ))}
+        <RecordResults key={benchmark.id} query={query} onQuery={update}>
+          {query.by === 'task' && <TaskView benchmark={benchmark} query={query} level={level} onQuery={update} onCompare={compare} />}
+          {query.by === 'model' && (query.combination || !query.task || !query.run
+            ? <ModelView benchmark={benchmark} query={query} level={level} onQuery={update} />
+            : <RunModelView benchmark={benchmark} query={query} task={query.task} run={query.run} level={level} onQuery={update} />)}
+        </RecordResults>
       </div>
     </div>
   );
 }
 
-export function RunToolbar({ benchmark, query, onQuery }: { benchmark: BenchmarkDetail; query: RunRecordsQuery; onQuery: (query: RunRecordsQuery) => void }) {
+/** Keep filters usable when a request fails and offer the last successfully displayed scope. */
+function RecordResults({ query, onQuery, children }: { query: RunRecordsQuery; onQuery: (query: RunRecordsQuery) => void; children: ReactNode }) {
+  const { t } = useTranslation();
+  const [last, setLast] = useState<RunRecordsQuery>();
+  const scope = last && [last.q, last.combination, last.outcome ? t(`runs.filter.${last.outcome}`) : t('runs.filter.all'), last.task].filter(Boolean).join(' · ');
+  return (
+    <QueryErrorResetBoundary>
+      {({ reset }) => (
+        <ErrorBoundary resetKeys={[query]} onReset={reset} fallbackRender={({ resetErrorBoundary }) => (
+          <div role="alert" className={styles.failure}>
+            <span className="t-small">{t('runs.retryResults')}</span>
+            <Button variant="line" size="medium" onClick={() => resetErrorBoundary()}>{t('ui.retry')}</Button>
+            {last && scope && <BackButton onClick={() => onQuery(last)}>{t('runs.previousScope', { scope })}</BackButton>}
+          </div>
+        )}>
+          <Suspense fallback={<Pane><Loading /></Pane>}>
+            {children}
+            <DisplayedScope query={query} onReady={setLast} />
+          </Suspense>
+        </ErrorBoundary>
+      )}
+    </QueryErrorResetBoundary>
+  );
+}
+
+function DisplayedScope({ query, onReady }: { query: RunRecordsQuery; onReady: (query: RunRecordsQuery) => void }) {
+  // Mark the deferred render only after the suspended request has resolved.
+  const displayed = useDeferredValue(query);
+  useEffect(() => { onReady(displayed); }, [displayed, onReady]);
+  return null;
+}
+
+export function RunToolbar({ benchmark, query, onQuery, recent }: {
+  benchmark: BenchmarkDetail; query: RunRecordsQuery; onQuery: (query: RunRecordsQuery) => void; recent?: RunRecordsQuery;
+}) {
   const { t } = useTranslation();
   const combinations = useCombinations(benchmark.id);
   return (
@@ -98,7 +152,10 @@ export function RunToolbar({ benchmark, query, onQuery }: { benchmark: Benchmark
           onChange={outcome => onQuery(withFilter(query, { combination: query.combination, outcome: outcome === EVERY_CHOICE ? undefined : outcome }))}
         />
       )}
-      <OutcomeLegend storageKey={OUTCOME_LEGEND_KEY} className={styles.legend} />
+      {recent && (query.by === 'model' || query.task !== recent.task) && (
+        <SmallPill onClick={() => onQuery(recent)}>{t('runs.restore', { task: recent.task, count: recent.compared.length })}</SmallPill>
+      )}
+      <AttemptKey />
     </header>
   );
 }
@@ -108,20 +165,22 @@ export function TaskView({ benchmark, query, level, onQuery, onCompare }: {
   benchmark: BenchmarkDetail; query: RunRecordsQuery; level: RunRecordsLevel; onQuery: (query: RunRecordsQuery) => void; onCompare: (query: RunRecordsQuery) => void;
 }) {
   // The list keeps showing the last results while a new search or filter loads; a combination's pass rates are its own.
-  const taskPages = useTaskPages(benchmark.id, useDeferredValue(query.q), useDeferredValue(query.combination), useDeferredValue(query.outcome), TASK_PAGE_SIZE);
-  if (taskPages.isFetchNextPageError) {
-    throw taskPages.error;
-  }
+  const q = useDeferredValue(query.q);
+  const combination = useDeferredValue(query.combination);
+  const outcome = useDeferredValue(query.outcome);
+  const busy = q !== query.q || combination !== query.combination || outcome !== query.outcome;
+  const taskPages = useTaskPages(benchmark.id, q, combination, outcome, TASK_PAGE_SIZE);
   const tasks: TaskPage = { items: taskPages.data.pages.flatMap(page => page.items), total: taskPages.data.pages[0].total };
   const taskId = query.task ?? (level === 'threePanes' ? tasks.items[0]?.id : undefined);
   return (
     <>
       {(level === 'threePanes' || level === 'list') && (
-        <TaskColumn tasks={tasks} currentTask={taskId} onTask={task => onQuery(withTask(query, task))} loadingMore={taskPages.isFetchingNextPage} onMore={() => void taskPages.fetchNextPage()} />
+        <TaskColumn tasks={tasks} total={benchmark.taskCount} busy={busy} currentTask={taskId} onTask={task => onQuery(withTask(query, task))}
+          loadingMore={taskPages.isFetchingNextPage} failed={taskPages.isFetchNextPageError} onMore={() => void taskPages.fetchNextPage()} />
       )}
       {level !== 'list' && taskId && (
         <Suspense fallback={<Pane><Loading /></Pane>}>
-          <TaskArea benchmark={benchmark} taskId={taskId} query={query} level={level} onQuery={onQuery} onCompare={onCompare} />
+          <TaskArea benchmark={benchmark} taskId={taskId} query={{ ...query, task: taskId }} level={level} onQuery={onQuery} onCompare={onCompare} />
         </Suspense>
       )}
     </>
@@ -139,34 +198,43 @@ export function TaskArea({ benchmark, taskId, query, level, onQuery, onCompare }
 }) {
   const { t } = useTranslation();
   // The runs in view stay while another filter's load.
-  const { task, runsPerTask, combinations } = useTaskRuns(benchmark.id, taskId, useDeferredValue(query.combination), useDeferredValue(query.outcome));
-  const runId = query.run ?? (level === 'threePanes' ? defaultRunId(combinations.flatMap(combination => combination.runs)) : undefined);
+  const combination = useDeferredValue(query.combination);
+  const outcome = useDeferredValue(query.outcome);
+  const busy = combination !== query.combination || outcome !== query.outcome;
+  const { task, combinations } = useTaskRuns(benchmark.id, taskId, combination, outcome);
+  const visible = combinations.flatMap(entry => entry.runs);
+  const runId = query.run ?? (level === 'threePanes' ? defaultRunId(visible) : undefined);
   return (
-    <div className={styles.taskArea}>
-      {level !== 'detail' && (
-        <div className={styles.taskHead}>
-          {level === 'runs' && <BackButton className={styles.back} onClick={() => onQuery(withTask(query, undefined))}>{t('runs.allTasks')}</BackButton>}
+    <div className={styles.taskArea} aria-busy={busy}>
+      <div className={styles.taskHead}>
+        {level === 'runs' && <BackButton className={styles.back} onClick={() => onQuery(withTask(query, undefined))}>{t('runs.allTasks')}</BackButton>}
+        {level === 'detail' && <BackButton onClick={() => onQuery(withRun(query, undefined))}>{t('runs.allRunsOf', { task: task.id })}</BackButton>}
+        {level !== 'detail' && <>
           <span className="t-label">{task.id} {task.title}</span>
-          <span className="t-micro c-faint">{t('runs.taskSummary', { combinations: combinations.length, runs: runsPerTask })} · <PassRateText rate={task.passRate} /></span>
+          {busy ? <span role="status" className="t-micro c-muted">{t('runs.updating')}</span> : <>
+            <AttemptCounts tally={task.tally} matched={outcome ? visible.length : undefined} />
+            <span className="t-micro c-muted"><PassRateText rate={task.passRate} /></span>
+          </>}
           <TextLink className="t-micro" to={taskFilesPath(benchmark.id, task.id)}>{t('tasks.files')}</TextLink>
-          <SegmentedControl
-            label={t('runs.mode.label')} value={query.mode}
-            choices={TASK_MODES.map(mode => ({ value: mode, label: t(`runs.mode.${mode}`) }))}
-            onChange={mode => onQuery(withMode(query, mode, runId))}
-          />
-        </div>
-      )}
+        </>}
+        <SegmentedControl
+          label={t('runs.mode.label')} value={query.mode}
+          choices={TASK_MODES.map(mode => ({ value: mode, label: t(`runs.mode.${mode}`) }))}
+          onChange={mode => onQuery(withMode(query, mode, runId))}
+        />
+      </div>
       {query.mode === 'compare' ? <TaskComparePane benchmark={benchmark} taskId={taskId} entrants={combinations} query={query} onCompare={onCompare} /> : (
         <>
           {level !== 'detail' && (
             <Pane label={t('runs.runs')}>
               <PaneList>
-                {combinations.map(({ model, harness, runs, passRate }) => (
+                {combinations.map(({ model, harness, runs, passRate, tally }) => (
                   <li key={combinationKey(model.id, harness.id)} className={styles.combination}>
                     <p className={styles.comboName}>
                       <CombinationLabel model={model} harness={harness} />
                       <span className="t-micro c-muted"><PassRateText rate={passRate} /></span>
                     </p>
+                    <AttemptCounts tally={tally} matched={outcome ? runs.length : undefined} />
                     <RunChips runs={runs} runId={runId} labelOf={run => t('runs.runOf', { model: model.name, harness: harness.name, attempt: run.attempt })} onRun={run => onQuery(withRun(query, run))} />
                   </li>
                 ))}
@@ -175,7 +243,7 @@ export function TaskArea({ benchmark, taskId, query, level, onQuery, onCompare }
             </Pane>
           )}
           {runId && level !== 'runs' && (
-            <RunDetailColumn benchmark={benchmark} runId={runId} query={query} back={level === 'detail' ? t('runs.allRunsOf', { task: task.id }) : undefined} onQuery={onQuery} />
+            <RunDetailColumn benchmark={benchmark} runId={runId} query={query} back={undefined} onQuery={onQuery} />
           )}
         </>
       )}
@@ -189,7 +257,7 @@ export function RunDetailColumn({ benchmark, runId, query, back, onQuery }: { be
   return (
     <Pane label={t('runs.detailLabel')} className={styles.detail}>
       {back && <BackButton className={styles.detailBack} onClick={() => onQuery(withRun(query, undefined))}>{back}</BackButton>}
-      <HuggingFaceBoundary resetKey={runId}>
+      <HuggingFaceBoundary resetKey={runId} context={runId} backTo={benchmarkPath(benchmark.id)} backLabel={t('runs.backToBenchmark', { benchmark: benchmark.name })}>
         <Suspense fallback={<Loading />}>
           <RunDetailPanel runId={runId} legend={benchmark.timelineLegend} view={{ tab: query.tab, step: query.step, check: query.check, file: query.file, display: query.display }} onView={view => onQuery(withDetail(query, view))} />
         </Suspense>
@@ -267,21 +335,21 @@ export function CombinationRunsArea({ benchmark, entry, query, level, onQuery }:
   const { t } = useTranslation();
   const { model, harness } = entry;
   // The list keeps showing the last results while a new search or filter loads.
-  const pages = useCombinationTaskPages(benchmark.id, combinationKey(model.id, harness.id), useDeferredValue(query.q), useDeferredValue(query.outcome), TASK_PAGE_SIZE);
-  if (pages.isFetchNextPageError) {
-    throw pages.error;
-  }
+  const q = useDeferredValue(query.q);
+  const outcome = useDeferredValue(query.outcome);
+  const busy = q !== query.q || outcome !== query.outcome;
+  const pages = useCombinationTaskPages(benchmark.id, combinationKey(model.id, harness.id), q, outcome, TASK_PAGE_SIZE);
   const rows = pages.data.pages.flatMap(page => page.items);
   const total = pages.data.pages[0].total;
   const runId = query.run ?? (level === 'threePanes' ? defaultRunId(rows.flatMap(row => row.runs)) : undefined);
   return (
     <>
       {(level === 'threePanes' || level === 'runs') && (
-        <Pane label={t('runs.runs')}>
+        <Pane label={t('runs.runs')} busy={busy}>
           <PaneHead className={styles.stacked}>
             {level === 'runs' && <BackButton className={styles.back} onClick={() => onQuery(withCombination(query, undefined))}>{t('runs.combinations')}</BackButton>}
             <span className={styles.comboName}><VendorBadge model={model} /><span className="t-label">{model.name}</span><span className="t-micro c-faint">{harness.name}</span></span>
-            <span className="t-micro c-faint">{t('runs.combinationTasks', { count: total })}</span>
+            <span role="status" className="t-micro c-muted">{busy ? t('runs.updating') : t('runs.matchingTasks', { matches: total, total: benchmark.taskCount })}</span>
           </PaneHead>
           <PaneList>
             {rows.map(({ task, runs }) => (
@@ -290,13 +358,14 @@ export function CombinationRunsArea({ benchmark, entry, query, level, onQuery }:
                   <span className="t-mono c-faint">{task.id}</span><span className="t-small">{task.title}</span>
                   <span className="t-micro c-muted"><PassRateText rate={task.passRate} /></span>
                 </p>
-                <RunChips runs={runs} runId={runId} labelOf={run => t('runs.runOf', { model: model.name, harness: harness.name, attempt: run.attempt })} onRun={run => onQuery(withRun(withTask(query, task.id), run))} />
+                <AttemptCounts tally={task.tally} matched={outcome ? runs.length : undefined} />
+                <RunChips runs={runs} runId={runId} labelOf={run => `${task.id} · ${t('runs.runOf', { model: model.name, harness: harness.name, attempt: run.attempt })}`} onRun={run => onQuery(withRun(withTask(query, task.id), run))} />
               </li>
             ))}
             {rows.length === 0 && <PaneEmpty>{t('runs.noTasks')}</PaneEmpty>}
           </PaneList>
           {rows.length < total && (
-            <PaneMore label={t('runs.loadMore', { shown: rows.length, total })} loading={pages.isFetchingNextPage} onClick={() => void pages.fetchNextPage()} />
+            <PaneMore label={pages.isFetchNextPageError ? t('runs.retryPage') : t('runs.loadMore', { shown: rows.length, total })} loading={pages.isFetchingNextPage} onClick={() => void pages.fetchNextPage()} />
           )}
         </Pane>
       )}
