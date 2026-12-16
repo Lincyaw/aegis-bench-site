@@ -196,6 +196,12 @@ export const zh = {
     lead: '基于公开评测数据的分析与报告。',
     form: { label: '阅读方式', web: '网页', slides: '幻灯片' },
     frame: '{{title}}（{{form}}）',
+    figures: {
+      enlarge: '放大', data: '数据表', page: '第 {{page}} 页',
+      zoomIn: '放大图表', zoomOut: '缩小图表', fit: '适合窗口', original: '原始尺寸',
+      table: '{{title}} · 数据表', search: '筛选{{label}}', reset: '清除筛选',
+      empty: '没有符合当前筛选条件的数据。', size: '{{rows}} 行 · {{columns}} 列',
+    },
     run: {
       open: '打开运行记录',
       loading: '正在读取运行……',

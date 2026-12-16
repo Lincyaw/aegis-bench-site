@@ -1,0 +1,7 @@
+/* These rules live inside Presmium's document and use its theme so the annotations follow the figure. */
+[data-report-note] { display: grid; gap: var(--pm-space-3, .75rem); margin-block-start: var(--pm-space-3, .75rem); color: var(--pm-color-ink, currentColor); }
+[data-report-note] > div { display: flex; flex-wrap: wrap; gap: var(--pm-space-2, .5rem); align-items: center; font-size: .875rem; }
+[data-report-note] span { margin-right: auto; color: var(--pm-color-muted, currentColor); font-variant-numeric: tabular-nums; }
+[data-report-note] button { padding: .4rem .9rem; color: inherit; background: none; border: thin solid var(--pm-color-line, currentColor); border-radius: var(--pm-radius-pill, 2rem); font: inherit; cursor: pointer; }
+[data-report-note] button:is(:hover, :focus-visible) { border-color: var(--pm-color-accent, currentColor); }
+[data-report-note] > p { margin: 0; font-size: 1rem; line-height: 1.6; }

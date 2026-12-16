@@ -1,7 +1,7 @@
 /* The page fills the window below the nav; the document scrolls and steps inside its frame. */
 .workspace { display: flex; flex-direction: column; height: calc(100dvh - var(--nav-height)); padding: 0 var(--space-6) var(--space-4); }
 .toolbar { display: flex; flex: none; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; white-space: nowrap; }
-.forms { margin-left: auto; }
+.forms { display: inline-flex; align-items: center; gap: var(--space-2); margin-left: auto; }
 .frame { flex: 1; min-height: 0; border: var(--rule-hairline); border-radius: var(--radius-md); }
 
 @media (max-width: 760px) {

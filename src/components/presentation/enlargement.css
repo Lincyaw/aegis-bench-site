@@ -1,0 +1,3 @@
+/* Only the magnified copy of a slide is static. Playback stays in the original frame. */
+.pm-present .pm-present__bar { display: none; }
+.pm-present .pm-present__slide { padding: 0; }

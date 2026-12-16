@@ -196,6 +196,12 @@ export const en: Messages = {
     lead: 'Analyses and reports built on the public evaluation data.',
     form: { label: 'Read as', web: 'Web page', slides: 'Slides' },
     frame: '{{title}} ({{form}})',
+    figures: {
+      enlarge: 'Enlarge', data: 'Data table', page: 'Page {{page}}',
+      zoomIn: 'Zoom in on figure', zoomOut: 'Zoom out on figure', fit: 'Fit to window', original: 'Original size',
+      table: '{{title}} · Data table', search: 'Filter by {{label}}', reset: 'Clear filters',
+      empty: 'No data matches these filters.', size: '{{rows}} rows · {{columns}} columns',
+    },
     run: {
       open: 'Open the run record',
       loading: 'Reading the run…',
