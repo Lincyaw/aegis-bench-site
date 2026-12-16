@@ -235,28 +235,42 @@ export function lineageOf(benchmarkId: string, task: TaskRecord): TaskLineage {
   return { versions: [...included.values()] };
 }
 
-function revisionResultOf(runs: readonly Pick<RunFact, 'outcome' | 'counted'>[]): RevisionResult {
+function revisionResultOf(runs: readonly Pick<RunFact, 'outcome' | 'counted' | 'comparisonKey'>[], independent: boolean): RevisionResult {
   const counted = runs.filter(isCounted);
   return {
     passed: counted.filter(run => run.outcome === 'passed').length, counted: counted.length,
-    executionFailed: runs.filter(run => run.outcome === 'executionFailed').length, passRate: passRateOf(runs),
+    runs: runs.length, executionFailed: runs.filter(run => run.outcome === 'executionFailed').length, passRate: passRateOf(runs),
+    ...(independent && {
+      conditions: [...new Set(counted.flatMap(run => run.comparisonKey ? [run.comparisonKey] : []))],
+      missingConditions: counted.filter(run => !run.comparisonKey).length,
+    }),
   };
 }
 
-type PairedRegrade = TaskRevisionComparison['rows'][number]['changes'][number] & { fact: RunFact };
+type Regrade = NonNullable<RevisionRecord['regrades']>[number] & { fact: RunFact };
+type PairedRegrade = RevisionComparisonRow['changes'][number] & { fact: RunFact };
 
-function revisionComparisonRow(entrant: RunFact, before: RunFact[], after: RunFact[], pairs: PairedRegrade[] | undefined, locale: Locale): RevisionComparisonRow {
-  const previous = revisionResultOf(pairs ? pairs.map(pair => ({ outcome: pair.before })) : before);
-  const next = revisionResultOf(pairs ? pairs.map(pair => ({ outcome: pair.after })) : after);
-  const conditions = new Set([...before, ...after].filter(isCounted).map(run => run.comparisonKey));
+function pairedRegrade(entry: Regrade): entry is PairedRegrade {
+  return entry.after !== undefined && isCounted({ outcome: entry.before }) && isCounted({ outcome: entry.after });
+}
+
+function revisionComparisonRow(entrant: RunFact, before: RunFact[], after: RunFact[], candidates: Regrade[] | undefined, locale: Locale): RevisionComparisonRow {
+  const pairs = candidates?.filter(pairedRegrade);
+  const previous = revisionResultOf(pairs ? pairs.map(pair => ({ outcome: pair.before })) : before, !pairs);
+  const next = revisionResultOf(pairs ? pairs.map(pair => ({ outcome: pair.after })) : after, !pairs);
+  const conditions = new Set([...(previous.conditions ?? []), ...(next.conditions ?? [])]);
   const difference = previous.passRate === undefined || next.passRate === undefined ? undefined : next.passRate - previous.passRate;
   const status = difference === undefined ? 'insufficientRuns'
-    : pairs ? 'comparable' : conditions.has(undefined) ? 'unknownConditions' : conditions.size === 1 ? 'comparable' : 'differentConditions';
+    : pairs ? 'comparable' : previous.missingConditions || next.missingConditions ? 'unknownConditions' : conditions.size === 1 ? 'comparable' : 'differentConditions';
   const { id, name } = modelRef(entrant.modelId, locale);
   return {
     model: { id, name }, harness: harnessRef(entrant.harnessId, locale), before: previous, after: next, status,
     delta: status === 'comparable' ? difference : undefined,
     changes: (pairs ?? []).filter(pair => pair.before !== pair.after).map(({ runId, before, after }) => ({ runId, before, after })),
+    ...(pairs && candidates && {
+      unchanged: pairs.filter(pair => pair.before === pair.after).map(({ runId, before, after }) => ({ runId, before, after })),
+      unpaired: candidates.filter(candidate => !pairedRegrade(candidate)).map(({ runId, before, after }) => ({ runId, before, after })),
+    }),
   };
 }
 
@@ -287,18 +301,16 @@ export function revisionComparisonOf(benchmarkId: string, task: TaskRecord, vers
     regradeIds.add(entry.runId);
     return keepsTo(scope, fact.modelId, fact.harnessId) ? [{ fact, ...entry }] : [];
   });
-  const paired = regrades.flatMap(({ fact, runId, before, after }): PairedRegrade[] => isCounted({ outcome: before }) && after && isCounted({ outcome: after })
-    ? [{ fact, runId, before, after }] : []);
   const combinationOf = (fact: RunFact) => combinationKey(fact.modelId, fact.harnessId);
   const beforeByEntrant = Map.groupBy(before, combinationOf);
   const afterByEntrant = Map.groupBy(after, combinationOf);
-  const pairsByEntrant = Map.groupBy(paired, pair => combinationOf(pair.fact));
+  const candidatesByEntrant = Map.groupBy(regrades, candidate => combinationOf(candidate.fact));
   const entrants = Map.groupBy([...before, ...after, ...regrades.map(entry => entry.fact)], combinationOf);
   const rows = [...entrants].map(([key, [fact]]) => revisionComparisonRow(fact, beforeByEntrant.get(key) ?? [], afterByEntrant.get(key) ?? [],
-    relation === 'reviseGrading' ? pairsByEntrant.get(key) ?? [] : undefined, locale));
+    relation === 'reviseGrading' ? candidatesByEntrant.get(key) ?? [] : undefined, locale));
   return {
-    relation, rows, note: revision.note.trim() ? revision.note : undefined, files: revision.changedFiles ?? [],
-    ...(roster && { regrade: { paired: paired.length, eligible: regrades.length } }),
+    parent, target: { taskId: task.id, version }, relation, rows, note: revision.note.trim() ? revision.note : undefined, files: revision.changedFiles ?? [],
+    ...(roster && { regrade: { paired: regrades.filter(pairedRegrade).length, eligible: regrades.length } }),
   };
 }
 

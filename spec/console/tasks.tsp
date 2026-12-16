@@ -272,6 +272,11 @@ model TaskLineage {
 model RevisionResult {
   ...CheckPassCount;
   executionFailed: int32;
+  runs: int32;
+
+  /** Condition keys actually recorded on independent counted runs. */
+  conditions?: string[];
+  missingConditions?: int32;
 }
 
 model RevisionRunChange {
@@ -328,6 +333,12 @@ model RevisionFileChange {
   contentChanged: boolean;
 }
 
+model UnpairedRegrade {
+  runId: string;
+  before: RunOutcome;
+  after?: RunOutcome;
+}
+
 model RevisionComparisonRow {
   `model`: RevisionModelRef;
   harness: HarnessRef;
@@ -340,6 +351,8 @@ model RevisionComparisonRow {
 
   /** Recorded regrades with changed outcomes on the same run. */
   changes: RevisionRunChange[];
+  unchanged?: RevisionRunChange[];
+  unpaired?: UnpairedRegrade[];
   beforeExclusions?: Record<int32>;
   afterExclusions?: Record<int32>;
   reasons?: RevisionResultReason[];
@@ -352,6 +365,8 @@ model RevisionPairCount {
 }
 
 model TaskRevisionComparison {
+  parent: TaskVersionRef;
+  target: TaskVersionRef;
   relation: RevisionRelation;
   rows: RevisionComparisonRow[];
 
