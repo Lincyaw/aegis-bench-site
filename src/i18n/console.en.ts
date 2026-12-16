@@ -502,6 +502,13 @@ export const consoleEn: ConsoleMessages = {
     constructionProblem: 'Task defect',
     unreviewed: 'To review',
   },
+  filters: {
+    loading: 'Updating results…',
+    failed: 'Could not load results for these filters.',
+    previous: 'Last successful results · {{scope}}',
+    page: 'Page {{page, number}}',
+    matched: 'Matching tasks · {{matched, number}} of {{total, number}}',
+  },
   tasks: {
     title: 'Tasks',
     lead_one: '{{count, number}} task',

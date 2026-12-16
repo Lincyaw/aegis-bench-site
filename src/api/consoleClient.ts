@@ -1,4 +1,5 @@
-import { useMutation, useQueryClient, useSuspenseInfiniteQuery, useSuspenseQueries, useSuspenseQuery, type QueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, useSuspenseInfiniteQuery, useSuspenseQueries, useSuspenseQuery, type QueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useLocale } from '../i18n/localeContext';
 import { SITE_QUERY, api, languageHeader, nextPageOffset, responseBody } from './client';
 import { ApiError } from './errors';
@@ -139,15 +140,28 @@ export function useConsoleBenchmark(benchmarkId: string) {
   }).data;
 }
 
+/** Keep the query with the last successful page even when the next request fails. Never carry rows across benchmarks or languages. */
+function useConsoleList<Query, Page>(kind: 'tasks' | 'runs', benchmarkId: string, query: Query, pageSize: number, read: (signal: AbortSignal) => Promise<Page>) {
+  const locale = useLocale();
+  const { data, error, isFetching, refetch } = useQuery({
+    queryKey: [CONSOLE_QUERY, kind, benchmarkId, query, pageSize, locale],
+    queryFn: async ({ signal }) => ({ page: await read(signal), query, benchmarkId, locale }),
+    throwOnError: error => error instanceof ApiError && (error.status === 401 || error.status === 403),
+  });
+  const [last, setLast] = useState(data);
+  if (data && last !== data) {
+    setLast(data);
+  }
+  const previous = last?.benchmarkId === benchmarkId && last.locale === locale ? last : undefined;
+  return { result: data ?? previous, error, isFetching, refetch };
+}
+
 /** One page of a benchmark's tasks; the page stays the same in every language, but its combination names do not. */
 export function useConsoleTaskPage(benchmarkId: string, query: ConsoleTaskQuery, pageSize: number) {
   const locale = useLocale();
-  return useSuspenseQuery({
-    queryKey: [CONSOLE_QUERY, 'tasks', benchmarkId, query, pageSize, locale],
-    queryFn: () => responseBody(api.GET('/console/benchmarks/{benchmarkId}/tasks', {
-      params: { path: { benchmarkId }, query: { q: query.q, tag: query.tag, spread: query.spread, order: query.order, offset: query.offset, limit: pageSize }, header: languageHeader(locale) },
-    })),
-  }).data;
+  return useConsoleList('tasks', benchmarkId, query, pageSize, signal => responseBody(api.GET('/console/benchmarks/{benchmarkId}/tasks', {
+    signal, params: { path: { benchmarkId }, query: { ...query, limit: pageSize }, header: languageHeader(locale) },
+  })));
 }
 
 /** A task, with what the runs of the combinations a scope keeps to come to. */
@@ -279,15 +293,9 @@ export function useConsoleTaskFileRows(benchmarkId: string, taskId: string, quer
 
 export function useConsoleRunPage(benchmarkId: string, query: ConsoleRunQuery, pageSize: number) {
   const locale = useLocale();
-  return useSuspenseQuery({
-    queryKey: [CONSOLE_QUERY, 'runs', benchmarkId, query, pageSize, locale],
-    queryFn: () => responseBody(api.GET('/console/benchmarks/{benchmarkId}/runs', {
-      params: {
-        path: { benchmarkId }, header: languageHeader(locale),
-        query: { ...query, limit: pageSize },
-      },
-    })),
-  }).data;
+  return useConsoleList('runs', benchmarkId, query, pageSize, signal => responseBody(api.GET('/console/benchmarks/{benchmarkId}/runs', {
+    signal, params: { path: { benchmarkId }, header: languageHeader(locale), query: { ...query, limit: pageSize } },
+  })));
 }
 
 export function useConsoleRun(runId: string) {

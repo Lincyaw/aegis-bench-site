@@ -1,8 +1,8 @@
-import { useDeferredValue } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useConsoleBenchmark, useConsoleRunPage } from '../../../api/consoleClient';
 import type { ConsoleRunQuery } from '../../../api/types';
+import { ListFeedback } from '../../../components/change/ListFeedback';
 import { CombinationScopeChip } from '../../../components/model/ModelBadge';
 import { RunFilters, RunTable } from '../../../components/run/RunTable';
 import { ConsoleHeader } from '../../../components/shell/ConsoleHeader';
@@ -20,17 +20,21 @@ export function RunListPage() {
   const [params, setParams] = useSearchParams();
   const benchmark = useConsoleBenchmark(benchmarkId);
   const query = parseRunQuery(params);
-  // The page in view stays until the next one arrives.
-  const search = useDeferredValue(params.toString());
-  const shown = parseRunQuery(new URLSearchParams(search));
-  const page = useConsoleRunPage(benchmark.id, shown, RUN_LIST_PAGE_SIZE);
-  const updating = search !== params.toString();
+  const { result, isFetching, error, refetch } = useConsoleRunPage(benchmark.id, query, RUN_LIST_PAGE_SIZE);
+  const page = result?.page;
+  const shown = result?.query ?? query;
+  const previous = [
+    shown.q, shown.task, shown.tag, benchmark.entrants.find(entry => entry.model.id === shown.model)?.model.name,
+    benchmark.entrants.find(entry => entry.harness.id === shown.harness)?.harness.name, shown.outcome && t(`runs.outcome.${shown.outcome}`),
+    shown.review && t(`console.runs.review.${shown.review}`), shown.countedOnly && t('console.scope.counted'),
+    !isFilteredRunQuery(shown) && t('console.runs.everyOutcome'), t('console.filters.page', { page: shown.offset / RUN_LIST_PAGE_SIZE + 1 }),
+  ].filter(Boolean).join(' · ');
   const update = (next: Partial<ConsoleRunQuery>) => setParams(searchOf(RUN_QUERY_PARAMS, { ...query, offset: 0, ...next }), { replace: true, preventScrollReset: true });
-  const last = shown.offset + page.items.length;
+  const last = shown.offset + (page?.items.length ?? 0);
   return (
     <div className={styles.page} data-half={benchmark.stage.half}>
       <ConsoleHeader crumbs={[{ label: benchmark.name, to: consoleBenchmarkPath(benchmark.id) }, { label: t('console.runs.title') }]} title={t('console.runs.title')} about={t('console.runs.about')}
-        lead={updating ? t('console.runs.updating') : isFilteredRunQuery(shown) ? t('console.runs.leadFiltered', { count: page.total, total: benchmark.runCount }) : t('console.runs.lead', { count: benchmark.runCount })}
+        lead={page && !error && !isFetching && isFilteredRunQuery(shown) ? t('console.runs.leadFiltered', { count: page.total, total: benchmark.runCount }) : t('console.runs.lead', { count: benchmark.runCount })}
       />
       <RunFilters benchmark={benchmark} query={query} onChange={update}>
         {query.tag && <ScopeChip name={t('console.scope.collection', { tag: query.tag })} to={consoleRunsPath(benchmark.id, { ...query, offset: 0, tag: undefined })} />}
@@ -41,18 +45,21 @@ export function RunListPage() {
         )}
         {isFilteredRunQuery(query) && <SmallPill onClick={() => update(RUN_QUERY_PARAMS)}>{t('console.changelog.reset')}</SmallPill>}
       </RunFilters>
-      <div aria-busy={updating}>
-        {page.items.length ? <RunTable benchmarkId={benchmark.id} rows={page.items} list={search} /> : (
-          <div role="status" className="t-small c-muted">
-            <p>{t(page.total ? 'console.changelog.outside' : 'console.runs.empty')}</p>
-            {page.total > 0 && <SmallPill onClick={() => update({ offset: 0 })}>{t('console.changelog.first')}</SmallPill>}
-          </div>
-        )}
-      </div>
-      {page.total > RUN_LIST_PAGE_SIZE && page.items.length > 0 && (
+      <ListFeedback busy={isFetching} failed={Boolean(error)} previous={page && previous} onRetry={() => void refetch()} />
+      {page && (
+        <div aria-busy={isFetching}>
+          {page.items.length ? <RunTable benchmarkId={benchmark.id} rows={page.items} list={searchOf(RUN_QUERY_PARAMS, shown).toString()} /> : (
+            <div role="status" className="t-small c-muted">
+              <p>{t(page.total ? 'console.changelog.outside' : 'console.runs.empty')}</p>
+              {page.total > 0 && <SmallPill onClick={() => update({ offset: 0 })}>{t('console.changelog.first')}</SmallPill>}
+            </div>
+          )}
+        </div>
+      )}
+      {page && page.total > RUN_LIST_PAGE_SIZE && page.items.length > 0 && (
         <Pager
           className={styles.pager} label={t('console.runs.range', { from: shown.offset + 1, to: last, total: page.total })}
-          atStart={updating || shown.offset === 0} atEnd={updating || last >= page.total}
+          atStart={isFetching || Boolean(error) || shown.offset === 0} atEnd={isFetching || Boolean(error) || last >= page.total}
           onPrevious={() => update({ offset: shown.offset - RUN_LIST_PAGE_SIZE })} onNext={() => update({ offset: last })}
         />
       )}

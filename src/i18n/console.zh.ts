@@ -501,6 +501,13 @@ export const consoleZh = {
     constructionProblem: '任务缺陷',
     unreviewed: '待复核',
   },
+  filters: {
+    loading: '正在更新筛选结果…',
+    failed: '未能加载当前条件的结果。',
+    previous: '上次成功的结果 · {{scope}}',
+    page: '第 {{page, number}} 页',
+    matched: '匹配 {{matched, number}} / 共 {{total, number}} 道任务',
+  },
   tasks: {
     title: '任务',
     lead_one: '共 {{count, number}} 道任务',
