@@ -111,6 +111,13 @@ export function checkIndexes(catalog: Catalog, benchmark: BenchmarkIndexes, dire
   }
   for (const hunt of hunts) {
     const facetIds = new Set(hunt.facets.map(facet => facet.id));
+    const features = hunt.features ?? [];
+    const trialIds = new Set(hunt.trials.map(trial => trial.runId));
+    expect(features.length === new Set(features.map(feature => feature.id)).size, at('hunts.json'), `hunt ${hunt.id} repeats a feature id`);
+    for (const feature of features) {
+      const ids = feature.samples.map(sample => sample.runId);
+      expect(ids.length === new Set(ids).size && ids.every(id => trialIds.has(id)), at('hunts.json'), `hunt ${hunt.id} feature ${feature.id} repeats a run or names a run outside its trials`);
+    }
     for (const trial of hunt.trials) {
       const fact = runs.find(candidate => candidate.id === trial.runId);
       expect(trial.read || trial.markedFacets.length > 0, at('hunts.json'), `hunt ${hunt.id} lists ${trial.runId}, which no probe marked and no reader read`);

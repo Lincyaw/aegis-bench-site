@@ -19,7 +19,7 @@ function nameOf(merge: HuntMerge, id: string) {
 
 function MergeTitle({ merge }: { merge: HuntMerge }) {
   const { t } = useTranslation();
-  return <span>{t('console.analysis.merge.direction', { from: nameOf(merge, merge.from), into: nameOf(merge, merge.into) })}</span>;
+  return <span className={styles.direction}>{t('console.analysis.merge.direction', { from: nameOf(merge, merge.from), into: nameOf(merge, merge.into) })}</span>;
 }
 
 /** Each proposal keeps its source definitions, affected decisions and status, including proposals returned without a version. */

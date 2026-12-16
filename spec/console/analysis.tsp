@@ -148,6 +148,68 @@ model MergeDecision {
   id: int32;
 }
 
+/** Raw measurements, normalized scores and contributions belong to the same run. Missing fields were not recorded. */
+model FeatureSample {
+  runId: string;
+  raw?: float64;
+  score?: float64;
+  contribution?: float64;
+}
+
+model HuntFeature {
+  id: string;
+  name: string;
+  operator: string;
+  input: string;
+  threshold?: string;
+  ranked?: boolean;
+  samples: FeatureSample[];
+}
+
+model HuntRun {
+  runId: string;
+  taskId: string;
+  batch: string;
+  replayable: boolean;
+}
+
+model HuntMeasurements {
+  runs: HuntRun[];
+  features: HuntFeature[];
+}
+
+model TypeCount {
+  type: string;
+  total: int32;
+}
+
+/** Task worlds at the start of a run, each task counted once within the analysis. */
+model HuntGraph {
+  tasks: int32;
+  layers: {
+    id: string;
+    name: string;
+    nodes: TypeCount[];
+  }[];
+  relations: TypeCount[];
+}
+
+/** Matched steps and unmatched steps use the same trajectory and mapper. */
+model HuntMapping {
+  mappedBy: string;
+  total: int32;
+  unmatched: int32;
+  groups: {
+    tools: string[];
+    verbs: string[];
+    nodeTypes: string[];
+    conditions: string[];
+    changes: string[];
+    steps: int32[];
+    mapped: boolean;
+  }[];
+}
+
 /** One hunt over a benchmark's trajectories. Its question, facets and verdicts are records, in the language they were written in. */
 model Hunt {
   id: string;
@@ -303,6 +365,18 @@ model AnalysisInputError {
 interface ConsoleHunts {
   /** Every hunt recorded over the benchmark's trajectories, the latest first */
   @get list(@path benchmarkId: string): Hunt[] | SignInRequiredError | NotFoundError;
+
+  @get
+  @route("/{huntId}/measurements")
+  measurements(@path benchmarkId: string, @path huntId: string): HuntMeasurements | SignInRequiredError | NotFoundError;
+
+  @get
+  @route("/{huntId}/graph")
+  graph(@path benchmarkId: string, @path huntId: string, ...LanguageHeader): Localized<HuntGraph> | SignInRequiredError | NotFoundError;
+
+  @get
+  @route("/{huntId}/mapping/{runId}")
+  mapping(@path benchmarkId: string, @path huntId: string, @path runId: string): HuntMapping | SignInRequiredError | NotFoundError | HuggingFaceUnreachableError;
 
   /** The trials one hunt marked or read, confirmed ones first, a page at a time */
   @get

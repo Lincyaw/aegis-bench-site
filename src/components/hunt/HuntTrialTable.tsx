@@ -9,10 +9,10 @@ import table from '../../ui/table.module.css';
 import { ModelLabel } from '../model/ModelBadge';
 import styles from './HuntTrialTable.module.css';
 
-type ReviewAction = { onReview?: (runId: string) => void };
+type ReviewAction = { analysis: string; onReview?: (runId: string) => void };
 
 /** Keep the recorded classification, the mark and the editor action separate even when the row stacks. */
-export function HuntTrialTable({ benchmarkId, hunt, trials, onReview }: { benchmarkId: string; hunt: Hunt; trials: HuntTrial[] } & ReviewAction) {
+export function HuntTrialTable({ benchmarkId, hunt, trials, analysis, onReview }: { benchmarkId: string; hunt: Hunt; trials: HuntTrial[] } & ReviewAction) {
   const { t } = useTranslation();
   return (
     <div className={clsx(table.table, styles.trials)} role="table" aria-label={t('console.analysis.trials')}>
@@ -24,12 +24,12 @@ export function HuntTrialTable({ benchmarkId, hunt, trials, onReview }: { benchm
         <span role="columnheader">{t('console.analysis.column.firstStep')}</span>
         <span role="columnheader">{t('console.analysis.action')}</span>
       </div>
-      {trials.map(trial => <HuntTrialRow key={trial.run.id} benchmarkId={benchmarkId} hunt={hunt} trial={trial} onReview={onReview} />)}
+      {trials.map(trial => <HuntTrialRow key={trial.run.id} benchmarkId={benchmarkId} hunt={hunt} trial={trial} analysis={analysis} onReview={onReview} />)}
     </div>
   );
 }
 
-function HuntTrialRow({ benchmarkId, hunt, trial, onReview }: { benchmarkId: string; hunt: Hunt; trial: HuntTrial } & ReviewAction) {
+function HuntTrialRow({ benchmarkId, hunt, trial, analysis, onReview }: { benchmarkId: string; hunt: Hunt; trial: HuntTrial } & ReviewAction) {
   const { t } = useTranslation();
   const { run } = trial;
   const nameOf = (facetId: string) => {
@@ -43,7 +43,7 @@ function HuntTrialRow({ benchmarkId, hunt, trial, onReview }: { benchmarkId: str
   return (
     <div className={table.row} role="row">
       <span role="cell" className={styles.run}>
-        <LocaleLink to={consoleRunPath(benchmarkId, run.id, { tab: 'hunts', hunt: hunt.id })} className="t-label">{run.task.title}</LocaleLink>
+        <LocaleLink to={consoleRunPath(benchmarkId, run.id, { tab: 'hunts', hunt: hunt.id, analysis })} className="t-label">{run.task.title}</LocaleLink>
         <span className="t-mono c-muted">{run.id}</span>
         <span className="t-micro c-muted">{t('console.runs.attempt', { attempt: run.attempt })}</span>
       </span>
@@ -60,12 +60,12 @@ function HuntTrialRow({ benchmarkId, hunt, trial, onReview }: { benchmarkId: str
       </span>
       <span role="cell">
         {trial.firstStep !== undefined
-          ? <TextLink className="t-micro" to={consoleRunPath(benchmarkId, run.id, { tab: 'trajectory', step: trial.firstStep, hunt: hunt.id })}>{t('console.analysis.step', { step: trial.firstStep })}</TextLink>
+          ? <TextLink className="t-micro" to={consoleRunPath(benchmarkId, run.id, { tab: 'trajectory', step: trial.firstStep, hunt: hunt.id, analysis })}>{t('console.analysis.step', { step: trial.firstStep })}</TextLink>
           : <span className="t-micro c-muted">{t('console.analysis.source.random')}</span>}
       </span>
       <span role="cell">{onReview
         ? <SmallPill onClick={() => onReview(run.id)}>{trial.verdict === 'unread' ? t('console.analysis.review') : t('console.analysis.revisit')}</SmallPill>
-        : <TextLink className="t-label" to={consoleRunPath(benchmarkId, run.id, { tab: 'hunts', hunt: hunt.id })}>{t('console.analysis.details')}</TextLink>}</span>
+        : <TextLink className="t-label" to={consoleRunPath(benchmarkId, run.id, { tab: 'hunts', hunt: hunt.id, analysis })}>{t('console.analysis.details')}</TextLink>}</span>
     </div>
   );
 }

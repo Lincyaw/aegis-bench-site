@@ -16,6 +16,7 @@ import { useLocale } from '../../../i18n/localeContext';
 import { dateTimeOf } from '../../../i18n/locales';
 import { pathWithSearch, searchOf } from '../../../routes/address';
 import { consoleBenchmarkPath } from '../../../routes/console';
+import { huntPath } from '../../../routes/consoleAnalysis';
 import { consoleRunReplayPath } from '../../../routes/consoleReplay';
 import { CONSOLE_RUN_TABS, EVENT_PAGE_SIZE, RUN_VIEW_PARAMS, consoleRunsPath, parseConsoleRunView, type ConsoleRunTab, type ConsoleRunView } from '../../../routes/consoleRuns';
 import { consoleConstructionPath, consoleTaskPath } from '../../../routes/consoleTasks';
@@ -48,11 +49,13 @@ export function RunDetailPage() {
   const onView = (next: Partial<ConsoleRunView>) => setParams(searchOf(RUN_VIEW_PARAMS, { ...view, step: undefined, check: undefined, file: undefined, event: undefined, ...next }), { replace: true, preventScrollReset: true });
   // The task opens kept to this run's combination; the comparison sets the run beside every combination's on purpose.
   const combination = { model: run.model.id, harness: run.harness.id };
+  const parent = view.hunt
+    ? { label: t('console.analysis.title'), to: pathWithSearch(huntPath(benchmark.id, view.hunt), new URLSearchParams(view.analysis)) }
+    : { label: t('console.runs.title'), to: pathWithSearch(consoleRunsPath(benchmark.id), new URLSearchParams(view.list)) };
   return (
     <div className={styles.page} data-half={benchmark.stage.half}>
       <ConsoleHeader
-        crumbs={[{ label: benchmark.name, to: consoleBenchmarkPath(benchmark.id) },
-          { label: t('console.runs.title'), to: pathWithSearch(consoleRunsPath(benchmark.id), new URLSearchParams(view.list)) }, { label: run.task.id }]}
+        crumbs={[{ label: benchmark.name, to: consoleBenchmarkPath(benchmark.id) }, parent, { label: run.task.id }]}
         title={run.task.title}
         lead={t('console.run.label', { model: run.model.name, harness: run.harness.name, attempt: run.attempt })}
         actions={(

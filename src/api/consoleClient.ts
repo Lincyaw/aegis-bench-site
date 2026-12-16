@@ -419,6 +419,30 @@ export function useHunts(benchmarkId: string) {
   }).data;
 }
 
+export function useHuntMeasurements(benchmarkId: string, huntId: string) {
+  return useSuspenseQuery({
+    queryKey: [CONSOLE_QUERY, 'huntMeasurements', benchmarkId, huntId],
+    queryFn: () => responseBody(api.GET('/console/benchmarks/{benchmarkId}/hunts/{huntId}/measurements', { params: { path: { benchmarkId, huntId } } })),
+  }).data;
+}
+
+export function useHuntGraph(benchmarkId: string, huntId: string) {
+  const locale = useLocale();
+  return useSuspenseQuery({
+    queryKey: [CONSOLE_QUERY, 'huntGraph', benchmarkId, huntId, locale],
+    queryFn: () => responseBody(api.GET('/console/benchmarks/{benchmarkId}/hunts/{huntId}/graph', {
+      params: { path: { benchmarkId, huntId }, header: languageHeader(locale) },
+    })),
+  }).data;
+}
+
+export function useHuntMapping(benchmarkId: string, huntId: string, runId: string) {
+  return useSuspenseQuery({
+    queryKey: [CONSOLE_QUERY, 'huntMapping', benchmarkId, huntId, runId],
+    queryFn: () => responseBody(api.GET('/console/benchmarks/{benchmarkId}/hunts/{huntId}/mapping/{runId}', { params: { path: { benchmarkId, huntId, runId } } })),
+  }).data;
+}
+
 export function useHuntTrials(benchmarkId: string, huntId: string, query: HuntTrialQuery, pageSize: number) {
   const locale = useLocale();
   return useSuspenseQuery({

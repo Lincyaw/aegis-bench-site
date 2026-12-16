@@ -24,7 +24,7 @@
 @media (max-width: 760px) {
   .hunt, .facet, .finding { padding: var(--space-3); }
   .probes { --columns: minmax(0, 1fr) auto minmax(0, 1.2fr); }
-  .probes [role="row"] { gap: var(--space-2); padding-inline: 0; }
+  .probes [role="row"] { display: grid; gap: var(--space-2); padding-inline: 0; }
   .mobileCounts { display: block; }
   .probes [role="row"] > :is(:nth-child(2), :nth-child(4), :nth-child(5), :nth-child(7)) { display: none; }
   .mark { grid-template-columns: 4rem minmax(0, 1fr); }

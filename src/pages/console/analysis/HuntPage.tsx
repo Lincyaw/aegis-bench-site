@@ -17,6 +17,7 @@ import { SearchField, Select, SmallPill, TextLink } from '../../../ui/controls';
 import { InfoHint } from '../../../ui/hint';
 import { Pager, Tab, TabRow } from '../../../ui/navigation';
 import { MergePanel } from './MergePanel';
+import { AnalysisEvidence } from './AnalysisEvidence';
 import { TrialReview } from './TrialReview';
 import styles from './AnalysisPages.module.css';
 
@@ -55,6 +56,7 @@ export function HuntPage() {
         {view.tab === 'trials' && (view.facet && !hunt.facets.some(item => item.id === view.facet)
           ? <TextLink to={huntPath(benchmarkId, hunt.id, { tab: 'trials' })}>{t('console.analysis.merge.obsolete')}</TextLink>
           : <HuntTrialsSection {...props} />)}
+        {(view.tab === 'features' || view.tab === 'graph') && <AnalysisEvidence {...props} />}
       </div>
     </div>
   );
@@ -119,7 +121,8 @@ function HuntTrialsSection({ benchmarkId, hunt, view, onChange }: SectionProps) 
       </div>
       {previous && !review && <p className="t-small c-muted" role="status">{t('console.analysis.saved', { id: previous })}</p>}
       {page.items.length === 0 ? <p className="t-small c-muted">{!active && hunt.coverage.pending === 0 ? t('console.analysis.done') : t('console.analysis.empty')}</p>
-        : <HuntTrialTable benchmarkId={benchmarkId} hunt={hunt} trials={page.items} onReview={canEdit ? id => onChange({ review: id }) : undefined} />}
+        : <HuntTrialTable benchmarkId={benchmarkId} hunt={hunt} trials={page.items} analysis={searchOf(HUNT_TRIAL_PARAMS, view).toString()}
+          onReview={canEdit ? id => onChange({ review: id }) : undefined} />}
       {(page.total > HUNT_TRIAL_PAGE_SIZE || offset > 0) && (
         <Pager className={styles.pager} label={t('console.analysis.range', { from: Math.min(offset + 1, last), to: last, total: page.total })} atStart={offset === 0} atEnd={last >= page.total}
           onPrevious={() => change({ offset: offset - HUNT_TRIAL_PAGE_SIZE })} onNext={() => change({ offset: offset + HUNT_TRIAL_PAGE_SIZE })} />

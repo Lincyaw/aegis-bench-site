@@ -482,6 +482,9 @@ model HuntRecord {
   calibration: HuntCalibration;
   facets: FacetRecord[];
 
+  /** Feature values supplied by this analysis, with their scores and contributions when available */
+  features?: HuntFeature[];
+
   /** Every trajectory the hunt's probes marked or a reader read */
   trials: TrialRecord[];
 }

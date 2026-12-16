@@ -136,6 +136,9 @@ model Touch {
   /** The action in the mapper's words, such as edit, query or restart, shown as it is */
   verb: string;
 
+  /** Full match condition, when the offline mapper kept it with the touch */
+  condition?: string;
+
   /** What the touch let the agent see of the node, when the call returned part of the node's data */
   view?: TouchView;
 }

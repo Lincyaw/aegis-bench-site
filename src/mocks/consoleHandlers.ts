@@ -12,6 +12,7 @@ import {
 } from './consoleTasks';
 import { filteredTrialsOf, huntById, huntOf, huntTrialOf, reviewTrial, runHuntFindingsOf } from './hunts';
 import { changeHuntMerge } from './huntMerges';
+import { huntGraphOf, huntMappingOf, measurementsOf } from './huntEvidence';
 import { combinationScopeOf, http, localeOf, pageOf, pageRangeOf, writtenIn } from './protocol';
 import { benchmarksPublishingModel, publishesRun } from './published';
 import { openedIndexes } from './records';
@@ -351,6 +352,41 @@ export const consoleHandlers = [
     }
     await delay(100);
     return response(200).json(benchmarkOf(params.benchmarkId).hunts.map(hunt => huntOf(params.benchmarkId, hunt)).sort((a, b) => b.recordedAt.localeCompare(a.recordedAt)));
+  }),
+
+  http.get('/console/benchmarks/{benchmarkId}/hunts/{huntId}/measurements', async ({ cookies, params, response }) => {
+    if (!sessionUserOf(cookies)) {
+      return response(401).json(SIGN_IN_REQUIRED);
+    }
+    const hunt = hasBenchmark(params.benchmarkId) ? huntById(params.benchmarkId, params.huntId) : undefined;
+    if (!hunt) {
+      return response(404).json({ message: 'No such analysis.' });
+    }
+    return response(200).json(measurementsOf(params.benchmarkId, hunt));
+  }),
+
+  http.get('/console/benchmarks/{benchmarkId}/hunts/{huntId}/graph', async ({ cookies, params, request, response }) => {
+    if (!sessionUserOf(cookies)) {
+      return response(401).json(SIGN_IN_REQUIRED);
+    }
+    const hunt = hasBenchmark(params.benchmarkId) ? huntById(params.benchmarkId, params.huntId) : undefined;
+    if (!hunt) {
+      return response(404).json({ message: 'No such analysis.' });
+    }
+    const locale = localeOf(request);
+    return response(200).json(await huntGraphOf(params.benchmarkId, hunt, locale), writtenIn(locale));
+  }),
+
+  http.get('/console/benchmarks/{benchmarkId}/hunts/{huntId}/mapping/{runId}', async ({ cookies, params, response }) => {
+    if (!sessionUserOf(cookies)) {
+      return response(401).json(SIGN_IN_REQUIRED);
+    }
+    const hunt = hasBenchmark(params.benchmarkId) ? huntById(params.benchmarkId, params.huntId) : undefined;
+    const mapping = hunt && await huntMappingOf(params.benchmarkId, hunt, params.runId);
+    if (!mapping) {
+      return response(404).json({ message: 'No mapping for this analysis and run.' });
+    }
+    return response(200).json(mapping);
   }),
 
   http.get('/console/benchmarks/{benchmarkId}/hunts/{huntId}/trials', async ({ cookies, params, query, request, response }) => {
