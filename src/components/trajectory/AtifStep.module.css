@@ -9,11 +9,18 @@
 .message { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; contain: inline-size; }
 
 /* A record's fields: names in a column of their own, values beside them; a nested record steps in under its name. */
-.fields { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin: 0; }
+.fields { display: grid; container: atif / inline-size; grid-template-columns: fit-content(42%) minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin: 0; }
 .field { display: contents; }
+.field > dt { min-width: 0; overflow-wrap: anywhere; }
 .value { min-width: 0; margin: 0; }
 .value .fields { padding-left: var(--space-3); border-left: var(--rule-hairline); }
-.items { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.items { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .items > li + li { padding-top: var(--space-2); border-top: var(--rule-hairline); }
 .scalar { max-height: 20rem; margin: 0; overflow: auto; color: var(--text-main); font: var(--type-code); white-space: pre-wrap; overflow-wrap: anywhere; }
 .number { color: var(--syntax-number); }
+
+/* Each nested record responds to the room it has, independently of the width of the outer split. */
+@container atif (width < 26rem) {
+  .field { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+  .value .fields { padding-left: var(--space-2); }
+}

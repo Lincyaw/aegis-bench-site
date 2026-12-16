@@ -3,7 +3,7 @@ import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { RunEvent, RunEventRow } from '../../api/types';
 import { Loading } from '../../ui/content';
-import { TextLink } from '../../ui/controls';
+import { CopyButton, TextLink } from '../../ui/controls';
 import { DetailSplit, DropdownDetail } from '../../ui/split';
 import { AtifFields } from '../trajectory/AtifStep';
 import { HuggingFaceBoundary } from './HuggingFace';
@@ -66,5 +66,15 @@ export function RunEventRecord({ source, event, onStep }: { source: RunEventSour
 
 /** One event as the API returns it, its record nested as the trajectory records it. */
 export function RunEventFields({ source, index }: { source: RunEventSource; index: number }) {
-  return <AtifFields record={source.useEvent(index)} />;
+  const { t } = useTranslation();
+  const event = source.useEvent(index);
+  return (
+    <>
+      <div className={styles.tools}>
+        <span className="t-label">{t('console.run.events.position', { index, step: event.stepId })}</span>
+        <CopyButton label={t('console.run.events.copy')} text={() => JSON.stringify(event, null, 2)} />
+      </div>
+      <AtifFields record={event} />
+    </>
+  );
 }

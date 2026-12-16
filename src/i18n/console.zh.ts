@@ -791,6 +791,8 @@ export const consoleZh = {
       everyKind: '全部事件',
       search: '搜索事件内容或工具',
       inTrajectory: '在轨迹中查看',
+      position: '事件 {{index}} · 第 {{step}} 步',
+      copy: '复制完整事件 JSON',
       range: '第 {{from, number}}–{{to, number}} 条，共 {{total, number}} 条',
       empty: '没有符合条件的事件。',
       note: '事件按发生顺序排列，取自运行的 ATIF 轨迹；每行显示事件文字的第一行，点开显示完整的原始记录。',

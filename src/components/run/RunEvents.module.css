@@ -9,5 +9,6 @@
 /* The excerpt is cut to the width the row leaves it, so its length never widens the row. */
 .excerpt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; contain: inline-size; }
 .failed .excerpt { color: var(--accent-warning); }
-.record { display: grid; gap: var(--space-3); }
+.record { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+.tools { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .record > button { justify-self: start; }

@@ -795,6 +795,8 @@ export const consoleEn: ConsoleMessages = {
       everyKind: 'All events',
       search: 'Search event text or tool',
       inTrajectory: 'View in the trajectory',
+      position: 'Event {{index}} · Step {{step}}',
+      copy: 'Copy full event JSON',
       range: 'Events {{from, number}}–{{to, number}} of {{total, number}}',
       empty: 'No event matches.',
       note: 'Events in the order they happened, from the run’s ATIF trajectory; each row shows the first line of the event’s text and opens to its whole record.',
