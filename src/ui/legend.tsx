@@ -1,8 +1,9 @@
 import * as Popover from '@radix-ui/react-popover';
 import { clsx } from 'clsx';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { Button, IconButton, type IconButtonSize } from './controls';
+import { Button, IconButton, SmallPill, type IconButtonSize } from './controls';
 import hint from './hint.module.css';
 import { LegendIcon } from './icons';
 import styles from './legend.module.css';
@@ -28,10 +29,16 @@ type LegendCard = 'closed' | 'first' | 'asked';
  * A legend's button and its card, whose content is `children`, groups of rows; the browser remembers under `storageKey`
  * that the reader has seen it. `className` lets the toolbar place the button.
  */
-export function Legend({ storageKey, size, className, children }: { storageKey: string; size?: IconButtonSize; className?: string; children: ReactNode }) {
+export function Legend({ storageKey, size, className, children, target, summary }: {
+  storageKey: string; size?: IconButtonSize; className?: string; children: ReactNode; target?: HTMLElement | null;
+  /** The common marks stay in view when the larger reference is folded. */
+  summary?: { marks: ReactNode; details: string };
+}) {
   const { t } = useTranslation();
+  const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const [card, setCard] = useState<LegendCard>('closed');
+  const [expanded, setExpanded] = useState(false);
   // The card lies over the page in a layer of its own, so it takes the half of the part it explains for the marks drawn in the half's colour.
   const [half, setHalf] = useState<string>();
   useEffect(() => {
@@ -80,8 +87,59 @@ export function Legend({ storageKey, size, className, children }: { storageKey: 
     if (!open && card === 'first') {
       localStorage.setItem(storageKey, LEGEND_SEEN);
     }
+    if (!open) {
+      setExpanded(false);
+    }
     setCard(open ? 'asked' : 'closed');
   };
+  const close = () => {
+    onOpenChange(false);
+    trigger.current?.focus({ preventScroll: true });
+  };
+  const closeFromPanel = useEffectEvent(close);
+  useEffect(() => {
+    if (!target || card === 'closed') {
+      return;
+    }
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        closeFromPanel();
+      }
+    };
+    target.addEventListener('keydown', escape);
+    return () => target.removeEventListener('keydown', escape);
+  }, [target, card]);
+  if (target !== undefined) {
+    const open = card !== 'closed';
+    return (
+      <>
+        <IconButton ref={trigger} label={t('ui.legend')} expanded={open} aria-controls={open ? id : undefined}
+          variant="quiet" size={size} className={className} onClick={() => onOpenChange(!open)}
+          onKeyDown={event => {
+            if (open && event.key === 'Escape') {
+              event.stopPropagation();
+              close();
+            }
+          }}>
+          <LegendIcon />
+        </IconButton>
+        {target && open && createPortal(
+          <section className={styles.inline} id={id} aria-label={t('ui.legend')}>
+            <header className={styles.head}>
+              <span className="t-label">{t('ui.legend')}</span>
+              {summary && <>
+                <div className={styles.summary}>{summary.marks}</div>
+                <SmallPill aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{summary.details}</SmallPill>
+              </>}
+              <Button variant="quiet" size="medium" onClick={close}>{card === 'first' ? t('ui.legendSeen') : t('ui.closeDetail')}</Button>
+            </header>
+            {(!summary || expanded) && <div className={styles.contents}>{children}</div>}
+          </section>, target,
+        )}
+      </>
+    );
+  }
   return (
     <Popover.Root open={card !== 'closed'} onOpenChange={onOpenChange}>
       <Popover.Trigger asChild ref={trigger}>

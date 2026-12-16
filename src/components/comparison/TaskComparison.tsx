@@ -8,6 +8,7 @@ import { LIST_SEPARATOR, MAX_PANEL_TRAJECTORIES, type ComparisonIntents, type Co
 import { CodeView } from '../../ui/code';
 import { Loading } from '../../ui/content';
 import { IconButton, SmallPill, TextLink } from '../../ui/controls';
+import { useLegendPanel } from '../../ui/legendPanel';
 import { Hint, InfoHint } from '../../ui/hint';
 import hint from '../../ui/hint.module.css';
 import { CloseIcon, FileIcon, LinkArrowIcon } from '../../ui/icons';
@@ -168,9 +169,11 @@ export function ComparedRuns({ runIds, source, view, intents, legendKey }: {
   // The runs shown stay until the newly chosen ones load, while the choices show at once.
   const comparison = source.useComparison(runIds.split(LIST_SEPARATOR));
   const shown = comparison.runs.filter(run => view.panel.includes(run.id));
-  const tools = <ComparisonLegend storageKey={legendKey} model={comparison.runs[0].model} categories={comparison.categories} />;
+  const [target, panel] = useLegendPanel();
+  const tools = <ComparisonLegend target={target} storageKey={legendKey} model={comparison.runs[0].model} categories={comparison.categories} />;
   return (
     <>
+      {panel}
       <ComparisonTable columns={comparison.runs.length} label={t('compare.label')}>
         <BlockHead title={t('compare.runs')} hint={t('compare.pickHint', { max: MAX_COMPARED_RUNS, open: MAX_PANEL_TRAJECTORIES })} aside={tools}>
           {comparison.runs.map((run, index) => (

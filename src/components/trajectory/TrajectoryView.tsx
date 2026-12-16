@@ -7,6 +7,7 @@ import { TRAJECTORY_PAGE_SIZE, trajectoryPageStartOf } from '../../routes/runRec
 import { Loading } from '../../ui/content';
 import { ArrowIcon, IconButton, SegmentedControl } from '../../ui/controls';
 import { InfoHint } from '../../ui/hint';
+import { useLegendPanel } from '../../ui/legendPanel';
 import { Pager } from '../../ui/navigation';
 import { DetailSplit, DropdownDetail } from '../../ui/split';
 import { OutcomeLegend } from '../run/OutcomeLegend';
@@ -65,6 +66,7 @@ interface StepListProps {
 /** The run's timeline of marks and a list of its steps a page at a time. */
 export function StepList({ source, timeline, legend, legendKey, evidence, selected, onSelect }: StepListProps & { source: TrajectorySource }) {
   const { t } = useTranslation();
+  const [target, panel] = useLegendPanel();
   // The list turns to the page holding a newly selected step; turning pages keeps the step open beside the list.
   const [pageStart, setPageStart] = useState(selected === undefined ? 0 : trajectoryPageStartOf(selected));
   const [followed, setFollowed] = useState(selected);
@@ -119,11 +121,12 @@ export function StepList({ source, timeline, legend, legendKey, evidence, select
           <IconButton label={t('runs.nextStep')} onClick={() => go(1)}><ArrowIcon direction="right" /></IconButton>
           <RunScrubber timeline={timeline} current={selected} onSelect={onSelect} />
           <span className={clsx(styles.position, 't-micro c-muted')}>{selected === undefined ? t('runs.stepCount', { count: page.total }) : t('runs.stepOf', { step: selected, count: page.total })}</span>
-          <OutcomeLegend storageKey={legendKey}>
+          <OutcomeLegend storageKey={legendKey} target={target}>
             <TimelineLegendGroup legend={legend}><CurrentStepLegendRow /></TimelineLegendGroup>
           </OutcomeLegend>
         </div>
       )}
+      {panel}
       <DetailSplit
         list={list} title={selected === undefined ? undefined : t('runs.stepOf', { step: selected, count: page.total })} onClose={() => onSelect(undefined)}
         detail={selected === undefined ? undefined : <Suspense fallback={<Loading />}><StepRecord source={source} stepId={selected} /></Suspense>}

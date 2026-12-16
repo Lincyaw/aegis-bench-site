@@ -1,6 +1,6 @@
 import * as RadixSelect from '@radix-ui/react-select';
 import { clsx } from 'clsx';
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Locale } from '../i18n/locales';
 import { LocaleLink } from '../i18n/LocaleRouting';
@@ -210,7 +210,7 @@ export type IconButtonSize = 'regular' | 'small';
  */
 export function IconButton({ label, expanded, pressed, disabled, variant = 'line', size = 'regular', className: extraClass, children, ...action }: {
   label: string; expanded?: boolean; pressed?: boolean; disabled?: boolean; variant?: ControlVariant; size?: IconButtonSize; className?: string; children: ReactNode;
-} & ({ onClick?: () => void } | { to: string } | { href: string })) {
+} & ({ onClick?: () => void; ref?: Ref<HTMLButtonElement>; 'aria-controls'?: string; onKeyDown?: ComponentProps<'button'>['onKeyDown'] } | { to: string } | { href: string })) {
   const quiet = variant === 'quiet';
   const className = clsx(styles.pill, styles.icon, size === 'small' && styles.small, quiet && styles.quiet, !disabled && !quiet && 'loop-edge', extraClass);
   // A hint makes the control its trigger by handing it handlers and a ref as props, which the spread passes on.

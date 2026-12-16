@@ -6,6 +6,7 @@ import { Loading } from '../../ui/content';
 import { IconButton, Select } from '../../ui/controls';
 import { ChevronIcon, FitIcon } from '../../ui/icons';
 import { Legend, LegendGroup, LegendRow } from '../../ui/legend';
+import { useLegendPanel } from '../../ui/legendPanel';
 import { DetailSplit, DropdownDetail } from '../../ui/split';
 import { AtifFields } from './AtifStep';
 import { StepRecord } from './StepRecord';
@@ -32,6 +33,7 @@ const OVERVIEW = { width: 1000, height: 48, stepTop: 34, stepHeight: 10, curveBa
 export function TraceView({ source, selected, onSelect }: { source: TrajectorySource; selected: number | undefined; onSelect: (stepId: number | undefined) => void }) {
   const { t } = useTranslation();
   const { spans, attributes } = source.useTrace();
+  const [target, panel] = useLegendPanel();
   const extent = useMemo(() => extentOf(spans), [spans]);
   const kinds = useMemo(() => kindsOf(spans), [spans]);
   const [attribute, setAttribute] = useState(attributes[0]?.key);
@@ -80,7 +82,7 @@ export function TraceView({ source, selected, onSelect }: { source: TrajectorySo
         <IconButton label={t('runs.trace.fit')} variant="quiet" disabled={view.from === extent.from && view.to === extent.to} onClick={() => setView(extent)}>
           <FitIcon />
         </IconButton>
-        <Legend storageKey={TRACE_LEGEND_KEY} className={styles.legend}>
+        <Legend storageKey={TRACE_LEGEND_KEY} className={styles.legend} target={target}>
           <LegendGroup caption={t('runs.trace.kinds')}>
             {kinds.map(kind => (
               <LegendRow key={kind} mark={<span className={styles.swatch} style={{ '--kind': colourOf(kind) } as CSSProperties} />}><span className="t-mono">{kind}</span></LegendRow>
@@ -89,6 +91,7 @@ export function TraceView({ source, selected, onSelect }: { source: TrajectorySo
           </LegendGroup>
         </Legend>
       </div>
+      {panel}
       <TraceOverview
         spans={spans} extent={extent} view={view} totals={attributes.find(({ key }) => key === attribute)} colourOf={colourOf} onView={setView}
         label={t('runs.trace.overview')}

@@ -28,3 +28,17 @@
 .meaning { display: grid; gap: var(--space-px); }
 
 .footer { justify-self: end; }
+
+/* In a workspace the explanation gets a separate row so the selection stays visible and interactive. */
+.panel { flex: 1 0 100%; min-width: 0; width: 100%; }
+.panel:empty { display: none; }
+.inline { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); padding: var(--space-1) var(--space-3); border: var(--rule-hairline); border-radius: var(--radius-md); background: var(--bg-panel); container-type: inline-size; }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+.summary { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.summary .group, .summary .rows, .summary .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+.summary .row { column-gap: var(--space-2); }
+@container (max-width: 46rem) {
+  .summary { order: 1; flex-basis: 100%; padding-bottom: var(--space-2); }
+}
+.contents { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); align-items: start; gap: var(--space-4); max-height: min(16dvh, 10rem); padding: var(--space-1) var(--space-1) var(--space-2); overflow-y: auto; overscroll-behavior: contain; }
+.contents > .group { grid-column: auto; grid-template-columns: minmax(5.25rem, max-content) minmax(0, 1fr); column-gap: var(--space-3); overflow-wrap: anywhere; }

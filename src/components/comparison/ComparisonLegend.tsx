@@ -16,11 +16,13 @@ export const COMPARISON_LEGEND_KEY = 'aegis.legend.comparison';
  * shown with the vendor of `model`; the marks of the changes and the checks; and the labels annotators give the
  * trajectories' steps, when the benchmark declares any.
  */
-export function ComparisonLegend({ storageKey, model, categories }: { storageKey: string; model: ModelRef; categories: AnnotationCategory[] }) {
+export function ComparisonLegend({ storageKey, model, categories, target }: {
+  storageKey: string; model: ModelRef; categories: AnnotationCategory[]; target: HTMLElement | null;
+}) {
   const { t } = useTranslation();
   const first = numeralAt(0);
   return (
-    <Legend storageKey={storageKey} size="small">
+    <Legend storageKey={storageKey} size="small" target={target}>
       <LegendGroup caption={t('compare.legend.runs')}>
         <LegendRow mark={<RunNumeral numeral={first} />}>{t('compare.legend.numeral')}</LegendRow>
         <LegendRow mark={<VendorBadge model={model} />}>{t('compare.legend.vendor')}</LegendRow>

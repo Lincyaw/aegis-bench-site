@@ -12,10 +12,12 @@ export const OUTCOME_LEGEND_KEY = 'aegis.legend.outcome';
  * What a run's outcome dot means, and that a run whose execution failed is not counted; `children` adds the groups of
  * the other marks the part shows, such as those of its run timelines.
  */
-export function OutcomeLegend({ storageKey, size, className, children }: { storageKey: string; size?: IconButtonSize; className?: string; children?: ReactNode }) {
+export function OutcomeLegend({ storageKey, size, className, children, target }: {
+  storageKey: string; size?: IconButtonSize; className?: string; children?: ReactNode; target?: HTMLElement | null;
+}) {
   const { t } = useTranslation();
   return (
-    <Legend storageKey={storageKey} size={size} className={className}>
+    <Legend storageKey={storageKey} size={size} className={className} target={target}>
       <LegendGroup caption={t('runs.legend.outcome')}>
         {runOutcomeValues.map(outcome => (
           <LegendRow key={outcome} mark={<OutcomeDot outcome={outcome} />}>
