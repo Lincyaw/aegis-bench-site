@@ -23,15 +23,12 @@ export const FOLLOW_MARGIN = 48;
 
 /**
  * How far the canvas zooms out and in, how much a button zooms it, and how much a wheel's travel zooms it while Ctrl or
- * ⌘ is held. Fitting never zooms past life size but out as far as a world needs, and tries this many scales on its way
- * to the largest that fits.
+ * ⌘ is held. A world too large even at the ordinary minimum keeps its fitted scale as the lower bound.
  */
 export const ZOOM_MIN = 0.25;
 export const ZOOM_MAX = 2;
 export const ZOOM_FACTOR = 1.25;
 export const WHEEL_ZOOM_RATE = 0.002;
-export const FIT_MIN = 0.02;
-export const FIT_TRIES = 12;
 
 /** A line from a node the current step acts on to a node it reaches in another layer. */
 interface DrawnLink {
@@ -92,6 +89,7 @@ export function ReplayCanvas({ layers, arrangement, frame, nodes, groups, parent
   const { t } = useTranslation();
   const [scroller, width] = useWidth<HTMLDivElement>();
   const [zoom, setZoom] = useState(1);
+  const [minimum, setMinimum] = useState(ZOOM_MIN);
   // A layer may have its own words for statuses, such as passed and failed for tests; healthy is marked only where it has one.
   const statusOf = useCallback((node: WorldNode) => {
     const words = layers.find(layer => layer.id === node.layer)?.statuses;
@@ -183,7 +181,7 @@ export function ReplayCanvas({ layers, arrangement, frame, nodes, groups, parent
     setFitting(false);
     const point = at ?? { x: element.clientWidth / 2, y: element.clientHeight / 2 };
     const kept = { ...point, worldX: (element.scrollLeft + point.x) / zoom, worldY: (element.scrollTop + point.y) / zoom };
-    const bounded = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, next));
+    const bounded = Math.min(ZOOM_MAX, Math.max(minimum, next));
     if (bounded === zoom) {
       element.scrollTo({ left: kept.worldX * zoom - kept.x, top: kept.worldY * zoom - kept.y });
       return;
@@ -228,20 +226,11 @@ export function ReplayCanvas({ layers, arrangement, frame, nodes, groups, parent
     if (element.clientWidth === 0 || element.clientHeight === 0) {
       return;
     }
-    // The drawing's size is the frame's, which no scale changes, so the fit is found by comparing the room against it,
-    // not by laying the world out again at each scale tried.
-    const fits = (scale: number) => drawing.width * scale <= element.clientWidth && drawing.height * scale <= element.clientHeight;
-    let [low, high] = [FIT_MIN, 1];
-    if (fits(high)) {
-      low = high;
-    }
-    for (let attempt = 0; attempt < FIT_TRIES && low < high; attempt += 1) {
-      const middle = (low + high) / 2;
-      [low, high] = fits(middle) ? [middle, high] : [low, middle];
-    }
+    const scale = Math.min(1, element.clientWidth / Math.max(1, drawing.width), element.clientHeight / Math.max(1, drawing.height));
     element.scrollTo({ left: 0, top: 0 });
     anchor.current = { x: 0, y: 0, worldX: 0, worldY: 0 };
-    setZoom(low);
+    setMinimum(Math.min(ZOOM_MIN, scale));
+    setZoom(scale);
   };
   // While fitting, every step's drawing is fitted to the room as it comes, so a growing world never leaves the view. It
   // fits again only when the drawing or the room changes, and while it fits the canvas shows no scrollbars, so a
@@ -361,8 +350,8 @@ export function ReplayCanvas({ layers, arrangement, frame, nodes, groups, parent
         </div>
       </div>
       <div className={styles.zoom} role="group" aria-label={t('console.replay.zoom.label')}>
-        <IconButton label={t('console.replay.zoom.out')} size="small" variant="quiet" disabled={zoom <= ZOOM_MIN} onClick={() => zoomTo(zoom / ZOOM_FACTOR)}><ZoomIcon direction="out" /></IconButton>
-        <button type="button" className={clsx(styles.scale, 't-micro')} aria-label={t('console.replay.zoom.reset')} onClick={() => zoomTo(1)}>{`${Math.round(zoom * 100)}%`}</button>
+        <IconButton label={t('console.replay.zoom.out')} size="small" variant="quiet" disabled={zoom <= minimum} onClick={() => zoomTo(zoom / ZOOM_FACTOR)}><ZoomIcon direction="out" /></IconButton>
+        <button type="button" className={clsx(styles.scale, 't-micro')} aria-label={t('console.replay.zoom.reset')} onClick={() => zoomTo(1)}>{`${zoom < 0.1 ? (zoom * 100).toFixed(1) : Math.round(zoom * 100)}%`}</button>
         <IconButton label={t('console.replay.zoom.in')} size="small" variant="quiet" disabled={zoom >= ZOOM_MAX} onClick={() => zoomTo(zoom * ZOOM_FACTOR)}><ZoomIcon direction="in" /></IconButton>
         <IconButton
           label={t('console.replay.zoom.fit')} size="small" variant="quiet" pressed={fitting}
