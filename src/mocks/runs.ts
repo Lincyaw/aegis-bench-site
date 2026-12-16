@@ -3,6 +3,7 @@ import { benchmarkOf, benchmarkRef, costOf, taskRefOf } from './benchmarks';
 import { harnessRef, modelRef } from './catalog';
 import { huggingFacePageOf, openedIndexes, readRunFile, readTrajectory, recordedRunOf, runDirectoryOf } from './records';
 import { timelineOf } from './trajectories';
+import { isCounted } from './results';
 
 /** The grading tab of a benchmark whose configuration does not list its parts. */
 const CHECKS_ONLY: GradingBlock[] = ['checks'];
@@ -21,6 +22,7 @@ export async function runDetailOf(runId: string, locale: Locale): Promise<RunDet
   return {
     id: fact.id, benchmark: benchmarkRef(benchmarkId), task: taskRefOf(benchmarkId, fact.taskId),
     model: modelRef(fact.modelId, locale), harness, attempt: fact.attempt, attemptCount: record.runsPerTask, outcome: fact.outcome,
+    counted: isCounted(fact), inferredCount: fact.counted === undefined,
     metrics: { steps: fact.steps, ...run.metrics, cost: costOf(benchmarkId, fact.cost) },
     input: { ...run.input, harness: { ...harness, ...run.input.harness } },
     output: run.output, outputBlocks: record.blocks.runOutput, grading: run.grading, gradingBlocks: record.blocks.grading ?? CHECKS_ONLY, ...(run.failure && { failure: run.failure }),
@@ -31,13 +33,14 @@ export async function runDetailOf(runId: string, locale: Locale): Promise<RunDet
 /** The runs a benchmark page lists as examples, each result in its benchmark's own words. */
 export function recentRunsOf(runIds: string[], locale: Locale): Promise<RecentRun[]> {
   return Promise.all(runIds.map(async runId => {
-    const { benchmarkId } = recordedRunOf(runId);
+    const { benchmarkId, fact } = recordedRunOf(runId);
     const [detail, run] = await Promise.all([runDetailOf(runId, locale), readRunFile(benchmarkOf(benchmarkId).record, runId)]);
     if (!detail) {
       throw new Error(`run ${runId} has no detail`);
     }
     return {
-      runId, model: detail.model, task: detail.task, outcome: detail.outcome, resultLabel: run.resultLabel[locale],
+      runId, model: detail.model, harness: detail.harness, attempt: detail.attempt, score: fact.score,
+      task: detail.task, outcome: detail.outcome, resultLabel: run.resultLabel[locale],
       stepCount: detail.metrics.steps, durationMinutes: detail.metrics.durationMinutes, timeline: detail.timeline,
     };
   }));

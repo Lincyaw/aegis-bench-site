@@ -199,6 +199,10 @@ model TimelineStep {
 model RecentRun {
   runId: string;
   `model`: ModelRef;
+  harness: HarnessRef;
+  attempt: int32;
+  /** This attempt's score in the benchmark's metric, before aggregation */
+  score: float64;
   task: TaskRef;
   outcome: RunOutcome;
 
@@ -228,8 +232,16 @@ enum LeaderboardView {
   harness,
 }
 
+/** Counts for the selected task or combination, before filtering by outcome. */
+model RunTally {
+  runs: int32;
+  counted: int32;
+  passed: int32;
+}
+
 model TaskSummary {
   ...TaskRef;
+  tally: RunTally;
 
   /** Share of the counted runs that passed; execution failures are not counted, and the rate is absent when no run counts */
   passRate?: float64;
@@ -323,12 +335,20 @@ model TaskFile {
   table?: TableShape;
 }
 
-model LeaderboardPage is Page<LeaderboardEntry>;
+model LeaderboardPage {
+  ...Page<LeaderboardEntry>;
+  /** Size of the chosen ranking before narrowing it to a model */
+  ranked: int32;
+  /** The requested public model, even when it has no entry in this ranking */
+  scope?: ModelRef;
+}
 
 model RunRef {
   id: string;
   attempt: int32;
   outcome: RunOutcome;
+  /** Inclusion decision, falling back to the recorded outcome for legacy runs */
+  counted: boolean;
 }
 
 /** A model and the harness it ran in, evaluated together as one entrant. */
@@ -341,6 +361,7 @@ model Combination {
 model CombinationRuns {
   ...Combination;
   runs: RunRef[];
+  tally: RunTally;
 
   /** Share of those runs that passed, counted as the task's pass rate is; absent when none counts */
   passRate?: float64;
@@ -621,6 +642,9 @@ model RunDetail {
   attempt: int32;
   attemptCount: int32;
   outcome: RunOutcome;
+  counted: boolean;
+  /** The run index predates explicit inclusion decisions */
+  inferredCount: boolean;
   metrics: RunMetrics;
   input: RunInput;
   output: RunOutput;
@@ -765,6 +789,8 @@ interface Benchmarks {
   leaderboard(
     @path benchmarkId: string,
     @query(#{ explode: true }) view?: LeaderboardView = LeaderboardView.combination,
+    /** Keep only this model after ranking and before pagination, preserving the original ranks */
+    @query(#{ explode: true }) `model`?: string,
     ...PageQuery<20>,
     ...LanguageHeader,
   ): Localized<LeaderboardPage> | NotFoundError;

@@ -5,10 +5,11 @@ import {
   benchmarkDetail, benchmarkOf, benchmarkSummary, hasBenchmark, leaderboardView, matchesTaskSearch, stagesWithBenchmarks, taskOf,
 } from './benchmarks';
 import { consoleHandlers } from './consoleHandlers';
+import { modelRef } from './catalog';
 import { modelProfile } from './models';
 import { answeringUnreachableRecords, http, localeOf, pageOf, pageRangeOf, writtenIn } from './protocol';
 import {
-  publishedEntrantOf, publishedEntriesOf, publishedRecentRunsOf, publishedRunRefsOf, publishedShowingOf, publishedTaskComparisonOf, publishedTaskRuns, publishedTaskSummariesOf, publishesRun,
+  benchmarksPublishingModel, publishedEntrantOf, publishedEntriesOf, publishedRecentRunsOf, publishedRunRefsOf, publishedShowingOf, publishedTaskComparisonOf, publishedTaskRuns, publishedTaskSummariesOf, publishesRun,
 } from './published';
 import { openedIndexes } from './records';
 import { reportHandlers } from './reportHandlers';
@@ -65,7 +66,13 @@ export const publicHandlers = [
     }
     const locale = localeOf(request);
     const entries = leaderboardView(publishedEntriesOf(params.benchmarkId, locale), query.get('view') ?? queryDefaultOf<LeaderboardView>('/benchmarks/{benchmarkId}/leaderboard', 'view'));
-    return response(200).json(pageOf(entries, query, '/benchmarks/{benchmarkId}/leaderboard'), writtenIn(locale));
+    const model = query.get('model');
+    const matching = model === null ? entries : entries.filter(entry => entry.model.id === model);
+    return response(200).json({
+      ...pageOf(matching, query, '/benchmarks/{benchmarkId}/leaderboard'),
+      ranked: entries.length,
+      ...(model !== null && benchmarksPublishingModel(model).length > 0 && { scope: modelRef(model, locale) }),
+    }, writtenIn(locale));
   }),
 
   http.get('/benchmarks/{benchmarkId}/combinations', ({ params, request, response }) => {

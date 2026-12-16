@@ -23,6 +23,8 @@ import { ComparisonLegend } from './ComparisonLegend';
 import { BlockHead, Cell, ComparisonTable, RunNumeral } from './ComparisonTable';
 import styles from './TaskComparison.module.css';
 
+type Entrant = Pick<CombinationRuns, 'model' | 'harness' | 'runs'>;
+
 /*
  * A task's runs side by side, as the console's task page and the public run records both show them: the task's runs to
  * choose from, a column per run whose rows open in place, and a side panel for whole trajectories. Each site lends the
@@ -54,7 +56,7 @@ export function TaskInput({ instruction, reportSchema }: { instruction: string; 
  * `legendKey` is where the browser keeps that the reader has seen the comparison's legend.
  */
 export function RunComparison({ entrants, source, view, intents, legendKey }: {
-  entrants: CombinationRuns[]; source: ComparisonSource; view: ComparisonView; intents: ComparisonIntents; legendKey: string;
+  entrants: Entrant[]; source: ComparisonSource; view: ComparisonView; intents: ComparisonIntents; legendKey: string;
 }) {
   return view.compared.length > 0 ? (
     <HuggingFaceBoundary resetKey={view.compared.join(LIST_SEPARATOR)}>
@@ -66,7 +68,7 @@ export function RunComparison({ entrants, source, view, intents, legendKey }: {
 }
 
 /** Before any run is chosen, the comparison is a way in to the choice, which opens over the page instead of filling it. */
-export function RunChoice({ entrants, view, onCompare }: { entrants: CombinationRuns[]; view: ComparisonView; onCompare: (runId: string) => void }) {
+export function RunChoice({ entrants, view, onCompare }: { entrants: Entrant[]; view: ComparisonView; onCompare: (runId: string) => void }) {
   const { t } = useTranslation();
   return (
     <section className={styles.choice}>
@@ -80,7 +82,7 @@ export function RunChoice({ entrants, view, onCompare }: { entrants: Combination
 }
 
 /** A pill that counts the runs chosen and opens every run of the task to choose from. */
-export function RunChooser({ entrants, view, onCompare }: { entrants: CombinationRuns[]; view: ComparisonView; onCompare: (runId: string) => void }) {
+export function RunChooser({ entrants, view, onCompare }: { entrants: Entrant[]; view: ComparisonView; onCompare: (runId: string) => void }) {
   const { t } = useTranslation();
   return (
     <Popover.Root>
@@ -97,7 +99,7 @@ export function RunChooser({ entrants, view, onCompare }: { entrants: Combinatio
 }
 
 /** Every combination's runs of the task as chips that add a run to the comparison or take it out. */
-export function RunPicker({ entrants, view, onCompare }: { entrants: CombinationRuns[]; view: ComparisonView; onCompare: (runId: string) => void }) {
+export function RunPicker({ entrants, view, onCompare }: { entrants: Entrant[]; view: ComparisonView; onCompare: (runId: string) => void }) {
   const { t } = useTranslation();
   const list = useRef<HTMLUListElement>(null);
   const [widths, setWidths] = useState<{ name: number; runs: number }>();
@@ -146,7 +148,7 @@ export function RunPicker({ entrants, view, onCompare }: { entrants: Combination
  * in the side panel. The legend of its marks stands beside the choice of runs.
  */
 export function ComparedRuns({ entrants, source, view, intents, legendKey }: {
-  entrants: CombinationRuns[]; source: ComparisonSource; view: ComparisonView; intents: ComparisonIntents; legendKey: string;
+  entrants: Entrant[]; source: ComparisonSource; view: ComparisonView; intents: ComparisonIntents; legendKey: string;
 }) {
   const { t } = useTranslation();
   // The runs shown stay until the newly chosen ones load, while the choices show at once.

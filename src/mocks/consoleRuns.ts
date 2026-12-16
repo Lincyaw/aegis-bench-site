@@ -5,6 +5,7 @@ import { harnessRef, keepsTo, modelRef } from './catalog';
 import { openedIndexes, readRunFile, readTrajectory } from './records';
 import { isReplayable } from './replays';
 import { runDetailOf } from './runs';
+import { runRefOf } from './tasks';
 
 /*
  * The console's view of runs: every run of a benchmark with its review, and what each run's trajectory records step by
@@ -16,8 +17,8 @@ export const SUBMIT_FUNCTION = 'submit';
 
 export function runRowOf(benchmarkId: string, fact: RunFact, locale: Locale): RunRow {
   return {
-    id: fact.id, task: taskRefOf(benchmarkId, fact.taskId), model: modelRef(fact.modelId, locale), harness: harnessRef(fact.harnessId, locale),
-    attempt: fact.attempt, outcome: fact.outcome, finishedAt: fact.finishedAt, steps: fact.steps, cost: costOf(benchmarkId, fact.cost),
+    ...runRefOf(fact), task: taskRefOf(benchmarkId, fact.taskId), model: modelRef(fact.modelId, locale), harness: harnessRef(fact.harnessId, locale),
+    finishedAt: fact.finishedAt, steps: fact.steps, cost: costOf(benchmarkId, fact.cost),
     taskVersion: fact.taskVersion, batch: fact.batch, ...(fact.failureClass && { failureClass: fact.failureClass }),
   };
 }

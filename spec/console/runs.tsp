@@ -7,12 +7,10 @@ namespace AegisBench.Console;
 
 /** One run as a list shows it. */
 model RunRow {
-  id: string;
+  ...RunRef;
   task: TaskRef;
   `model`: ModelRef;
   harness: HarnessRef;
-  attempt: int32;
-  outcome: RunOutcome;
   finishedAt?: utcDateTime;
   steps: int32;
   cost?: Cost;
