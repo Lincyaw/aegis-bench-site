@@ -223,7 +223,7 @@
 ## 在别的项目中使用
 
 1. 复制本目录。在入口文件里先引入 `base.css`，它会接着引入 `tokens.css`。
-2. 在 `index.html` 中引入 Hanken Grotesk 和 JetBrains Mono 两种网页字体，并加入在首帧前设置 `data-theme` 的脚本（见本仓库的 `index.html`）。
+2. 安装 `@fontsource-variable/hanken-grotesk` 和 `@fontsource-variable/jetbrains-mono`。两种字体由 `base.css` 引入并随站点发布。在 `index.html` 中加入首帧前设置 `data-theme` 的脚本（见本仓库的 `index.html`）。
 3. 复制 `stylelint.config.js`，把 `TOKEN_FILES` 指向本目录的两个令牌文件。
 4. 本目录对站点有以下几处依赖，都要替换成使用方自己的实现：
    - `ButtonLink`、`ScopeChip` 和面包屑通过 `../i18n/LocaleRouting` 的 `LocaleLink` 保持当前语言；

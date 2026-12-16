@@ -1,4 +1,6 @@
 @import url("./tokens.css");
+@import url("@fontsource-variable/hanken-grotesk/index.css");
+@import url("@fontsource-variable/jetbrains-mono/index.css");
 
 /*
  * Site-level tokens. Colours, radii and spacing come from the Figma variables in tokens.css; motion, composite
@@ -7,8 +9,8 @@
  */
 :root {
   /* Latin letters and digits come from Hanken Grotesk, Chinese from the reader's system: PingFang, else YaHei or Noto. */
-  --font-text: "Hanken Grotesk", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "Menlo", "Consolas", monospace;
+  --font-text: "Hanken Grotesk Variable", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "Menlo", "Consolas", monospace;
   --page-gutter: 120px;
   --content-width: 1200px;
   /* As tall as the floating pill and its top margin, so the bar keeps one height whether it rests or floats. */
