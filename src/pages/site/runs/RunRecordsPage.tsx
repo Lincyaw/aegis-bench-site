@@ -259,7 +259,7 @@ export function RunDetailColumn({ benchmark, runId, query, back, onQuery }: { be
       {back && <BackButton className={styles.detailBack} onClick={() => onQuery(withRun(query, undefined))}>{back}</BackButton>}
       <HuggingFaceBoundary resetKey={runId} context={runId} backTo={benchmarkPath(benchmark.id)} backLabel={t('runs.backToBenchmark', { benchmark: benchmark.name })}>
         <Suspense fallback={<Loading />}>
-          <RunDetailPanel runId={runId} legend={benchmark.timelineLegend} view={{ tab: query.tab, step: query.step, check: query.check, file: query.file, display: query.display }} onView={view => onQuery(withDetail(query, view))} />
+          <RunDetailPanel runId={runId} legend={benchmark.timelineLegend} view={query} onView={view => onQuery(withDetail(query, view))} />
         </Suspense>
       </HuggingFaceBoundary>
     </Pane>

@@ -1,24 +1,24 @@
 import { clsx } from 'clsx';
-import { Fragment, Suspense, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { Suspense, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TraceAttribute, TraceSpan } from '../../api/types';
+import type { TracePosition } from '../../routes/runRecords';
 import { Loading } from '../../ui/content';
-import { IconButton, Select } from '../../ui/controls';
-import { ChevronIcon, FitIcon } from '../../ui/icons';
+import { IconButton, Select, SmallPill } from '../../ui/controls';
+import { Dialog } from '../../ui/dialog';
+import { InfoHint } from '../../ui/hint';
+import { ChevronIcon, FitIcon, ZoomIcon } from '../../ui/icons';
 import { Legend, LegendGroup, LegendRow } from '../../ui/legend';
 import { useLegendPanel } from '../../ui/legendPanel';
 import { DetailSplit, DropdownDetail } from '../../ui/split';
 import { AtifFields } from './AtifStep';
-import { StepRecord } from './StepRecord';
-import { KIND_COLOURS, TICK_ROOM, attributeOf, extentOf, formatSpan, formatTick, kindsOf, ticksOf, traceRowsOf, type Window } from './trace';
+import { StepCalls, StepRecord } from './StepRecord';
+import { KIND_COLOURS, TICK_ROOM, attributeOf, clockOf, extentOf, formatSpan, kindsOf, minimumWindow, ticksOf, traceRowsOf, windowAround, type Window } from './trace';
 import type { TrajectorySource } from './TrajectoryView';
 import styles from './TraceView.module.css';
 
 /** Where the browser keeps that the reader has seen the legend of a trace's kinds. */
 export const TRACE_LEGEND_KEY = 'aegis.legend.trace';
-
-/** The least share of the whole trace a dragged window keeps, so a click does not zoom into nothing. */
-const LEAST_WINDOW = 0.005;
 
 /** The overview strip's own drawing box, which the browser stretches to the strip, and the rows drawn in it. */
 const OVERVIEW = { width: 1000, height: 48, stepTop: 34, stepHeight: 10, curveBase: 30, curveHeight: 26, inset: 1 };
@@ -30,27 +30,21 @@ const OVERVIEW = { width: 1000, height: 48, stepTop: 34, stepHeight: 10, curveBa
  * trajectory records it, a span inside it as the trace records the span. Selecting a span selects its step, and a step
  * selected elsewhere opens in the tree.
  */
-export function TraceView({ source, selected, onSelect }: { source: TrajectorySource; selected: number | undefined; onSelect: (stepId: number | undefined) => void }) {
+export function TraceView({ source, position, onView, onSteps }: {
+  source: TrajectorySource; position: TracePosition; onView: (position: TracePosition) => void; onSteps: () => void;
+}) {
   const { t } = useTranslation();
   const { spans, attributes } = source.useTrace();
   const [target, panel] = useLegendPanel();
   const extent = useMemo(() => extentOf(spans), [spans]);
   const kinds = useMemo(() => kindsOf(spans), [spans]);
   const [attribute, setAttribute] = useState(attributes[0]?.key);
-  const [view, setView] = useState<Window>(extent);
-  const stepSpanId = (stepId: number | undefined) => spans.find(span => span.stepId === stepId && span.parentId === undefined)?.spanId;
-  // Every step starts folded but the selected one; a step selected later opens and becomes the chosen span.
+  const [showCalls, setShowCalls] = useState(false);
+  const selected = position.step;
+  const chosenSpan = spans.find(span => span.stepId === selected && (position.span === undefined ? span.parentId === undefined : span.spanId === position.span));
+  const chosen = chosenSpan?.spanId;
+  // Open the chosen step on entry, even for a link to a nested span.
   const [folded, setFolded] = useState(() => new Set(spans.filter(span => span.parentId === undefined && span.stepId !== selected).map(span => span.spanId)));
-  const [chosen, setChosen] = useState(() => stepSpanId(selected));
-  const [followed, setFollowed] = useState(selected);
-  if (selected !== followed) {
-    setFollowed(selected);
-    const own = stepSpanId(selected);
-    if (own !== undefined && spans.find(span => span.spanId === chosen)?.stepId !== selected) {
-      setChosen(own);
-      setFolded(current => new Set([...current].filter(spanId => spanId !== own)));
-    }
-  }
   const axis = useRef<HTMLSpanElement>(null);
   const [axisWidth, setAxisWidth] = useState(0);
   useLayoutEffect(() => {
@@ -65,23 +59,56 @@ export function TraceView({ source, selected, onSelect }: { source: TrajectorySo
   if (spans.length === 0) {
     return <p className="t-small c-muted">{t('runs.trace.untimed')}</p>;
   }
+  const view = position.traceFrom !== undefined && position.traceTo !== undefined
+    ? windowAround(extent, extent.from + (position.traceFrom + position.traceTo) / 2, position.traceTo - position.traceFrom)
+    : extent;
+  const whole = view.from === extent.from && view.to === extent.to;
+  const setView = (window: Window) => {
+    const reset = window.from === extent.from && window.to === extent.to;
+    onView({ ...position, traceFrom: reset ? undefined : window.from - extent.from, traceTo: reset ? undefined : window.to - extent.from });
+  };
+  const choose = (span: TraceSpan | undefined) => {
+    onView({ ...position, step: span?.stepId, span: span?.parentId !== undefined ? span.spanId : undefined });
+  };
   const length = Math.max(1, view.to - view.from);
-  const ticks = ticksOf(view, extent.from, Math.floor(axisWidth / TICK_ROOM));
+  const focus = chosenSpan ? (Date.parse(chosenSpan.start) + Date.parse(chosenSpan.end)) / 2 : undefined;
+  const centre = focus !== undefined && focus >= view.from && focus <= view.to ? focus : (view.from + view.to) / 2;
+  const ticks = ticksOf(view, extent.from, Math.floor(axisWidth / TICK_ROOM) - 1);
   const colourOf = (kind: string) => `var(--data-cat-${(kinds.indexOf(kind) % KIND_COLOURS) + 1})`;
-  const chosenSpan = spans.find(span => span.spanId === chosen);
-  const chosenDetail = chosenSpan && (chosenSpan.parentId === undefined
-    ? <Suspense fallback={<Loading />}><StepRecord source={source} stepId={chosenSpan.stepId} /></Suspense>
-    : <AtifFields record={chosenSpan} />);
-  const stepCount = spans.filter(span => span.parentId === undefined).length;
+  const chosenDetail = chosenSpan && (
+    <div className={styles.detail}>
+      <div className={styles.toolbar}>
+        <SmallPill onClick={() => setShowCalls(true)}>{t('runs.trace.full')}</SmallPill>
+        <SmallPill onClick={onSteps}>{t('runs.trace.steps', { step: chosenSpan.stepId })}</SmallPill>
+      </div>
+      {chosenSpan.parentId === undefined
+        ? <Suspense fallback={<Loading />}><StepRecord source={source} stepId={chosenSpan.stepId} /></Suspense>
+        : <AtifFields record={chosenSpan} />}
+    </div>
+  );
+  const spanTitle = (span: TraceSpan) => t('runs.trace.forStep', { step: span.stepId, name: span.name });
   return (
     <div className={styles.trace}>
       <div className={styles.toolbar}>
         {attribute !== undefined && (
           <Select label={t('runs.trace.attribute')} choices={attributes.map(({ key }) => ({ value: key, label: key }))} value={attribute} onChange={setAttribute} variant="quiet" />
         )}
-        <IconButton label={t('runs.trace.fit')} variant="quiet" disabled={view.from === extent.from && view.to === extent.to} onClick={() => setView(extent)}>
+        <IconButton label={t('runs.trace.zoomIn')} variant="quiet" disabled={length <= minimumWindow(extent)} onClick={() => setView(windowAround(extent, centre, length / 2))}>
+          <ZoomIcon direction="in" />
+        </IconButton>
+        <IconButton label={t('runs.trace.zoomOut')} variant="quiet" disabled={whole} onClick={() => setView(windowAround(extent, centre, length * 2))}>
+          <ZoomIcon direction="out" />
+        </IconButton>
+        <IconButton label={t('runs.trace.fit')} variant="quiet" disabled={whole} onClick={() => setView(extent)}>
           <FitIcon />
         </IconButton>
+        {chosenSpan && focus !== undefined && (
+          <SmallPill onClick={() => {
+            const duration = Date.parse(chosenSpan.end) - Date.parse(chosenSpan.start);
+            setView(windowAround(extent, focus, duration * 2));
+          }}>{t('runs.trace.locate', { step: chosenSpan.stepId })}</SmallPill>
+        )}
+        <InfoHint label={t('runs.trace.positioning')}>{t('runs.trace.overview')}</InfoHint>
         <Legend storageKey={TRACE_LEGEND_KEY} className={styles.legend} target={target}>
           <LegendGroup caption={t('runs.trace.kinds')}>
             {kinds.map(kind => (
@@ -91,22 +118,25 @@ export function TraceView({ source, selected, onSelect }: { source: TrajectorySo
           </LegendGroup>
         </Legend>
       </div>
+      <span className="t-micro c-muted" role="status">
+        {t('runs.trace.window', { from: clockOf(view.from - extent.from), to: clockOf(view.to - extent.from), total: clockOf(extent.to - extent.from) })}
+      </span>
       {panel}
       <TraceOverview
         spans={spans} extent={extent} view={view} totals={attributes.find(({ key }) => key === attribute)} colourOf={colourOf} onView={setView}
         label={t('runs.trace.overview')}
       />
       <DetailSplit
-        onClose={() => setChosen(undefined)}
-        title={chosenSpan && (chosenSpan.parentId === undefined ? t('runs.stepOf', { step: chosenSpan.stepId, count: stepCount }) : chosenSpan.name)}
+        onClose={() => choose(undefined)}
+        title={chosenSpan && spanTitle(chosenSpan)}
         detail={chosenDetail}
         list={(
           <div className={styles.table} role="table" aria-label={t('runs.display.trace')}>
             <div className={clsx(styles.row, styles.head, 't-mono c-faint')} role="row">
               <span role="columnheader">{t('runs.trace.span')}</span>
               <span ref={axis} className={styles.axis} role="columnheader">
-                {ticks.offsets.map(tick => (
-                  <span key={tick} className={styles.tick} style={{ '--at': (extent.from + tick - view.from) / length } as CSSProperties}>{formatTick(tick, ticks.step)}</span>
+                {axisWidth >= TICK_ROOM && ticks.map(tick => (
+                  <span key={tick} className={styles.tick} style={{ '--at': (extent.from + tick - view.from) / length } as CSSProperties}>{clockOf(tick)}</span>
                 ))}
               </span>
               <span className={styles.number} role="columnheader">{t('runs.trace.duration')}</span>
@@ -117,7 +147,7 @@ export function TraceView({ source, selected, onSelect }: { source: TrajectorySo
               const end = Date.parse(span.end);
               const value = attribute === undefined ? undefined : attributeOf(span, attribute);
               return (
-                <Fragment key={span.spanId}>
+                <div key={span.spanId} role="rowgroup">
                   <div
                     role="row" aria-selected={span.spanId === chosen}
                     className={clsx(styles.row, styles.span, span.stepId === selected && styles.inStep)}
@@ -126,15 +156,25 @@ export function TraceView({ source, selected, onSelect }: { source: TrajectorySo
                     <span className={styles.name} role="cell">
                       {parent ? (
                         <button
-                          type="button" className={styles.fold} aria-expanded={!folded.has(span.spanId)} aria-label={t('runs.trace.fold')}
-                          onClick={() => setFolded(current => (current.has(span.spanId) ? new Set([...current].filter(spanId => spanId !== span.spanId)) : new Set([...current, span.spanId])))}
+                          type="button" className={styles.fold} aria-expanded={!folded.has(span.spanId)} aria-label={t('runs.trace.fold', { name: spanTitle(span) })}
+                          onClick={() => {
+                            const next = new Set(folded);
+                            if (!next.delete(span.spanId)) {
+                              next.add(span.spanId);
+                              if (chosenSpan && chosenSpan.stepId === span.stepId && !traceRowsOf(spans, next).some(row => row.span.spanId === chosen)) {
+                                choose(span);
+                              }
+                            }
+                            setFolded(next);
+                          }}
                         >
                           <ChevronIcon />
                         </button>
                       ) : <span className={styles.fold} />}
-                      <button type="button" className={clsx(styles.label, 't-mono')} onClick={() => { setChosen(span.spanId === chosen ? undefined : span.spanId); onSelect(span.stepId); }}>
-                        {depth === 0 && <span className="c-faint">{span.stepId}</span>}
-                        {span.name}
+                      <button type="button" className={clsx(styles.label, 't-mono')} aria-label={spanTitle(span)}
+                        onClick={() => choose(span.spanId === chosen ? undefined : span)}>
+                        <span className="c-faint">{span.stepId}</span>
+                        <span>{span.name}</span>
                       </button>
                     </span>
                     <span className={styles.track} role="cell">
@@ -144,12 +184,17 @@ export function TraceView({ source, selected, onSelect }: { source: TrajectorySo
                     <span className={clsx(styles.number, 't-mono', value === undefined && 'c-faint')} role="cell">{value?.toLocaleString() ?? '–'}</span>
                   </div>
                   <DropdownDetail open={span.spanId === chosen} role="row">{chosenDetail}</DropdownDetail>
-                </Fragment>
+                </div>
               );
             })}
           </div>
         )}
       />
+      {chosenSpan && showCalls && (
+        <Dialog title={t('runs.trace.callTitle', { step: chosenSpan.stepId })} wide onClose={() => setShowCalls(false)}>
+          <Suspense fallback={<Loading />}><StepCalls source={source} stepId={chosenSpan.stepId} /></Suspense>
+        </Dialog>
+      )}
     </div>
   );
 }
@@ -182,8 +227,8 @@ export function TraceOverview({ spans, extent, view, totals, colourOf, onView, l
       }}
       onPointerMove={event => drag && setDrag({ ...drag, at: timeAt(event) })}
       onPointerUp={() => {
-        if (drag && Math.abs(drag.at - drag.anchor) > length * LEAST_WINDOW) {
-          onView({ from: Math.min(drag.anchor, drag.at), to: Math.max(drag.anchor, drag.at) });
+        if (drag && Math.abs(drag.at - drag.anchor) >= minimumWindow(extent)) {
+          onView(windowAround(extent, (drag.anchor + drag.at) / 2, Math.abs(drag.at - drag.anchor)));
         }
         setDrag(undefined);
       }}

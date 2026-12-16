@@ -21,7 +21,7 @@ import { consoleRunReplayPath } from '../../../routes/consoleReplay';
 import { CONSOLE_RUN_TABS, EVENT_PAGE_SIZE, RUN_VIEW_PARAMS, consoleRunsPath, parseConsoleRunView, type ConsoleRunTab, type ConsoleRunView } from '../../../routes/consoleRuns';
 import { consoleConstructionPath, consoleTaskPath } from '../../../routes/consoleTasks';
 import { publicRunCounterpartOf } from '../../../routes/publicCounterpart';
-import { defaultRunTab, isRunTab } from '../../../routes/runRecords';
+import { EMPTY_TRACE, defaultRunTab, isRunTab } from '../../../routes/runRecords';
 import { FactList, Loading } from '../../../ui/content';
 import { ButtonLink } from '../../../ui/controls';
 import { useNamePublicCounterpart } from '../publicSiteLink';
@@ -46,7 +46,7 @@ export function RunDetailPage() {
   useNamePublicCounterpart(publicRunCounterpartOf(run));
   const view = parseConsoleRunView(params, defaultRunTab(run));
   // Opening a view starts at its own step, check, file or event; the events' filter, the hunt and the other parts of the address stay.
-  const onView = (next: Partial<ConsoleRunView>) => setParams(searchOf(RUN_VIEW_PARAMS, { ...view, step: undefined, check: undefined, file: undefined, event: undefined, ...next }), { replace: true, preventScrollReset: true });
+  const onView = (next: Partial<ConsoleRunView>) => setParams(searchOf(RUN_VIEW_PARAMS, { ...view, ...EMPTY_TRACE, check: undefined, file: undefined, event: undefined, ...next }), { replace: true, preventScrollReset: true });
   // The task opens kept to this run's combination; the comparison sets the run beside every combination's on purpose.
   const combination = { model: run.model.id, harness: run.harness.id };
   const parent = view.hunt

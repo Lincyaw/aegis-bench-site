@@ -1,8 +1,8 @@
 import { consoleReviewFilterValues, consoleRunEventKindValues, runOutcomeValues, trajectoryDisplayValues } from '../api/schema';
 import type { ConsoleRunQuery, PendingWork, RunEventQuery } from '../api/types';
-import { parseChoice, parseIndex, parseOffset, parseStep, pathWithSearch, searchOf, type AddressTable } from './address';
+import { parseChoice, parseIndex, parseOffset, pathWithSearch, searchOf, type AddressTable } from './address';
 import { benchmarkSectionPath, parseCombinationScope } from './console';
-import { RUN_TABS, type RunView } from './runRecords';
+import { EMPTY_TRACE, RUN_TABS, parseTracePosition, type RunView } from './runRecords';
 
 /** Runs per page of the console's run list. */
 export const RUN_LIST_PAGE_SIZE = 25;
@@ -67,12 +67,12 @@ export interface ConsoleRunView extends Omit<RunView, 'tab'>, RunEventQuery {
 
 /** Every parameter a run's page keeps in its address; the tab a run opens on is the run's own, so the address always names it. */
 export const RUN_VIEW_PARAMS: AddressTable<Partial<ConsoleRunView>> = {
-  tab: undefined, step: undefined, check: undefined, file: undefined, event: undefined, display: undefined, kind: undefined, q: '', offset: 0, hunt: undefined, analysis: undefined, list: undefined,
+  tab: undefined, ...EMPTY_TRACE, check: undefined, file: undefined, event: undefined, display: undefined, kind: undefined, q: '', offset: 0, hunt: undefined, analysis: undefined, list: undefined,
 };
 
 export function parseConsoleRunView(params: URLSearchParams, defaultTab: ConsoleRunTab): ConsoleRunView {
   return {
-    tab: parseChoice(params, 'tab', CONSOLE_RUN_TABS) ?? defaultTab, step: parseStep(params), check: params.get('check') ?? undefined,
+    tab: parseChoice(params, 'tab', CONSOLE_RUN_TABS) ?? defaultTab, ...parseTracePosition(params), check: params.get('check') ?? undefined,
     file: params.get('file') ?? undefined, event: parseIndex(params, 'event'), display: parseChoice(params, 'display', trajectoryDisplayValues),
     kind: parseChoice(params, 'kind', consoleRunEventKindValues), q: params.get('q') ?? '', offset: parseOffset(params, EVENT_PAGE_SIZE),
     hunt: params.get('hunt') ?? undefined, analysis: params.get('analysis') ?? undefined, list: params.get('list') ?? undefined,

@@ -1,7 +1,7 @@
 import { generatePath } from 'react-router-dom';
 import { trajectoryDisplayValues } from '../api/schema';
 import type { RunDetail, RunOutcome, RunRef, TrajectoryDisplay } from '../api/types';
-import { parseChoice, parseStep, pathWithSearch, searchOf, type AddressTable } from './address';
+import { parseChoice, parseIndex, parseStep, pathWithSearch, searchOf, type AddressTable } from './address';
 import { EMPTY_COMPARISON, parseComparisonView, type ComparisonView } from './comparison';
 import { SITE_ROUTES } from './site';
 
@@ -9,13 +9,33 @@ import { SITE_ROUTES } from './site';
 export const RUN_TABS = ['input', 'output', 'grading', 'failure', 'trajectory'] as const;
 export type RunTab = (typeof RUN_TABS)[number];
 
-/**
- * Which view of a run is shown: its tab and, within it, the step, check or changed file it opens, and how the
- * trajectory is shown.
- */
-export interface RunView {
-  tab: RunTab;
+/** The same selected call and clock window in the trace and the step list. Times are milliseconds from the trace start. */
+export interface TracePosition {
   step?: number;
+  span?: string;
+  traceFrom?: number;
+  traceTo?: number;
+}
+
+export const EMPTY_TRACE: AddressTable<TracePosition> = { step: undefined, span: undefined, traceFrom: undefined, traceTo: undefined };
+
+export function parseTracePosition(params: URLSearchParams): TracePosition {
+  const step = parseStep(params);
+  const span = params.get('span') ?? undefined;
+  const traceFrom = parseIndex(params, 'traceFrom');
+  const traceTo = parseIndex(params, 'traceTo');
+  if ((traceFrom === undefined) !== (traceTo === undefined) || (traceTo !== undefined && traceTo <= (traceFrom ?? 0))) {
+    throw new Error('A trace window needs two increasing offsets');
+  }
+  if (span !== undefined && step === undefined) {
+    throw new Error('A trace span needs its step');
+  }
+  return { step, span, traceFrom, traceTo };
+}
+
+/** Which view of the run is shown, and which step, check or changed file it opens. */
+export interface RunView extends TracePosition {
+  tab: RunTab;
   check?: string;
   file?: string;
   display?: TrajectoryDisplay;
@@ -62,7 +82,7 @@ export const TASK_MODES = ['runs', 'compare'] as const;
 export type TaskMode = (typeof TASK_MODES)[number];
 
 /** The state of the run records page, as its address keeps it. */
-export interface RunRecordsQuery extends ComparisonView {
+export interface RunRecordsQuery extends ComparisonView, Partial<RunView> {
   by: RunRecordsView;
   q: string;
 
@@ -77,16 +97,11 @@ export interface RunRecordsQuery extends ComparisonView {
 
   mode: TaskMode;
   run?: string;
-  tab?: RunTab;
-  step?: number;
-  check?: string;
-  file?: string;
-  display?: TrajectoryDisplay;
 }
 
 /** Every parameter the page keeps in its address, with the value the address leaves unsaid. */
 export const RUN_RECORDS_PARAMS: AddressTable<RunRecordsQuery> = {
-  by: 'task', q: '', combination: undefined, outcome: undefined, task: undefined, mode: 'runs', run: undefined, tab: undefined, step: undefined,
+  by: 'task', q: '', combination: undefined, outcome: undefined, task: undefined, mode: 'runs', run: undefined, tab: undefined, ...EMPTY_TRACE,
   check: undefined, file: undefined, display: undefined, ...EMPTY_COMPARISON,
 };
 
@@ -95,7 +110,7 @@ export function parseRunRecordsQuery(params: URLSearchParams): RunRecordsQuery {
   return {
     by: parseChoice(params, 'by', RUN_RECORD_VIEWS) ?? RUN_RECORDS_PARAMS.by, q: params.get('q') ?? '', combination: params.get('combination') ?? undefined,
     outcome: parseChoice(params, 'outcome', OUTCOME_FILTERS), task: params.get('task') ?? undefined, mode: parseChoice(params, 'mode', TASK_MODES) ?? RUN_RECORDS_PARAMS.mode,
-    run: params.get('run') ?? undefined, tab: parseChoice(params, 'tab', RUN_TABS), step: parseStep(params), check: params.get('check') ?? undefined,
+    run: params.get('run') ?? undefined, tab: parseChoice(params, 'tab', RUN_TABS), ...parseTracePosition(params), check: params.get('check') ?? undefined,
     file: params.get('file') ?? undefined, display: parseChoice(params, 'display', trajectoryDisplayValues), ...parseComparisonView(params),
   };
 }
@@ -111,11 +126,11 @@ export function withRecordsView(query: RunRecordsQuery, by: RunRecordsView): Run
 
 /** Choosing a task, a run or a filter starts the views below it afresh; a comparison belongs to its task. */
 export function withTask(query: RunRecordsQuery, task: string | undefined): RunRecordsQuery {
-  return { ...query, task, run: undefined, tab: undefined, step: undefined, check: undefined, file: undefined, ...EMPTY_COMPARISON };
+  return { ...withRun(query, undefined), task, ...EMPTY_COMPARISON };
 }
 
 export function withRun(query: RunRecordsQuery, run: string | undefined): RunRecordsQuery {
-  return { ...query, run, tab: undefined, step: undefined, check: undefined, file: undefined };
+  return { ...query, run, tab: undefined, ...EMPTY_TRACE, check: undefined, file: undefined };
 }
 
 /** The model view's choice of combination, which starts its tasks afresh. */
@@ -142,7 +157,7 @@ export function withMode(query: RunRecordsQuery, mode: TaskMode, runInView: stri
 
 /** The detail's tab and, within it, the step, check or file it opens and how the trajectory is shown. */
 export function withDetail(query: RunRecordsQuery, view: RunView): RunRecordsQuery {
-  return { ...query, tab: view.tab, step: view.step, check: view.check, file: view.file, display: view.display };
+  return { ...query, ...EMPTY_TRACE, check: undefined, file: undefined, display: undefined, ...view };
 }
 
 /** A wide window shows the three panes together; a narrow one shows one level at a time, from the list of tasks or combinations. */

@@ -3,7 +3,7 @@ import { Suspense, useDeferredValue, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { trajectoryDisplayValues } from '../../api/schema';
 import type { RunTrace, TimelineLegend, TimelineStep, TrajectoryDisplay, TrajectoryPage } from '../../api/types';
-import { TRAJECTORY_PAGE_SIZE, trajectoryPageStartOf } from '../../routes/runRecords';
+import { TRAJECTORY_PAGE_SIZE, trajectoryPageStartOf, type TracePosition } from '../../routes/runRecords';
 import { Loading } from '../../ui/content';
 import { ArrowIcon, IconButton, SegmentedControl } from '../../ui/controls';
 import { InfoHint } from '../../ui/hint';
@@ -28,21 +28,23 @@ export interface TrajectorySource {
  * run's timeline of marks above it; selecting a step in either opens that step, every field as the trajectory records
  * it, turning the list to its page.
  */
-export function TrajectoryView({ source, display, onDisplay, ...steps }: StepListProps & {
+export function TrajectoryView({ source, display, position, onView, ...steps }: Omit<StepListProps, 'selected' | 'onSelect'> & {
   source: TrajectorySource;
   display: TrajectoryDisplay;
-  onDisplay: (display: TrajectoryDisplay) => void;
+  position: TracePosition;
+  onView: (position: TracePosition, display: TrajectoryDisplay) => void;
 }) {
   const { t } = useTranslation();
   return (
     <div className={styles.view}>
       <SegmentedControl
         label={t('runs.display.label')} choices={trajectoryDisplayValues.map(value => ({ value, label: t(`runs.display.${value}`) }))}
-        value={display} onChange={onDisplay}
+        value={display} onChange={value => onView(position, value)}
       />
       {display === 'trace'
-        ? <TraceView source={source} selected={steps.selected} onSelect={steps.onSelect} />
-        : <StepList source={source} {...steps} />}
+        ? <TraceView source={source} position={position} onView={next => onView(next, 'trace')} onSteps={() => onView(position, 'steps')} />
+        : <StepList source={source} {...steps} selected={position.step}
+          onSelect={step => onView({ ...position, step, span: step === position.step ? position.span : undefined }, 'steps')} />}
     </div>
   );
 }

@@ -44,6 +44,25 @@ export function extentOf(spans: TraceSpan[]): Window {
   return { from: Math.min(...spans.map(span => Date.parse(span.start))), to: Math.max(...spans.map(span => Date.parse(span.end))) };
 }
 
+/** The shortest readable interval, also the threshold for distinguishing a drag from a tap. */
+export function minimumWindow(extent: Window): number {
+  return Math.max(1, Math.ceil((extent.to - extent.from) / 200));
+}
+
+/** Centre a window on the selected call or the middle of the old window, keeping it inside the run. */
+export function windowAround(extent: Window, centre: number, width: number): Window {
+  const duration = Math.min(extent.to - extent.from, Math.max(minimumWindow(extent), Math.round(width)));
+  const from = Math.min(extent.to - duration, Math.max(extent.from, Math.round(centre - duration / 2)));
+  return { from, to: from + duration };
+}
+
+/** A millisecond offset shown as a clock. Keep the fraction when two ends can share a second. */
+export function clockOf(offset: number): string {
+  const seconds = Math.floor(offset / 1_000);
+  const fraction = offset % 1_000;
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}${fraction ? `.${String(fraction).padStart(3, '0')}` : ''}`;
+}
+
 /** Steps between ticks on the clock, in milliseconds: the first that gives no more ticks than the axis has room for. */
 const TICK_STEPS = [
   100, 200, 500, 1_000, 2_000, 5_000, 10_000, 15_000, 30_000, 60_000, 120_000, 300_000, 600_000, 900_000, 1_800_000, 3_600_000, 7_200_000, 21_600_000, 43_200_000,
@@ -51,24 +70,18 @@ const TICK_STEPS = [
 ];
 
 /** The room a tick's label takes on the axis, in pixels. */
-export const TICK_ROOM = 56;
+export const TICK_ROOM = 80;
 
-/** Where the axis marks the window, as offsets from the trace's start, and the step between the marks, on an axis that fits this many. */
-export function ticksOf(window: Window, start: number, fitting: number): { offsets: number[]; step: number } {
+/** Where the axis marks the window, as offsets from the trace's start, with room for the final label. */
+export function ticksOf(window: Window, start: number, fitting: number): number[] {
   const length = window.to - window.from;
-  const most = Math.max(1, fitting);
-  const step = TICK_STEPS.find(candidate => length / candidate <= most) ?? TICK_STEPS[TICK_STEPS.length - 1];
-  const first = Math.ceil((window.from - start) / step) * step;
-  return { offsets: Array.from({ length: Math.floor((window.to - start - first) / step) + 1 }, (_, index) => first + index * step), step };
-}
-
-/** An offset on the axis, written to the precision of the step between marks: minutes and seconds, seconds, or milliseconds. */
-export function formatTick(offset: number, step: number): string {
-  if (step >= 60_000) {
-    const seconds = Math.round(offset / 1_000);
-    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  if (fitting < 1 || length < TICK_STEPS[0]) {
+    return [window.from - start];
   }
-  return step >= 1_000 ? `${offset / 1_000} s` : `${offset} ms`;
+  const step = TICK_STEPS.find(candidate => length / candidate <= fitting) ?? Math.ceil(length / fitting);
+  const first = Math.ceil((window.from - start) / step) * step;
+  const count = Math.floor((window.to - start - first) / step) + 1;
+  return count > 0 ? Array.from({ length: count }, (_, index) => first + index * step) : [window.from - start];
 }
 
 /** A stretch of time as the trace writes it: milliseconds under a second, seconds under a minute, then minutes and seconds. */
