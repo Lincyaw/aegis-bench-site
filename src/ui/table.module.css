@@ -14,7 +14,8 @@
   border-bottom: var(--rule-hairline);
   transition: background-color var(--duration-base);
 }
-.head { min-height: var(--space-10); border-top: var(--rule-hairline); }
+/* Keep visually hidden column labels inside the table's horizontal scrolling area. */
+.head { position: relative; min-height: var(--space-10); border-top: var(--rule-hairline); }
 /* A column's name with the ⓘ that explains what the column's cells hold. */
 .hinted { display: flex; align-items: center; gap: var(--space-1); }
 /*
