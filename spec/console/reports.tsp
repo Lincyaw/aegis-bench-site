@@ -178,5 +178,5 @@ interface ConsoleReports {
   /** Drops a draft, such as one whose files are committed; answers the drafts that remain */
   @delete
   @route("/{reportId}")
-  discard(@path reportId: string, @query baseRevision: int32): ReportDraftSummary[] | SignInRequiredError | ForbiddenError | NotFoundError | ReportConflictError;
+  discard(@path reportId: string, @query(#{ explode: true }) baseRevision: int32): ReportDraftSummary[] | SignInRequiredError | ForbiddenError | NotFoundError | ReportConflictError;
 }

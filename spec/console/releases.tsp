@@ -164,7 +164,7 @@ interface ConsoleReleases {
   /** Drops a draft; the benchmark keeps its current release. Answers the benchmark's releases that remain. */
   @delete
   @route("/{releaseId}")
-  discard(@path releaseId: string, @query savedAt: utcDateTime): ReleaseSummary[] | SignInRequiredError | ForbiddenError | NotFoundError | ReleaseConflictError;
+  discard(@path releaseId: string, @query(#{ explode: true }) savedAt: utcDateTime): ReleaseSummary[] | SignInRequiredError | ForbiddenError | NotFoundError | ReleaseConflictError;
 
   /** Publishes a draft: the public site shows it from now on, and the release it replaces is superseded */
   @post
@@ -183,7 +183,7 @@ interface ConsoleBenchmarkReleases {
   /** Resolve an id before adding it. Distinguish a missing run from a run on a different benchmark. */
   @get
   @route("/example")
-  example(@path benchmarkId: string, @query run: string): ReleaseExample | SignInRequiredError | NotFoundError | InvalidReleaseContentError;
+  example(@path benchmarkId: string, @query(#{ explode: true }) run: string): ReleaseExample | SignInRequiredError | NotFoundError | InvalidReleaseContentError;
 
   /** The benchmark's releases: its draft, if any, then every version it published, newest first */
   @get list(@path benchmarkId: string): ReleaseSummary[] | SignInRequiredError | NotFoundError;
