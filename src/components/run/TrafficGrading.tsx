@@ -9,8 +9,15 @@ import { CountBar, KindMark, ResultMark, VerdictMark, VisibleMark } from '../tra
 import type { GradingBlockProps } from './GradingBlocks';
 import styles from './TrafficGrading.module.css';
 
-function Outcome({ outcome }: { outcome: TrafficOutcome }) {
-  return <span className={styles.outcome}><ResultMark result={outcome.result} />{outcome.failed > 0 && <span className="t-numeric c-bad">{outcome.failed}</span>}</span>;
+function FailedInputs({ outcome }: { outcome: TrafficOutcome }) {
+  const { t } = useTranslation();
+  const label = {
+    notRun: t('traffic.result.notRun'),
+    passed: t('runs.traffic.noneFailed'),
+    failed: t('runs.traffic.allFailed', { count: outcome.failed }),
+    partial: t('runs.traffic.someFailed', { count: outcome.failed }),
+  }[outcome.result];
+  return <span className={styles.outcome}><ResultMark result={outcome.result} /><span className="t-numeric">{label}</span></span>;
 }
 
 /** What a class holds beyond its row: what it aims at, how the failures look, and each input against the reference fix. */
@@ -19,8 +26,13 @@ function ClassDetail({ trafficClass, constructionPath }: { trafficClass: GradedT
   const { submission } = trafficClass;
   return (
     <div className={styles.detail}>
+      <p className={styles.original}>
+        <span className="t-micro c-muted">{t('runs.traffic.original')}</span>
+        <span className="t-mono">{trafficClass.name}</span>
+        <span className="t-small c-muted">{t(`traffic.kindHint.${trafficClass.kind}`)}</span>
+      </p>
       <p className={styles.facts}>
-        <span className="t-small c-muted">{[trafficClass.code && t('traffic.target', { code: trafficClass.code }), t('traffic.failedOf', { failed: submission.failed, total: submission.total })].filter(Boolean).join(' · ')}</span>
+        <span className="t-small c-muted">{[trafficClass.code && t('traffic.target', { code: trafficClass.code }), submission.result === 'notRun' ? t('traffic.result.notRun') : t('traffic.failedOf', { failed: submission.failed, total: submission.total })].filter(Boolean).join(' · ')}</span>
         {constructionPath && <TextLink className="t-small" to={constructionPath}>{t('runs.traffic.inConstruction')}</TextLink>}
       </p>
       {trafficClass.signatures.length > 0 && (
@@ -29,23 +41,27 @@ function ClassDetail({ trafficClass, constructionPath }: { trafficClass: GradedT
           {trafficClass.signatures.map(signature => <span key={signature.text} className="t-mono">{signature.text} <span className="c-faint">{signature.count}</span></span>)}
         </div>
       )}
-      <div className={styles.inputs} role="table" aria-label={t('traffic.request')}>
-        <div className={styles.inputRow} role="row">
-          <span role="columnheader" className="t-micro c-faint">{t('traffic.request')}</span>
-          <span role="columnheader" className="t-micro c-faint">{t('traffic.fix')}</span>
-          <span role="columnheader" className="t-micro c-faint">{t('runs.traffic.submission')}</span>
-        </div>
-        {trafficClass.inputs.map(input => (
-          <div key={input.request} className={styles.inputRow} role="row">
-            <span role="cell" className="t-mono">{input.request}</span>
-            {[input.fix, input.submission].map((response, index) => (
-              <span key={index} role="cell" className={styles.response} data-passed={response.passed}>
-                {response.passed ? <CheckIcon /> : <CloseIcon />}<span className="t-mono">{response.text}</span>
-              </span>
-            ))}
+      {trafficClass.inputs.length === 0 ? <p className="t-small c-muted">{t('runs.traffic.noSamples')}</p> : (
+        <div className={styles.inputs} role="table" aria-label={t('traffic.request')}>
+          <div className={styles.inputRow} role="row">
+            <span role="columnheader" className="t-micro c-faint">{t('traffic.request')}</span>
+            <span role="columnheader" className="t-micro c-faint">{t('runs.traffic.referenceResponse')}</span>
+            <span role="columnheader" className="t-micro c-faint">{t('runs.traffic.observedResponse')}</span>
           </div>
-        ))}
-      </div>
+          {trafficClass.inputs.map(input => (
+            <div key={input.request} className={styles.inputRow} role="row">
+              <span role="cell" className="t-mono">{input.request}</span>
+              {[input.fix, input.submission].map((response, index) => (
+                <span key={index} role="cell" className={styles.response} data-passed={response.passed}>
+                  <span className={styles.caption}>{t(index === 0 ? 'runs.traffic.referenceResponse' : 'runs.traffic.observedResponse')}</span>
+                  <span role="img" aria-label={t(response.passed ? 'traffic.result.passed' : 'traffic.result.failed')}>{response.passed ? <CheckIcon /> : <CloseIcon />}</span>
+                  <span className="t-mono">{response.text}</span>
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -69,15 +85,15 @@ export function TrafficGrading({ run, check, onCheck, constructionPath }: Gradin
         <InfoHint label={t('ui.about', { subject: t('runs.traffic.title') })}>{t('runs.traffic.intro')}</InfoHint>
         <span className="t-small c-muted">{t('runs.traffic.summary', { attempt: traffic.attempt, classes: traffic.total, inputs: groupedNumber(locale, traffic.inputCount) })}</span>
         <span className={styles.tally}>
-          <VerdictMark qualified label={t('runs.traffic.passed')} /><span className="t-numeric">{traffic.passCount}</span>
-          <VerdictMark qualified={false} label={t('runs.traffic.failed')} /><span className="t-numeric">{traffic.total - traffic.passCount}</span>
+          <VerdictMark qualified label={t('runs.traffic.passed')} /><span className="t-numeric">{t('runs.traffic.qualified', { count: traffic.passCount })}</span>
+          <VerdictMark qualified={false} label={t('runs.traffic.failed')} /><span className="t-numeric">{t('runs.traffic.unqualified', { count: traffic.total - traffic.passCount })}</span>
         </span>
       </div>
       <div className={styles.table} role="table" aria-label={t('runs.traffic.title')}>
         <div className={styles.row} role="row">
           <span role="columnheader" className="t-micro c-faint">{t('runs.traffic.trafficClass')}</span>
-          <span role="columnheader" className="t-micro c-faint">{t('traffic.fix')}</span>
-          <span role="columnheader" className="t-micro c-faint">{t('runs.traffic.submission')}</span>
+          <span role="columnheader" className="t-micro c-faint">{t('runs.traffic.reference')}</span>
+          <span role="columnheader" className="t-micro c-faint">{t('runs.traffic.failedInputs')}</span>
           <span role="columnheader" className="t-micro c-faint">{t('runs.traffic.verdict')}</span>
         </div>
         {traffic.classes.map(item => {
@@ -88,16 +104,26 @@ export function TrafficGrading({ run, check, onCheck, constructionPath }: Gradin
                 <span role="rowheader">
                   <button type="button" className={styles.head} aria-expanded={open} onClick={() => onCheck(open ? undefined : item.id)}>
                     <span className={styles.chevron}><ChevronIcon /></span>
-                    <span className={styles.code}>{item.code ?? (item.visibleToAgent ? t('traffic.symptom') : '')}</span>
+                    {item.code || item.visibleToAgent ? <span className={styles.code}>{item.code ?? t('traffic.symptom')}</span> : null}
                     <KindMark kind={item.kind} />
                     {item.visibleToAgent && <VisibleMark />}
                     <span className={styles.name}>{item.name}</span>
+                    <span className={styles.inputCount}>{t('traffic.inputs', { count: item.inputCount })}</span>
                     <CountBar count={item.inputCount} most={most} />
                   </button>
                 </span>
-                <span role="cell"><Outcome outcome={item.fix} /></span>
-                <span role="cell"><Outcome outcome={item.submission} /></span>
-                <span role="cell"><VerdictMark qualified={item.passed} label={t(item.passed ? 'runs.traffic.passed' : 'runs.traffic.failed')} /></span>
+                <span role="cell">
+                  <span className={styles.caption}>{t('runs.traffic.reference')}</span>
+                  <span className={styles.outcome}><ResultMark result={item.fix.result} /><span className="t-small">{t(`traffic.result.${item.fix.result}`)}</span>{item.fix.failed > 0 && <span className="t-numeric">{item.fix.failed}/{item.fix.total}</span>}</span>
+                </span>
+                <span role="cell">
+                  <span className={styles.caption}>{t('runs.traffic.failedInputs')}</span>
+                  <FailedInputs outcome={item.submission} />
+                </span>
+                <span role="cell">
+                  <span className={styles.caption}>{t('runs.traffic.verdict')}</span>
+                  <span className={styles.outcome}><VerdictMark qualified={item.passed} label={t(item.passed ? 'runs.traffic.passed' : 'runs.traffic.failed')} /><span className="t-small">{t(item.passed ? 'traffic.result.passed' : 'traffic.result.failed')}</span></span>
+                </span>
               </div>
               {open && <ClassDetail trafficClass={item} constructionPath={constructionPath?.(item.id)} />}
             </div>
