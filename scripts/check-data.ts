@@ -7,8 +7,8 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import remarkFrontmatter from 'remark-frontmatter';
 import type {
-  BenchmarkFile, Catalog, Currency, FootprintFile, Member, ReportDraftRecord, RunFact, RunFile, Settings, SignalsFile, TableView, TaskFileRecord, TaskRecord, TraceSpan,
-  Trajectory, WorldFile,
+  BenchmarkFile, Catalog, Currency, FootprintFile, Member, ReportDraftRecord, RunFact, RunFile, Settings, SignalsFile, StageScene, TableView, TaskFileRecord, TaskRecord,
+  TraceSpan, Trajectory, WorldFile,
 } from '../src/api/types';
 import { isSameCombination } from '../src/mocks/catalog';
 import { sourcesProblemOf } from '../src/mocks/reports';
@@ -187,24 +187,48 @@ export function checkWorld(world: WorldFile, task: TaskRecord, layerIds: Set<str
   expect(world.edges.every(edge => nodes.has(edge.from) && nodes.has(edge.to)), file, 'an edge ends at a node the world does not have');
 }
 
+/** The nodes a stage scene names, which the world has at the call's step. */
+export function nodesOfScene(scene: StageScene): string[] {
+  switch (scene.type) {
+    case 'file':
+    case 'signals':
+      return [scene.node];
+    case 'files':
+      return scene.reads.map(read => read.node);
+    case 'search':
+      return scene.hits.map(hit => hit.node);
+    case 'changeset':
+      return scene.files.flatMap(file => [file.node, ...(file.from === undefined ? [] : [file.from])]);
+    case 'topology':
+      return scene.focus;
+    case 'terminal':
+    case 'plan':
+    case 'subagent':
+    case 'record':
+      return [];
+  }
+}
+
 /**
- * What a run's footprint says of its trajectory and its task's world: touches and events in step order, at steps and
- * tool calls the trajectory has, naming nodes the world has at that step. A step's touches may name a node the step's
- * own events add or remove.
+ * What a run's footprint says of its trajectory and its task's world: touches, events and stage calls in step order, at
+ * steps and tool calls the trajectory has, naming nodes the world has at that step, and at most one stage call for a tool
+ * call. A step's touches and calls may name a node the step's own events add or remove.
  */
 export function checkFootprint(footprint: FootprintFile, trajectory: Trajectory, world: WorldFile, file: string) {
   checkAgainst('FootprintFile', file, footprint);
+  const calls = footprint.calls ?? [];
   const steps = new Map(trajectory.steps.map(step => [step.step_id, step]));
-  for (const entry of [...footprint.touches, ...footprint.events]) {
+  for (const entry of [...footprint.touches, ...footprint.events, ...calls]) {
     const step = steps.get(entry.step);
     expect(step !== undefined, file, `names step ${entry.step}, which the trajectory does not have`);
     expect(!step || entry.toolCallId === undefined || (step.tool_calls ?? []).some(call => call.tool_call_id === entry.toolCallId), file, `names call ${entry.toolCallId}, which step ${entry.step} does not make`);
   }
   const inOrder = (list: { step: number }[]) => list.every((entry, index) => index === 0 || list[index - 1].step <= entry.step);
-  expect(inOrder(footprint.touches) && inOrder(footprint.events), file, 'is not in step order');
+  expect(inOrder(footprint.touches) && inOrder(footprint.events) && inOrder(calls), file, 'is not in step order');
+  expect(new Set(calls.map(call => `${call.step} ${call.toolCallId}`)).size === calls.length, file, 'shows a tool call on the stage twice');
   const present = new Set(world.nodes.map(node => node.id));
   const edges = new Set(world.edges.map(edge => `${edge.from}→${edge.to}`));
-  for (const step of [...new Set([...footprint.touches, ...footprint.events].map(entry => entry.step))].toSorted((a, b) => a - b)) {
+  for (const step of [...new Set([...footprint.touches, ...footprint.events, ...calls].map(entry => entry.step))].toSorted((a, b) => a - b)) {
     const before = new Set(present);
     for (const { change } of footprint.events.filter(event => event.step === step)) {
       switch (change.type) {
@@ -229,6 +253,7 @@ export function checkFootprint(footprint: FootprintFile, trajectory: Trajectory,
       }
     }
     footprint.touches.filter(touch => touch.step === step).forEach(touch => expect(before.has(touch.node) || present.has(touch.node), file, `step ${step} touches ${touch.node}, which the world does not have then`));
+    calls.filter(call => call.step === step).flatMap(call => nodesOfScene(call.scene)).forEach(node => expect(before.has(node) || present.has(node), file, `step ${step} shows ${node} on the stage, which the world does not have then`));
   }
 }
 

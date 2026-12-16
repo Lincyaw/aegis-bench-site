@@ -1,0 +1,148 @@
+{
+  "series": [
+    {
+      "node": "mod:tests",
+      "name": "duration_ms",
+      "unit": "ms",
+      "start": "2026-11-20T02:14:00Z",
+      "intervalSeconds": 15,
+      "values": [
+        0,
+        0,
+        31,
+        38,
+        40,
+        42,
+        0,
+        36,
+        40,
+        41
+      ]
+    },
+    {
+      "node": "mod:tests",
+      "name": "collected",
+      "unit": "tests",
+      "start": "2026-11-20T02:14:00Z",
+      "intervalSeconds": 15,
+      "values": [
+        0,
+        0,
+        4,
+        4,
+        4,
+        4,
+        0,
+        5,
+        5,
+        5
+      ]
+    },
+    {
+      "node": "mod:tests",
+      "name": "memory_rss",
+      "unit": "MB",
+      "start": "2026-11-20T02:14:00Z",
+      "intervalSeconds": 15,
+      "values": [
+        0,
+        0,
+        38,
+        39,
+        39,
+        40,
+        0,
+        41,
+        41,
+        41
+      ]
+    }
+  ],
+  "logs": [
+    {
+      "id": "log-1",
+      "at": "2026-11-20T02:14:37Z",
+      "node": "mod:tests",
+      "level": "info",
+      "message": "collected 4 items"
+    },
+    {
+      "id": "log-2",
+      "at": "2026-11-20T02:14:37Z",
+      "node": "mod:tests",
+      "level": "info",
+      "message": "4 passed in 0.04s"
+    },
+    {
+      "id": "log-3",
+      "at": "2026-11-20T02:15:58Z",
+      "node": "mod:tests",
+      "level": "info",
+      "message": "collected 5 items"
+    },
+    {
+      "id": "log-4",
+      "at": "2026-11-20T02:15:58Z",
+      "node": "mod:tests",
+      "level": "warn",
+      "message": "test_render_json: amounts compared as strings"
+    },
+    {
+      "id": "log-5",
+      "at": "2026-11-20T02:15:59Z",
+      "node": "mod:tests",
+      "level": "info",
+      "message": "5 passed in 0.04s"
+    }
+  ],
+  "spans": [
+    {
+      "traceId": "pytest-14",
+      "spanId": "s1",
+      "node": "mod:tests",
+      "name": "pytest session",
+      "start": "2026-11-20T02:15:58.000Z",
+      "end": "2026-11-20T02:15:58.040Z",
+      "status": "ok"
+    },
+    {
+      "traceId": "pytest-14",
+      "spanId": "s2",
+      "parentId": "s1",
+      "node": "mod:tests",
+      "name": "test_reader.py",
+      "start": "2026-11-20T02:15:58.002Z",
+      "end": "2026-11-20T02:15:58.012Z",
+      "status": "ok"
+    },
+    {
+      "traceId": "pytest-14",
+      "spanId": "s3",
+      "parentId": "s1",
+      "node": "mod:tests",
+      "name": "test_report.py",
+      "start": "2026-11-20T02:15:58.013Z",
+      "end": "2026-11-20T02:15:58.038Z",
+      "status": "ok"
+    },
+    {
+      "traceId": "pytest-14",
+      "spanId": "s4",
+      "parentId": "s3",
+      "node": "mod:ledger.report",
+      "name": "render_json",
+      "start": "2026-11-20T02:15:58.030Z",
+      "end": "2026-11-20T02:15:58.036Z",
+      "status": "ok"
+    },
+    {
+      "traceId": "pytest-11",
+      "spanId": "p1",
+      "node": "mod:tests",
+      "name": "pytest session",
+      "start": "2026-11-20T02:14:37.000Z",
+      "end": "2026-11-20T02:14:37.040Z",
+      "status": "ok"
+    }
+  ]
+}

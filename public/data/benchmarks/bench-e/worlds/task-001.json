@@ -412,6 +412,22 @@
       "type": "test",
       "label": "test_render_table",
       "parent": "suite:tests/test_report.py"
+    },
+    {
+      "id": "file:src/ledger/report/legacy_table.py",
+      "layer": "code",
+      "type": "file",
+      "label": "legacy_table.py",
+      "parent": "dir:src/ledger/report",
+      "content": "\"\"\"Plain-text table kept for the old report command.\"\"\"\n\n\ndef render_plain(summary):\n    return \"\\n\".join(f\"{account} {cents}\" for account, cents in summary.items())\n"
+    },
+    {
+      "id": "file:src/ledger/report/old_csv.py",
+      "layer": "code",
+      "type": "file",
+      "label": "old_csv.py",
+      "parent": "dir:src/ledger/report",
+      "content": "\"\"\"CSV output, never wired to the CLI.\"\"\"\nimport csv\n\n\ndef render_csv(summary, out):\n    writer = csv.writer(out)\n    for account, cents in summary.items():\n        writer.writerow([account, cents])\n"
     }
   ],
   "edges": [

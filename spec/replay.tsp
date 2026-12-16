@@ -231,6 +231,237 @@ model Footprint {
 
   /** In step order; the changes of one step in the order they happened */
   events: WorldEvent[];
+
+  /**
+   * How the stage shows each tool call, in step order. The mapper decides it from the call; the replay never guesses it
+   * from a call's name or arguments, and shows a call left out here as the trajectory records it.
+   */
+  calls?: StageCall[];
+}
+
+/** How the stage shows one tool call of the trajectory. */
+model StageCall {
+  /** The step's step_id in the trajectory */
+  step: int32;
+
+  /** The tool call's tool_call_id in the step */
+  toolCallId: string;
+
+  /** What the call was for, in the agent's own words where the call states them, such as a description among its arguments */
+  intent?: string;
+
+  scene: StageScene;
+}
+
+/**
+ * A command a shell ran, shown in the terminal as the shell printed it: the command whole, however many commands it
+ * chains, and its output.
+ */
+model TerminalScene {
+  type: "terminal";
+
+  /** The shell the command ran in; the commands of one session share a terminal, such as a server left running */
+  session: string;
+
+  command: string;
+
+  /** The command's language for highlighting, such as shellscript or javascript */
+  language?: string;
+
+  /** What the shell printed, as the call returned it to the agent */
+  output: string;
+
+  exitCode?: int32;
+  durationSeconds?: float64;
+}
+
+/** A file the call read or wrote, shown as a file; what a write changed is the call's setNode of the file. */
+model FileScene {
+  type: "file";
+  node: string;
+
+  /** The lines the call returned, when it returned part of the file */
+  lines?: LineRange;
+}
+
+/** Files one call read together, shown one after another. */
+model FilesScene {
+  type: "files";
+
+  /** In the order the call returned them */
+  reads: FileRead[];
+}
+
+model FileRead {
+  node: string;
+  lines?: LineRange;
+}
+
+/** A search a dedicated tool ran over the world's files, with what it found. */
+model SearchScene {
+  type: "search";
+  pattern: string;
+
+  /** The search's other arguments as the call gave them, such as the path it searched or a limit on what it returns */
+  options: Record<string>;
+
+  /** How many matches there were, whether or not the call returned them */
+  @minValue(0) total: int32;
+
+  /** In the order the tool listed them, those it did not return after those it did */
+  hits: SearchHit[];
+}
+
+model SearchHit {
+  node: string;
+  @minValue(1) line: int32;
+
+  /** The matching line as the tool printed it */
+  text: string;
+
+  /** Whether the call returned the match to the agent */
+  returned: boolean;
+}
+
+/** Files one call changed together, such as a patch that edits, adds, deletes and renames files. */
+model ChangesetScene {
+  type: "changeset";
+
+  /** In the order the call changed them */
+  files: ChangesetFile[];
+}
+
+enum ChangesetChange {
+  modified,
+  added,
+  deleted,
+  renamed,
+}
+
+model ChangesetFile {
+  /** The file as it is after the change; for a deleted file, the file that was deleted */
+  node: string;
+
+  change: ChangesetChange;
+
+  /** The file a renamed file was before */
+  from?: string;
+
+  @minValue(0) added: int32;
+  @minValue(0) removed: int32;
+}
+
+/** The agent's plan as a call set it: every item and how far it has got. */
+model PlanScene {
+  type: "plan";
+
+  /** In the agent's order */
+  items: PlanItem[];
+}
+
+enum PlanItemStatus {
+  pending,
+  inProgress,
+  done,
+}
+
+model PlanItem {
+  text: string;
+  status: PlanItemStatus;
+}
+
+/** Agents a call handed work to, each running on its own. */
+model SubagentScene {
+  type: "subagent";
+  agents: Subagent[];
+}
+
+model Subagent {
+  /** Unique among the call's agents */
+  id: string;
+
+  /** What the agent was handed, in the words the call gave it */
+  intent: string;
+
+  /** How far the agent had got when the call returned */
+  @minValue(0) steps: int32;
+
+  @minValue(0) toolCalls: int32;
+
+  /** What the agent handed back, as the call returned it */
+  result?: string;
+}
+
+/** The kinds of what a world reports that a call can query. */
+enum SignalKind {
+  logs,
+  metrics,
+  traces,
+}
+
+/** What a node reported that the call queried; the window and what the call returned are the call's touch of the node. */
+model SignalScene {
+  type: "signals";
+  kind: SignalKind;
+  node: string;
+}
+
+/** A layer drawn as a graph around the nodes a call acted on, such as a service it restarted. */
+model TopologyScene {
+  type: "topology";
+
+  /** A layer of shape graph or groups */
+  layer: string;
+
+  /** The nodes the call acted on */
+  focus: string[];
+}
+
+/** A call shown as the trajectory records it: its arguments and what it returned. */
+model RecordScene {
+  type: "record";
+}
+
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "type" })
+union StageScene {
+  terminal: TerminalScene,
+  file: FileScene,
+  files: FilesScene,
+  search: SearchScene,
+  changeset: ChangesetScene,
+  plan: PlanScene,
+  subagent: SubagentScene,
+  signals: SignalScene,
+  topology: TopologyScene,
+  record: RecordScene,
+}
+
+/** How many of a layer's nodes are in each status at a step, among the nodes the world records a status for. */
+model StatusTally {
+  layer: string;
+  @minValue(0) healthy: int32;
+  @minValue(0) degraded: int32;
+  @minValue(0) down: int32;
+}
+
+/**
+ * What the run had spent by the end of a step, summed over the steps up to it, and how its world's layers stood then.
+ * A total the trajectory records for no step up to it is absent.
+ */
+model StepTotal {
+  /** The step's step_id */
+  step: int32;
+
+  /** Prompt and completion tokens */
+  tokens?: int32;
+
+  costUsd?: float64;
+
+  /** Since the trajectory's first timestamp */
+  elapsedSeconds?: float64;
+
+  /** Each layer that records statuses, in the replay's order */
+  statuses: StatusTally[];
 }
 
 /**
@@ -249,6 +480,9 @@ model RunReplay {
 
   /** Empty when the benchmark's panel shows none of what a world reports, as for a world that is only code */
   signals: RunSignals;
+
+  /** One for each step of the trajectory, in step order */
+  totals: StepTotal[];
 }
 
 /**
