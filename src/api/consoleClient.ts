@@ -4,7 +4,7 @@ import { useLocale } from '../i18n/localeContext';
 import { SITE_QUERY, api, languageHeader, nextPageOffset, responseBody } from './client';
 import { ApiError } from './errors';
 import type {
-  ChangelogQuery, CombinationScope, ConsoleRunQuery, ConsoleTaskQuery, DraftUpdate, HuntTrialQuery, Invitation, ModelTaskQuery, NewReport, PublishRequest, ReportDraft,
+  ChangelogQuery, CombinationScope, ConsoleRunQuery, ConsoleTaskQuery, DraftUpdate, HuntTrialQuery, Invitation, MergeChange, ModelTaskQuery, NewReport, PublishRequest, ReportDraft,
   ReportEdit, ReportStatus, ReviewRequest, Role, RunEventQuery, SessionState, SettingsChange, SignInRequest, TableRowQuery, TaskOrder, TaskVersionRef, TrialReviewInput,
 } from './types';
 
@@ -449,6 +449,16 @@ export function useReviewTrial(benchmarkId: string, huntId: string, runId: strin
         return refreshHunt(client, benchmarkId, huntId);
       }
     },
+  });
+}
+
+export function useHuntMerge(benchmarkId: string, huntId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: MergeChange) => responseBody(api.POST('/console/benchmarks/{benchmarkId}/hunts/{huntId}/merges', {
+      params: { path: { benchmarkId, huntId } }, body,
+    })),
+    onSettled: () => refreshHunt(client, benchmarkId, huntId),
   });
 }
 

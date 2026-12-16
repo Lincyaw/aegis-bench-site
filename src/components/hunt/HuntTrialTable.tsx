@@ -50,6 +50,7 @@ function HuntTrialRow({ benchmarkId, hunt, trial, onReview }: { benchmarkId: str
       <span role="cell" className={styles.entrant}><ModelLabel model={run.model} /><span className="t-small c-muted">{run.harness.name}</span></span>
       <span role="cell" className={styles.status}>
         <Tag dashed={trial.verdict === 'unread'}>{t(`console.analysis.verdict.${trial.verdict}`)}</Tag>
+        {trial.recheck && <span className="t-micro c-muted">{t('console.analysis.source.recheck')}</span>}
         {trial.verdict !== 'unread' && <span className="t-micro c-muted">{trial.review?.account ?? t('console.analysis.source.recorded')}</span>}
       </span>
       <span role="cell" className={styles.tags}>

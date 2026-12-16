@@ -7,6 +7,7 @@
 .calibration { display: flex; align-items: center; gap: var(--space-1); }
 
 .facet { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); padding: var(--space-5); overflow-wrap: anywhere; }
+.facet > p { white-space: pre-line; }
 .facetHead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
 .facetCounts { margin-left: auto; }
 .probes { --columns: minmax(9rem, 1.4fr) minmax(5rem, 0.7fr) 4rem 4rem 5rem minmax(9rem, 1.2fr) 4rem; overflow-wrap: anywhere; }

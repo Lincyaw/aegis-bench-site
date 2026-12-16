@@ -11,6 +11,7 @@ import {
   tagCountsOf, taskEntrantRunsOf, taskGradingOf, taskRowOf,
 } from './consoleTasks';
 import { filteredTrialsOf, huntById, huntOf, huntTrialOf, reviewTrial, runHuntFindingsOf } from './hunts';
+import { changeHuntMerge } from './huntMerges';
 import { combinationScopeOf, http, localeOf, pageOf, pageRangeOf, writtenIn } from './protocol';
 import { benchmarksPublishingModel, publishesRun } from './published';
 import { openedIndexes } from './records';
@@ -396,6 +397,30 @@ export const consoleHandlers = [
     }
     const locale = localeOf(request);
     return response(200).json(huntTrialOf(params.benchmarkId, trial, locale), writtenIn(locale));
+  }),
+
+  http.post('/console/benchmarks/{benchmarkId}/hunts/{huntId}/merges', async ({ cookies, params, request, response }) => {
+    const user = sessionUserOf(cookies);
+    if (!user) {
+      return response(401).json(SIGN_IN_REQUIRED);
+    }
+    if (!mayEdit(user.role)) {
+      return response(403).json(refusalFor(user, 'editor'));
+    }
+    const input = await request.json();
+    await delay(150);
+    const hunt = hasBenchmark(params.benchmarkId) ? huntById(params.benchmarkId, params.huntId) : undefined;
+    if (!hunt) {
+      return response(404).json({ message: 'No such analysis.' });
+    }
+    const result = changeHuntMerge(hunt, input, user.account);
+    if (result === 'invalid') {
+      return response(422).json({ message: 'Select two different categories and give a reason.' });
+    }
+    if (result === 'conflict') {
+      return response(409).json({ message: 'The proposal or its affected runs have changed.' });
+    }
+    return response(200).json(result);
   }),
 
   http.get('/console/runs/{runId}/hunts', async ({ cookies, params, response }) => {

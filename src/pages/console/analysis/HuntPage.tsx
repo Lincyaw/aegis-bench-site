@@ -16,6 +16,7 @@ import { HintedHeading, Loading, Tag } from '../../../ui/content';
 import { SearchField, Select, SmallPill, TextLink } from '../../../ui/controls';
 import { InfoHint } from '../../../ui/hint';
 import { Pager, Tab, TabRow } from '../../../ui/navigation';
+import { MergePanel } from './MergePanel';
 import { TrialReview } from './TrialReview';
 import styles from './AnalysisPages.module.css';
 
@@ -51,7 +52,9 @@ export function HuntPage() {
       </TabRow>
       <div role="tabpanel" className={styles.page}>
         {view.tab === 'facets' && <Questions {...props} />}
-        {view.tab === 'trials' && <HuntTrialsSection {...props} />}
+        {view.tab === 'trials' && (view.facet && !hunt.facets.some(item => item.id === view.facet)
+          ? <TextLink to={huntPath(benchmarkId, hunt.id, { tab: 'trials' })}>{t('console.analysis.merge.obsolete')}</TextLink>
+          : <HuntTrialsSection {...props} />)}
       </div>
     </div>
   );
@@ -66,6 +69,7 @@ function Questions({ benchmarkId, hunt, view }: SectionProps) {
   return (
     <>
       <HuntSummary hunt={hunt} trialsPath={trialsPath} />
+      <MergePanel key={hunt.id} benchmarkId={benchmarkId} hunt={hunt} />
       <section className={styles.section}>
         <div className={styles.filters}>
           <HintedHeading rank="h2" className="t-heading" title={t('console.analysis.facets')} about={t('console.analysis.precisionNote')} />

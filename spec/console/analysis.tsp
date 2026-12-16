@@ -105,6 +105,49 @@ model HuntCalibration {
   agreement?: float64;
 }
 
+/** Immutable definitions kept with a merge so the exact proposal remains readable after a later change. */
+model FacetDefinition {
+  id: string;
+  name: string;
+  definition: string;
+  excludes: string;
+}
+
+model HuntMerge {
+  id: int32;
+  baseVersion: int32;
+  from: string;
+  into: string;
+  reason: string;
+  proposedBy: string;
+  proposedAt: utcDateTime;
+  status: "pending" | "accepted" | "returned";
+  decidedBy?: string;
+  decidedAt?: utcDateTime;
+  definitions: FacetDefinition[];
+  /** Affected runs under the old definitions, before the proposal is applied */
+  affected: AnalysisDecisionRecord[];
+}
+
+model AnalysisDecisionRecord {
+  runId: string;
+  ...TrialDecision;
+}
+
+model MergeRequest {
+  version: int32;
+  action: "propose";
+  from: string;
+  into: string;
+  reason: string;
+}
+
+model MergeDecision {
+  version: int32;
+  action: "accept" | "return";
+  id: int32;
+}
+
 /** One hunt over a benchmark's trajectories. Its question, facets and verdicts are records, in the language they were written in. */
 model Hunt {
   id: string;
@@ -122,6 +165,9 @@ model Hunt {
 
   /** The active set of facet definitions, numbered from one */
   version: int32;
+
+  /** Newest first, including proposals which were returned without creating a version */
+  merges: HuntMerge[];
 
   /** Trials a reader confirmed for any facet */
   found: int32;
@@ -149,6 +195,7 @@ enum HuntSource {
   overlap,
   manual,
   recorded,
+  recheck,
 }
 
 /** Only the signed-in editor can supply a manual decision, for the exact trial and definitions displayed. */
@@ -173,6 +220,8 @@ model TrialDecision {
   confirmedFacets: string[];
   why?: string;
   review?: TrialReview;
+  /** A pending recheck of this category after a change in definitions */
+  recheck?: string;
   /** A recorded decision before a manual change, if there was one */
   original?: {
     verdict: HuntVerdict;
@@ -283,6 +332,14 @@ interface ConsoleHunts {
     @body review: TrialReviewInput,
     ...LanguageHeader,
   ): Localized<HuntTrial> | SignInRequiredError | ForbiddenError | NotFoundError | AnalysisConflictError | AnalysisInputError;
+
+  @post
+  @route("/{huntId}/merges")
+  merge(
+    @path benchmarkId: string,
+    @path huntId: string,
+    @body change: MergeRequest | MergeDecision,
+  ): HuntMerge | SignInRequiredError | ForbiddenError | NotFoundError | AnalysisConflictError | AnalysisInputError;
 }
 
 @route("/console/runs/{runId}/hunts")

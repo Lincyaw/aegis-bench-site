@@ -91,7 +91,7 @@ export function FacetPanel({ facet, trialsPath }: { facet: HuntFacet; trialsPath
         {facet.otherFinds > 0 && <span>{t('console.analysis.fromOther', { found: facet.otherFinds })}</span>}
       </div>
       <div className={clsx(styles.huntHead, 't-small c-muted')}>
-        <TextLink to={path({ verdict: 'unread' })}>{t('console.analysis.unreadMarks', { pending: facet.unread })}</TextLink>
+        <TextLink to={path({ source: 'marked', verdict: 'unread' })}>{t('console.analysis.unreadMarks', { pending: facet.unread })}</TextLink>
         <TextLink to={path({ source: 'recorded', verdict: 'confirmed' })}>{t('console.analysis.readerCount', { found: facet.found - facet.manualFinds })}</TextLink>
         <TextLink to={path({ source: 'manual', verdict: 'confirmed' })}>{t('console.analysis.manualCount', { found: facet.manualFinds })}</TextLink>
         <InfoHint label={t('console.analysis.provenance')}>{t('console.analysis.sourceNote')}</InfoHint>

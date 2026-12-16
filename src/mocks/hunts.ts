@@ -1,5 +1,5 @@
 import { consoleHuntVerdictValues } from '../api/schema';
-import type { Hunt, HuntFacet, HuntProbe, HuntRecord, HuntTrial, HuntTrialQuery, HuntVerdict, Locale, RunHuntFinding, TrialDecision, TrialRecord, TrialReviewInput } from '../api/types';
+import type { Hunt, HuntFacet, HuntMerge, HuntProbe, HuntRecord, HuntTrial, HuntTrialQuery, HuntVerdict, Locale, RunHuntFinding, TrialDecision, TrialRecord, TrialReviewInput } from '../api/types';
 import { benchmarkOf, taskRefOf } from './benchmarks';
 import { runEventRowOf, runEventsOf, runRowOf } from './consoleRuns';
 import { openedIndexes, readTrajectory, recordedRunOf } from './records';
@@ -14,10 +14,12 @@ export interface TrialState extends TrialRecord {
   original: TrialRecord;
   revision: number;
   review?: TrialDecision['review'];
+  recheck?: string;
 }
 
 export interface HuntState extends HuntRecord {
   version: number;
+  merges: HuntMerge[];
   trials: TrialState[];
 }
 
@@ -37,7 +39,7 @@ export function huntStateOf(record: HuntRecord): HuntState {
       };
       return { ...original, original, revision: 0 };
     });
-    state = { ...record, trials, version: 1 };
+    state = { ...record, trials, version: 1, merges: [] };
     states.set(record, state);
   }
   return state;
@@ -48,10 +50,10 @@ export function huntById(benchmarkId: string, huntId: string) {
   return record && huntStateOf(record);
 }
 
-function decisionOf(trial: TrialState): TrialDecision {
+export function decisionOf(trial: TrialState): TrialDecision {
   const { original, revision, review, confirmedFacets, why } = trial;
   return {
-    verdict: verdictOf(trial), revision, review, confirmedFacets, why,
+    verdict: verdictOf(trial), revision, review, confirmedFacets, why, recheck: trial.recheck,
     ...(revision > 0 && { original: { verdict: verdictOf(original), confirmedFacets: original.confirmedFacets, why: original.why } }),
   };
 }
@@ -70,6 +72,7 @@ export function reviewTrial(hunt: HuntState, trial: TrialState, input: TrialRevi
     return 'invalid';
   }
   trial.read = true;
+  trial.recheck = undefined;
   trial.confirmedFacets = confirmedFacets;
   trial.why = input.why.trim();
   trial.review = { steps, account, savedAt: new Date().toISOString() };
@@ -122,7 +125,7 @@ export function huntOf(benchmarkId: string, record: HuntRecord): Hunt {
   });
   return {
     id: hunt.id, title: hunt.title, need: hunt.need, rounds: hunt.rounds, converged: hunt.converged, recordedAt: hunt.recordedAt,
-    version, found: read.filter(trial => trial.confirmedFacets.length > 0).length,
+    version, merges: hunt.merges, found: read.filter(trial => trial.confirmedFacets.length > 0).length,
     coverage: {
       trajectories: benchmarkOf(benchmarkId).runs.length, read: read.length, marked: trials.filter(trial => trial.markedFacets.length > 0).length,
       candidates: trials.length, pending: trials.length - read.length, overlap: read.filter(trial => trial.confirmedFacets.length > 1).length,
@@ -151,7 +154,7 @@ export function filteredTrialsOf(benchmarkId: string, hunt: HuntState, { facet, 
         return false;
       }
       const marked = facet ? trial.markedFacets.includes(facet) : trial.markedFacets.length > 0;
-      if (facet && !(verdict !== 'confirmed' && marked) && !trial.confirmedFacets.includes(facet)) {
+      if (facet && !(verdict !== 'confirmed' && (marked || trial.recheck === facet)) && !trial.confirmedFacets.includes(facet)) {
         return false;
       }
       if (probe && !trial.marks.some(mark => (!facet || mark.facetId === facet) && mark.probes.includes(probe))) {
@@ -169,6 +172,7 @@ export function filteredTrialsOf(benchmarkId: string, hunt: HuntState, { facet, 
         case 'overlap': return trial.confirmedFacets.length > 1;
         case 'manual': return Boolean(trial.review);
         case 'recorded': return trial.read && !trial.review;
+        case 'recheck': return Boolean(trial.recheck);
         case undefined: return true;
       }
     })
@@ -188,7 +192,7 @@ export async function runHuntFindingsOf(runId: string): Promise<RunHuntFinding[]
     if (!trial) {
       return [];
     }
-    const facetIds = [...new Set([...trial.markedFacets, ...trial.confirmedFacets])];
+    const facetIds = [...new Set([...trial.markedFacets, ...trial.confirmedFacets, trial.recheck])];
     const facets = hunt.facets.filter(facet => facetIds.includes(facet.id)).map(facet => ({
       facetId: facet.id, name: facet.name, definition: facet.definition, confirmed: trial.confirmedFacets.includes(facet.id),
       marks: trial.marks.filter(mark => mark.facetId === facet.id).map(mark => {

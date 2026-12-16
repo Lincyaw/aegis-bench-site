@@ -12,6 +12,11 @@
 .form legend { margin-bottom: var(--space-2); }
 .full { font: var(--type-small); text-decoration: underline; text-underline-offset: var(--space-1); }
 .step { max-height: 58dvh; padding: var(--space-3); overflow: auto; border: var(--rule-hairline); border-radius: var(--radius-md); }
+.snapshot { margin-top: var(--space-2); padding-block: var(--space-2); border-top: var(--rule-hairline); overflow-wrap: anywhere; }
+.snapshot p { white-space: pre-line; }
+.snapshot > p, .history > p, .snapshot > summary { margin-block: var(--space-2); }
+.affected { max-height: 34dvh; overflow-y: auto; }
+.affected a { text-decoration: underline; text-underline-offset: var(--space-1); }
 
 @media (max-width: 760px) {
   .review { grid-template-columns: minmax(0, 1fr); }
