@@ -45,12 +45,26 @@ export function workbenchOf(locale: Locale): Workbench {
   };
 }
 
-/** Every version of every task of the benchmarks asked for, newest first. */
-export function changelogOf(benchmarkIds: string[], change: RevisionChange | undefined): ChangelogEntry[] {
-  return benchmarkIds
-    .flatMap(benchmarkId => benchmarkOf(benchmarkId).tasks.flatMap(task => revisionsOf(benchmarkId, task).map(revision => ({
-      benchmark: benchmarkRef(benchmarkId), task: { id: task.id, title: task.title }, revision,
-    }))))
-    .filter(entry => !change || entry.revision.change === change)
-    .sort((a, b) => b.revision.registeredAt.localeCompare(a.revision.registeredAt));
+/** Count the workspace once, retaining only matching revisions for sorting and paging. */
+export function changelogOf(benchmark: string, change: RevisionChange | undefined, search: string) {
+  const query = search.trim().toLowerCase();
+  const entries: ChangelogEntry[] = [];
+  let overall = 0;
+  for (const benchmarkId of openedIndexes().catalog.benchmarks) {
+    for (const task of benchmarkOf(benchmarkId).tasks) {
+      const revisions = revisionsOf(benchmarkId, task);
+      overall += revisions.length;
+      if (benchmark && benchmarkId !== benchmark) {
+        continue;
+      }
+      for (const revision of revisions) {
+        const fields = [task.id, task.title, revision.version, revision.author, revision.note];
+        if ((!change || change === revision.change) && (!query || fields.some(value => value?.toLowerCase().includes(query)))) {
+          entries.push({ benchmark: benchmarkRef(benchmarkId), task: { id: task.id, title: task.title }, revision });
+        }
+      }
+    }
+  }
+  entries.sort((a, b) => b.revision.registeredAt.localeCompare(a.revision.registeredAt));
+  return { entries, overall };
 }

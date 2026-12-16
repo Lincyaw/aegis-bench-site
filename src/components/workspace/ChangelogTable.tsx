@@ -9,7 +9,7 @@ import table from '../../ui/table.module.css';
 import styles from './ChangelogTable.module.css';
 
 /** One row per task version; the row opens the task's version history with that version marked. */
-export function ChangelogTable({ entries }: { entries: ChangelogEntry[] }) {
+export function ChangelogTable({ entries, changelog }: { entries: ChangelogEntry[]; changelog: string }) {
   const { t } = useTranslation();
   const locale = useLocale();
   return (
@@ -23,7 +23,7 @@ export function ChangelogTable({ entries }: { entries: ChangelogEntry[] }) {
         <span role="columnheader">{t('console.changelog.column.author')}</span>
       </div>
       {entries.map(({ benchmark, task, revision }) => {
-        const to = consoleTaskPath(benchmark.id, task.id, { tab: 'revisions', version: revision.version });
+        const to = consoleTaskPath(benchmark.id, task.id, { tab: 'revisions', version: revision.version, changelog });
         return (
           <div key={`${benchmark.id}-${task.id}-${revision.version}`} className={clsx(table.row, table.link)} role="row">
             <span role="cell" className="t-mono c-faint">{dateTimeOf(locale, revision.registeredAt)}</span>

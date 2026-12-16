@@ -1,8 +1,16 @@
-.workbench { --columns: minmax(12rem, 1.4fr) minmax(10rem, 1fr) minmax(8rem, .8fr) 5rem 6rem 5rem; }
-.stacked { display: grid; gap: var(--space-px); min-width: 0; }
+.workbench { --columns: minmax(9rem, 1.4fr) minmax(9rem, 1fr) minmax(10rem, .9fr) 4rem 5rem minmax(8rem, auto); }
+.stacked { display: grid; gap: var(--space-px); min-width: 0; overflow-wrap: anywhere; }
+.pending { justify-self: end; }
 .workbench a:hover { text-decoration: underline; text-underline-offset: var(--space-1); }
+
+@media (max-width: 1100px) {
+  .workbench { --columns: minmax(0, 1fr) auto auto auto; }
+  .workbench [role="row"] > :is(:nth-child(4), :nth-child(5)) { display: none; }
+}
 
 @media (max-width: 760px) {
   .workbench { --columns: minmax(0, 1fr) auto; }
-  .workbench [role="row"] > :is(:nth-child(3), :nth-child(4), :nth-child(5), :nth-child(6)) { display: none; }
+  .workbench [role="row"]:has([role="cell"]) { gap: var(--space-2); padding: var(--space-3) var(--space-2); }
+  .workbench [role="row"] > [role="columnheader"]:is(:nth-child(3), :nth-child(6)) { display: none; }
+  .workbench [role="row"] > :nth-child(2) { justify-items: end; }
 }

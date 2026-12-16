@@ -1,7 +1,8 @@
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
-.search { width: 18rem; }
+.search { width: min(100%, 22rem); }
 
-.table { --columns: minmax(12rem, 1.6fr) minmax(12rem, 1.4fr) 7rem 6rem 4rem 4.5rem 6.5rem; }
+.table { --columns: minmax(12rem, 1.6fr) minmax(12rem, 1.4fr) 7rem 6rem 4rem 4.5rem minmax(9rem, 1fr); }
+.batch { display: grid; gap: var(--space-px); overflow-wrap: anywhere; padding-block: var(--space-2); }
 .task { display: grid; gap: var(--space-px); min-width: 0; }
 .task a:hover { text-decoration: underline; text-underline-offset: var(--space-1); }
 /* Each line of the task and the combination keeps to one line, cut with an ellipsis where the column is narrow. */
@@ -14,5 +15,10 @@
 @media (max-width: 760px) {
   .search { width: 100%; }
   .table { --columns: minmax(0, 1fr) auto; }
-  .table [role="row"] > :is(:nth-child(2), :nth-child(4), :nth-child(5), :nth-child(6), :nth-child(7)) { display: none; }
+  .table [role="row"] > :is(:nth-child(5), :nth-child(6)) { display: none; }
+  .table [role="row"] > [role="columnheader"]:is(:nth-child(2), :nth-child(4), :nth-child(7)) { display: none; }
+  .table [role="row"]:has([role="cell"]) { gap: var(--space-2); padding: var(--space-3) var(--space-2); }
+  .table [role="row"] > :nth-child(2) { grid-area: 2 / 1; }
+  .table [role="row"] > :is(:nth-child(3), :nth-child(4)) { grid-column: 2; }
+  .batch { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); padding-block: 0; }
 }

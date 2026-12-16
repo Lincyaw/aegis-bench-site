@@ -10,8 +10,8 @@ import { ConsoleHeader } from '../../../components/shell/ConsoleHeader';
 import { TaskContentTab } from '../../../components/task/TaskContent';
 import { directoryPagesOf } from '../../../components/task/files';
 import { TaskFileBrowser, type TaskFileSource } from '../../../components/task/TaskFileBrowser';
-import { searchOf } from '../../../routes/address';
-import { consoleBenchmarkPath } from '../../../routes/console';
+import { pathWithSearch, searchOf } from '../../../routes/address';
+import { CHANGELOG_PATH, consoleBenchmarkPath } from '../../../routes/console';
 import { TASK_PAGE_PARAMS, TASK_TABS, consoleConstructionPath, consoleTaskPath, consoleTasksPath, parseTaskPageView, type TaskPageView, type TaskTab } from '../../../routes/consoleTasks';
 import { ENTRY_PAGE_SIZE } from '../../../routes/site';
 import { TABLE_READING_PARAMS } from '../../../routes/tables';
@@ -41,7 +41,9 @@ export function TaskDetailPage() {
   return (
     <div className={styles.page} data-half={benchmark.stage.half}>
       <ConsoleHeader
-        crumbs={[{ label: benchmark.name, to: consoleBenchmarkPath(benchmark.id) }, { label: t('console.tasks.title'), to: consoleTasksPath(benchmark.id) }, { label: task.id }]}
+        crumbs={view.changelog !== undefined
+          ? [{ label: t('console.changelog.title'), to: pathWithSearch(CHANGELOG_PATH, new URLSearchParams(view.changelog)) }, { label: task.id }]
+          : [{ label: benchmark.name, to: consoleBenchmarkPath(benchmark.id) }, { label: t('console.tasks.title'), to: consoleTasksPath(benchmark.id) }, { label: task.id }]}
         title={task.title}
         actions={<ButtonLink variant="line" to={consoleConstructionPath(benchmark.id, task.id)}>{t('console.construction.title')}</ButtonLink>}
       />

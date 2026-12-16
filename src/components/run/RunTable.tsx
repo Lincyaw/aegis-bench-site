@@ -44,11 +44,17 @@ export function RunFilters({ benchmark, query, onChange, children }: { benchmark
         />
       )}
       <Select
-        variant="quiet" label={t('console.runs.outcomeFilter')} value={query.outcome ?? EVERY_CHOICE} onChange={outcome => onChange({ outcome: outcome === EVERY_CHOICE ? undefined : outcome as RunOutcome })}
+        variant="quiet" label={t('console.runs.outcomeFilter')} value={query.outcome ?? EVERY_CHOICE} onChange={outcome => onChange({
+          outcome: outcome === EVERY_CHOICE ? undefined : outcome as RunOutcome,
+          review: outcome === 'failed' || outcome === EVERY_CHOICE ? query.review : undefined,
+        })}
         choices={[{ value: EVERY_CHOICE, label: t('console.runs.everyOutcome') }, ...runOutcomeValues.map(outcome => ({ value: outcome, label: t(`runs.outcome.${outcome}`) }))]}
       />
       <Select
-        variant="quiet" label={t('console.runs.reviewFilter')} value={query.review ?? EVERY_CHOICE} onChange={review => onChange({ review: review === EVERY_CHOICE ? undefined : review as ReviewFilter })}
+        variant="quiet" label={t('console.runs.reviewFilter')} value={query.review ?? EVERY_CHOICE} onChange={review => onChange({
+          review: review === EVERY_CHOICE ? undefined : review as ReviewFilter,
+          outcome: review === EVERY_CHOICE ? query.outcome : 'failed',
+        })}
         choices={[{ value: EVERY_CHOICE, label: t('console.runs.everyReview') }, ...consoleReviewFilterValues.map(review => ({ value: review, label: t(`console.runs.review.${review}`) }))]}
       />
       {children}
@@ -57,7 +63,7 @@ export function RunFilters({ benchmark, query, onChange, children }: { benchmark
 }
 
 /** One row per run; the row opens the run. */
-export function RunTable({ benchmarkId, rows }: { benchmarkId: string; rows: RunRow[] }) {
+export function RunTable({ benchmarkId, rows, list }: { benchmarkId: string; rows: RunRow[]; list: string }) {
   const { t } = useTranslation();
   const locale = useLocale();
   return (
@@ -72,7 +78,7 @@ export function RunTable({ benchmarkId, rows }: { benchmarkId: string; rows: Run
         <span role="columnheader">{t('console.runs.column.finishedAt')}</span>
       </div>
       {rows.map(run => {
-        const to = consoleRunPath(benchmarkId, run.id);
+        const to = consoleRunPath(benchmarkId, run.id, { list: list || undefined });
         return (
           <div key={run.id} className={clsx(table.row, table.link)} role="row">
             <span role="cell" className={styles.task}><LocaleLink to={to} className={clsx(table.primary, 't-label')}>{run.task.title}</LocaleLink><span className="t-mono c-faint">{run.task.id} · {run.taskVersion}</span></span>
@@ -84,7 +90,10 @@ export function RunTable({ benchmarkId, rows }: { benchmarkId: string; rows: Run
             <span role="cell">{run.outcome === 'failed' && <FailureClassTag failureClass={run.failureClass} />}</span>
             <span role="cell" className="t-numeric c-muted">{groupedNumber(locale, run.steps)}</span>
             <span role="cell" className="t-numeric c-muted">{formatCost(run.cost)}</span>
-            <span role="cell" className="t-mono c-faint">{run.finishedAt ? dateTimeOf(locale, run.finishedAt) : NO_VALUE}</span>
+            <span role="cell" className={clsx(styles.batch, 't-mono c-faint')}>
+              <span>{run.finishedAt ? dateTimeOf(locale, run.finishedAt) : NO_VALUE}</span>
+              <span>{run.batch}</span>
+            </span>
           </div>
         );
       })}

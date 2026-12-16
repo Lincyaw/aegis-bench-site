@@ -1,6 +1,6 @@
 import type { CombinationScope, ConsoleRunDetail, Locale, ReviewFilter, RunEvent, RunEventRow, RunFact, RunOutcome, RunRow, RunUsage, Trajectory, TrajectoryStep } from '../api/types';
 import { MAX_EXCERPT_LENGTH } from '../api/constraints';
-import { benchmarkOf, costOf, matchesTaskSearch, taskRefOf } from './benchmarks';
+import { benchmarkOf, costOf, taskRefOf } from './benchmarks';
 import { harnessRef, keepsTo, modelRef } from './catalog';
 import { openedIndexes, readRunFile, readTrajectory } from './records';
 import { isReplayable } from './replays';
@@ -40,12 +40,14 @@ export function matchesReview(fact: RunFact, review: ReviewFilter): boolean {
 
 /** The runs a filter selects, newest first. */
 export function filteredRunsOf(benchmarkId: string, filter: RunFilter): RunFact[] {
+  const search = filter.q.toLowerCase();
   return benchmarkOf(benchmarkId).runs
-    .filter(fact => matchesTaskSearch(taskRefOf(benchmarkId, fact.taskId), filter.q)
-      && (!filter.task || fact.taskId === filter.task)
+    .filter(fact => (!filter.task || fact.taskId === filter.task)
       && keepsTo(filter, fact.modelId, fact.harnessId)
       && (!filter.outcome || fact.outcome === filter.outcome)
-      && (!filter.review || matchesReview(fact, filter.review)))
+      && (!filter.review || matchesReview(fact, filter.review))
+      && (!search || [fact.id, fact.batch, fact.taskId, taskRefOf(benchmarkId, fact.taskId).title, fact.finishedAt, fact.finishedAt?.replace('T', ' ')]
+        .some(value => value?.toLowerCase().includes(search))))
     .toSorted((a, b) => (b.finishedAt ?? '').localeCompare(a.finishedAt ?? ''));
 }
 

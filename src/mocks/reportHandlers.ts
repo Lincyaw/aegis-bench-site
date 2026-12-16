@@ -10,11 +10,13 @@ import { SIGN_IN_REQUIRED, sessionUserOf } from './session';
 /** The report drafts' operations: every member reads them, and editors write, submit, review and discard them. */
 export const reportHandlers = [
   http.get('/console/reports', async ({ cookies, query, response }) => {
-    if (!sessionUserOf(cookies)) {
+    const user = sessionUserOf(cookies);
+    if (!user) {
       return response(401).json(SIGN_IN_REQUIRED);
     }
     await delay(80);
-    return response(200).json(reportsNaming(query.get('benchmarkId') ?? '', query.get('status') ?? undefined).map(reportSummaryOf));
+    const reports = reportsNaming(query.get('benchmarkId') ?? '', query.get('status') ?? undefined);
+    return response(200).json(reports.map(report => reportSummaryOf(report, user)));
   }),
 
   http.post('/console/reports', async ({ cookies, request, response }) => {
@@ -125,6 +127,6 @@ export const reportHandlers = [
     }
     discardReport(report);
     await delay(120);
-    return response(200).json(reportsNaming('', undefined).map(reportSummaryOf));
+    return response(200).json(reportsNaming('', undefined).map(item => reportSummaryOf(item, user)));
   }),
 ];

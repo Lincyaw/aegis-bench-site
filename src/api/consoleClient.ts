@@ -453,7 +453,7 @@ export function useTaskConstruction(benchmarkId: string, taskId: string) {
 export function useChangelog(query: ChangelogQuery, pageSize: number) {
   return useSuspenseQuery({
     queryKey: [CONSOLE_QUERY, 'changelog', query, pageSize],
-    queryFn: () => responseBody(api.GET('/console/changelog', { params: { query: { benchmarkId: query.benchmark, change: query.change, offset: query.offset, limit: pageSize } } })),
+    queryFn: () => responseBody(api.GET('/console/changelog', { params: { query: { benchmarkId: query.benchmark, change: query.change, q: query.q, offset: query.offset, limit: pageSize } } })),
   }).data;
 }
 

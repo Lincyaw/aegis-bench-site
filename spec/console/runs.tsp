@@ -168,7 +168,7 @@ interface ConsoleRuns {
   @get list(
     @path benchmarkId: string,
 
-    /** Matches the task id or title */
+    /** Matches a task id or title, run id, batch or UTC finish time */
     @query(#{ explode: true }) q?: string = "",
 
     /** Only the runs of this task, by its id; every task when empty */

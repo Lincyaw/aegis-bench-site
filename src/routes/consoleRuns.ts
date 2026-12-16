@@ -57,11 +57,14 @@ export interface ConsoleRunView extends Omit<RunView, 'tab'>, RunEventQuery {
 
   /** The hunt whose findings the behaviour review shows; every hunt's when absent */
   hunt?: string;
+
+  /** The run list's search and page, separate from the raw event search. */
+  list?: string;
 }
 
 /** Every parameter a run's page keeps in its address; the tab a run opens on is the run's own, so the address always names it. */
 export const RUN_VIEW_PARAMS: AddressTable<Partial<ConsoleRunView>> = {
-  tab: undefined, step: undefined, check: undefined, file: undefined, event: undefined, display: undefined, kind: undefined, q: '', offset: 0, hunt: undefined,
+  tab: undefined, step: undefined, check: undefined, file: undefined, event: undefined, display: undefined, kind: undefined, q: '', offset: 0, hunt: undefined, list: undefined,
 };
 
 export function parseConsoleRunView(params: URLSearchParams, defaultTab: ConsoleRunTab): ConsoleRunView {
@@ -69,7 +72,7 @@ export function parseConsoleRunView(params: URLSearchParams, defaultTab: Console
     tab: parseChoice(params, 'tab', CONSOLE_RUN_TABS) ?? defaultTab, step: parseStep(params), check: params.get('check') ?? undefined,
     file: params.get('file') ?? undefined, event: parseIndex(params, 'event'), display: parseChoice(params, 'display', trajectoryDisplayValues),
     kind: parseChoice(params, 'kind', consoleRunEventKindValues), q: params.get('q') ?? '', offset: parseOffset(params, EVENT_PAGE_SIZE),
-    hunt: params.get('hunt') ?? undefined,
+    hunt: params.get('hunt') ?? undefined, list: params.get('list') ?? undefined,
   };
 }
 

@@ -316,6 +316,7 @@ export interface ChangelogQuery {
   benchmark?: string;
 
   change?: RevisionChange;
+  q?: string;
   offset: number;
 }
 

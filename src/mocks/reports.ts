@@ -66,31 +66,35 @@ export function reviewRefusalOf(report: ReportDraftRecord, account: string): str
     : currentReviewsOf(report).some(review => review.reviewer === account) ? `${account} has reviewed this submission already` : undefined;
 }
 
-export function reportSummaryOf(report: ReportDraftRecord): ReportDraftSummary {
+function reportMetadataOf(report: ReportDraftRecord) {
   const zh = frontmatterOf(report.sources['zh-CN']);
   const en = frontmatterOf(report.sources.en);
+  return { title: { 'zh-CN': zh.title, en: en.title }, benchmarkIds: [...new Set([...zh.benchmarks, ...en.benchmarks])] };
+}
+
+export function reportSummaryOf(report: ReportDraftRecord, user: ConsoleUser): ReportDraftSummary {
   return {
-    id: report.id, slug: report.slug, title: { 'zh-CN': zh.title, en: en.title }, benchmarkIds: [...new Set([...zh.benchmarks, ...en.benchmarks])],
+    id: report.id, slug: report.slug, ...reportMetadataOf(report),
     status: report.status, author: report.author, updatedAt: report.updatedAt, submittedAt: report.submittedAt,
     approvals: currentReviewsOf(report).filter(review => review.verdict === 'approve').length,
     approvalsRequired: report.status === 'draft' ? currentSettings().publication.reportReviewers : report.approvalsRequired,
+    canReview: user.can.edit && reviewRefusalOf(report, user.account) === undefined,
+    reviewed: currentReviewsOf(report).some(review => review.reviewer === user.account),
   };
 }
 
 /** A draft as a member reads it, with whether they may review it and whether they have. */
 export function reportDraftOf(report: ReportDraftRecord, user: ConsoleUser): ReportDraft {
   return {
-    ...reportSummaryOf(report), sources: report.sources, checked: report.checked, reviews: report.reviews,
+    ...reportSummaryOf(report, user), sources: report.sources, checked: report.checked, reviews: report.reviews,
     canEdit: user.can.edit && report.status === 'draft',
-    canReview: user.can.edit && reviewRefusalOf(report, user.account) === undefined,
-    reviewed: currentReviewsOf(report).some(review => review.reviewer === user.account),
   };
 }
 
 /** The drafts, newest first, those naming the benchmark and those in the status when they are given. */
 export function reportsNaming(benchmarkId: string, status: ReportDraft['status'] | undefined): ReportDraftRecord[] {
   return currentReports()
-    .filter(report => (!benchmarkId || reportSummaryOf(report).benchmarkIds.includes(benchmarkId)) && (!status || report.status === status))
+    .filter(report => (!benchmarkId || reportMetadataOf(report).benchmarkIds.includes(benchmarkId)) && (!status || report.status === status))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 

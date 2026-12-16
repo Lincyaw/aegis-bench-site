@@ -7,6 +7,7 @@ import { dateTimeOf, groupedNumber } from '../../i18n/locales';
 import { consoleBenchmarkPath } from '../../routes/console';
 import { releasePath } from '../../routes/consoleReleases';
 import { pendingRunsPath } from '../../routes/consoleRuns';
+import { TextLink } from '../../ui/controls';
 import table from '../../ui/table.module.css';
 import { ReleaseVersion } from '../release/ReleaseLabels';
 import styles from './WorkbenchTable.module.css';
@@ -39,13 +40,18 @@ export function WorkbenchTable({ rows }: { rows: WorkbenchRow[] }) {
             </span>
             <span role="cell">
               {draft
-                ? <LocaleLink to={releasePath(benchmark.id, draft.id)}><ReleaseVersion release={draft} /></LocaleLink>
+                ? <TextLink to={releasePath(benchmark.id, draft.id)}><ReleaseVersion release={draft} /><span className="t-micro">{t('console.workbench.column.draft')}</span></TextLink>
                 : <span className="t-small c-faint">{t('console.releases.noDraft')}</span>}
             </span>
             <span role="cell" className="t-numeric c-muted">{groupedNumber(locale, benchmark.taskCount)}</span>
             <span role="cell" className="t-numeric c-muted">{groupedNumber(locale, benchmark.runCount)}</span>
-            <span role="cell" className="t-numeric">
-              <LocaleLink to={pendingRunsPath(benchmark.id, unreviewedFailures)}>{groupedNumber(locale, unreviewedFailures.count)}</LocaleLink>
+            <span role="cell" className={styles.pending}>
+              {unreviewedFailures.count > 0 ? (
+                <TextLink className="t-label" to={pendingRunsPath(benchmark.id, unreviewedFailures)}>
+                  <span className="visually-hidden">{benchmark.name} · </span>
+                  {t('console.workbench.pending', { count: unreviewedFailures.count })}
+                </TextLink>
+              ) : <span className="t-small c-muted">{t('console.workbench.clear')}</span>}
             </span>
           </div>
         );

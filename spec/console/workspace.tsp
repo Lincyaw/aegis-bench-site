@@ -40,7 +40,10 @@ model ChangelogEntry {
   revision: TaskRevision;
 }
 
-model ChangelogPage is Page<ChangelogEntry>;
+model ChangelogPage extends Page<ChangelogEntry> {
+  /** All versions in the workspace before applying the filters */
+  overall: int32;
+}
 
 @route("/console/workbench")
 @useAuth(SessionCookie)
@@ -57,6 +60,8 @@ interface ConsoleChangelog {
     @query(#{ explode: true }) benchmarkId?: string = "",
 
     @query(#{ explode: true }) change?: RevisionChange,
+    /** Part of a task id, title, version, note or author */
+    @query(#{ explode: true }) q?: string,
     ...PageQuery<25>,
   ): ChangelogPage | SignInRequiredError | NotFoundError;
 }

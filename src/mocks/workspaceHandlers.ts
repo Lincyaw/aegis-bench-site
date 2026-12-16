@@ -2,7 +2,6 @@ import { delay } from 'msw';
 import { hasBenchmark } from './benchmarks';
 import { changeRole, inviteMember, leavesNoAdministrator, mayAdminister, memberOf, membersInOrder, recordSignIn, refusalFor, removeMember } from './members';
 import { http, localeOf, pageOf, writtenIn } from './protocol';
-import { openedIndexes } from './records';
 import { DEMO_ACCOUNT, SIGN_IN_REQUIRED, consoleUserOf, demoHint, isDemo, opensConsole, sessionUserOf, signedInCookie, signedOut, signedOutCookie } from './session';
 import { currentSettings, updateSettings } from './settings';
 import { changelogOf, workbenchOf } from './workspace';
@@ -137,8 +136,8 @@ export const workspaceHandlers = [
     if (benchmarkId && !hasBenchmark(benchmarkId)) {
       return response(404).json({ message: `no benchmark ${benchmarkId}` });
     }
-    const entries = changelogOf(benchmarkId ? [benchmarkId] : openedIndexes().catalog.benchmarks, query.get('change') ?? undefined);
+    const { entries, overall } = changelogOf(benchmarkId, query.get('change') ?? undefined, query.get('q') ?? '');
     await delay(100);
-    return response(200).json(pageOf(entries, query, '/console/changelog'));
+    return response(200).json({ ...pageOf(entries, query, '/console/changelog'), overall });
   }),
 ];

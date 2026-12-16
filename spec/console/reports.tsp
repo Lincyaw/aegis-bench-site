@@ -69,6 +69,12 @@ model ReportDraftSummary {
 
   /** Approvals the settings require, counted when the draft was submitted or, before that, now */
   approvalsRequired: int32;
+
+  /** Whether this member can still review the current submission */
+  canReview: boolean;
+
+  /** Whether this member has reviewed the current submission */
+  reviewed: boolean;
 }
 
 /** A draft as the signed-in member reads it: what they may do with it depends on who they are. */
@@ -78,12 +84,6 @@ model ReportDraft {
 
   /** Whether the member may change the draft now: they are an editor and it has not been submitted for review */
   canEdit: boolean;
-
-  /** Whether the member may review the draft now: it is in review, they are an editor other than its author, and they have not reviewed this submission */
-  canReview: boolean;
-
-  /** Whether the member has reviewed the draft's current submission */
-  reviewed: boolean;
 
   /** The settings' checks the author has ticked off */
   checked: ReportCheck[];

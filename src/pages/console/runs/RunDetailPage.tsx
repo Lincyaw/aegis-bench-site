@@ -14,7 +14,7 @@ import { ConsoleHeader } from '../../../components/shell/ConsoleHeader';
 import type { TrajectorySource } from '../../../components/trajectory/TrajectoryView';
 import { useLocale } from '../../../i18n/localeContext';
 import { dateTimeOf } from '../../../i18n/locales';
-import { searchOf } from '../../../routes/address';
+import { pathWithSearch, searchOf } from '../../../routes/address';
 import { consoleBenchmarkPath } from '../../../routes/console';
 import { consoleRunReplayPath } from '../../../routes/consoleReplay';
 import { CONSOLE_RUN_TABS, RUN_VIEW_PARAMS, consoleRunsPath, parseConsoleRunView, type ConsoleRunTab, type ConsoleRunView } from '../../../routes/consoleRuns';
@@ -51,7 +51,8 @@ export function RunDetailPage() {
   return (
     <div className={styles.page} data-half={benchmark.stage.half}>
       <ConsoleHeader
-        crumbs={[{ label: benchmark.name, to: consoleBenchmarkPath(benchmark.id) }, { label: t('console.runs.title'), to: consoleRunsPath(benchmark.id) }, { label: run.task.id }]}
+        crumbs={[{ label: benchmark.name, to: consoleBenchmarkPath(benchmark.id) },
+          { label: t('console.runs.title'), to: pathWithSearch(consoleRunsPath(benchmark.id), new URLSearchParams(view.list)) }, { label: run.task.id }]}
         title={run.task.title}
         lead={t('console.run.label', { model: run.model.name, harness: run.harness.name, attempt: run.attempt })}
         actions={(
