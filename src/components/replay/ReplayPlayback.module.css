@@ -1,39 +1,50 @@
 /*
  * The playback runs across the replay under its head. Its time is a grid: a label, then a column per step, so the marks,
- * the lanes and the events line up step by step; a long run narrows its columns to fit. Its rows are low, so the
+ * the lanes and the events line up step by step; a long run scrolls under its labels. Its rows are low, so the
  * bar leaves the world as much height as it can.
  */
 .playback { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-2) var(--space-6); border-bottom: var(--rule-hairline); }
 .controls { display: flex; flex: none; align-items: center; gap: var(--space-2); }
 .timeline {
+  position: relative;
   display: grid;
   flex: 1;
-  grid-template-columns: 5rem repeat(var(--steps, 1), minmax(0, 1fr));
+  grid-template-columns: 5rem repeat(var(--steps, 1), minmax(var(--space-5), 1fr));
+  grid-template-rows: var(--space-6);
   grid-auto-rows: var(--space-4);
   align-items: center;
   min-width: 0;
+  overflow-x: auto;
+  scroll-padding-inline-start: 5rem;
 }
+.timeline > :global(.t-micro) { position: sticky; left: 0; z-index: 1; align-self: stretch; display: flex; align-items: center; background: var(--bg-page); }
 .slot { display: grid; place-items: center; height: 100%; transition: opacity var(--duration-base) var(--ease-out); }
 .slot[data-later] { opacity: .4; }
 .mark {
-  justify-self: center;
-  width: min(100%, var(--space-2));
-  height: var(--space-2);
+  display: grid;
+  place-items: center;
+  height: 100%;
   padding: 0;
   border: 0;
+  background: none;
+  cursor: pointer;
+}
+.mark::before {
+  content: "";
+  width: var(--space-2);
+  height: var(--space-2);
   border-radius: var(--radius-sm);
   background: var(--text-faint);
-  cursor: pointer;
   transition: height var(--duration-base) var(--ease-out), background-color var(--duration-base) var(--ease-out), opacity var(--duration-base) var(--ease-out);
 }
-.mark[data-mark="change"] { background: var(--half-color); }
-.mark[data-mark="submitPassed"] { background: var(--accent-success); }
-.mark[data-mark="submitFailed"] { background: var(--accent-warning); }
-.mark[data-later] { opacity: .5; }
-.mark:hover { outline: var(--size-hairline) solid var(--text-muted); outline-offset: var(--size-hairline); }
-.mark[aria-current="step"] { height: var(--space-3); background: var(--text-main); opacity: 1; }
+.mark[data-mark="change"]::before { background: var(--half-color); }
+.mark[data-mark="submitPassed"]::before { background: var(--accent-success); }
+.mark[data-mark="submitFailed"]::before { background: var(--accent-warning); }
+.mark[data-later]::before { opacity: .5; }
+.mark:hover::before { outline: var(--size-hairline) solid var(--text-muted); outline-offset: var(--size-hairline); }
+.mark[aria-current="step"]::before { height: var(--space-3); background: var(--text-main); opacity: 1; }
 
 @media (max-width: 760px) {
   .playback { flex-wrap: wrap; gap: var(--space-3); padding: var(--space-3) var(--page-gutter); }
-  .timeline { flex-basis: 100%; }
+  .timeline { flex-basis: 100%; grid-template-columns: 5rem repeat(var(--steps, 1), minmax(var(--space-6), 1fr)); }
 }

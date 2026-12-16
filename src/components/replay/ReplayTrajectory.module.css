@@ -1,6 +1,6 @@
 /* The trajectory column scrolls on its own; its head names the layers whose cells end every row. */
-.trajectory { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; border-right: var(--rule-hairline); }
-.head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); border-bottom: var(--rule-hairline); }
+.trajectory { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; border-right: var(--rule-hairline); container-type: inline-size; }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-3); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); border-bottom: var(--rule-hairline); }
 .title { display: inline-flex; align-items: baseline; gap: var(--space-2); }
 .tools { display: inline-flex; align-items: center; gap: var(--space-2); }
 /* Folded, the column is a strip down the side: the way to open it, and the current step written along it. */
@@ -12,10 +12,11 @@
 }
 .cells { display: inline-grid; grid-auto-columns: var(--space-4); grid-auto-flow: column; flex: none; justify-items: center; }
 .slot { display: grid; place-items: center; }
-.rows { margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+.rows { position: relative; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
 .step { border-bottom: var(--rule-hairline); transition: opacity var(--duration-base) var(--ease-out); }
 .step[data-later] { opacity: .55; }
-.step:has([aria-current="step"]) { background: linear-gradient(var(--replay-edit), var(--replay-edit)) left / var(--size-border-thick) 100% no-repeat, var(--bg-muted); }
+.step:has([aria-current="step"]) { background: var(--bg-tint); }
+.step:has([aria-pressed="true"]) { background: linear-gradient(var(--replay-edit), var(--replay-edit)) left / var(--size-border-thick) 100% no-repeat, var(--bg-muted); }
 .row {
   display: flex;
   align-items: center;
@@ -33,8 +34,12 @@
 .field { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: var(--space-2); }
 /* A call's arguments name the field over it, so source in a box takes the column's whole width rather than the gutter's left. */
 .arguments { display: grid; gap: var(--space-1); min-width: 0; }
-.lines { display: grid; gap: var(--space-1); min-width: 0; }
-.line { display: grid; grid-template-columns: 4rem minmax(0, 1fr); gap: var(--space-2); }
+.lines { display: grid; grid-template-columns: fit-content(45%) minmax(0, 1fr); gap: var(--space-1) var(--space-2); min-width: 0; }
+.line { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; overflow-wrap: anywhere; }
+@container (max-width: 28rem) {
+  .field { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+  .detail { padding-inline: var(--space-4); }
+}
 /* A verb or an event's type with its mark before it: the kind's cell for a verb, the change's badge for an event. */
 .verb { display: inline-flex; align-items: center; gap: var(--space-1); }
 .node { justify-self: start; padding: 0; border: 0; background: none; color: var(--text-main); font: var(--type-mono); text-align: left; overflow-wrap: anywhere; cursor: pointer; }

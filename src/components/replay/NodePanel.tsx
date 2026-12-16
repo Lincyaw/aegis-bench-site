@@ -1,7 +1,9 @@
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ReplayPanelBlock } from '../../api/types';
 import { PANEL_SCOPES, type PanelScope } from '../../routes/consoleReplay';
 import { IconButton, SegmentedControl, TextLink } from '../../ui/controls';
+import { NARROW_QUERY, useMediaQuery } from '../../ui/media';
 import { NodeId } from '../../ui/name';
 import { CloseIcon, MaximizeIcon } from '../../ui/icons';
 import { PANEL_BLOCKS } from './blocks';
@@ -26,8 +28,15 @@ export function NodePanel({ layerName, blocks, maximized, fileAddress, onScope, 
 }) {
   const { t } = useTranslation();
   const { node, scope, seen } = props;
+  const panel = useRef<HTMLElement>(null);
+  const narrow = useMediaQuery(NARROW_QUERY);
+  useEffect(() => {
+    if (narrow) {
+      panel.current?.scrollIntoView({ block: 'start' });
+    }
+  }, [narrow, node.id, maximized]);
   return (
-    <aside className={styles.panel} aria-label={t('console.replay.panel.label', { node: node.label })}>
+    <aside ref={panel} className={styles.panel} aria-label={t('console.replay.panel.label', { node: node.label })}>
       <header className={styles.head}>
         <div className={styles.title}>
           <NodeId id={node.id} />

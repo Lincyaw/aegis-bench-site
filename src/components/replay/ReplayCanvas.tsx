@@ -225,6 +225,9 @@ export function ReplayCanvas({ layers, arrangement, frame, nodes, groups, parent
     if (!element) {
       throw new Error('the canvas renders its scroller before it can fit');
     }
+    if (element.clientWidth === 0 || element.clientHeight === 0) {
+      return;
+    }
     // The drawing's size is the frame's, which no scale changes, so the fit is found by comparing the room against it,
     // not by laying the world out again at each scale tried.
     const fits = (scale: number) => drawing.width * scale <= element.clientWidth && drawing.height * scale <= element.clientHeight;
@@ -245,10 +248,15 @@ export function ReplayCanvas({ layers, arrangement, frame, nodes, groups, parent
   // drawing on the edge of fitting cannot take room for a scrollbar and fit anew, back and forth.
   const fitStep = useEffectEvent(fit);
   useEffect(() => {
-    if (fitting) {
-      fitStep();
+    const element = scroller.current;
+    if (!fitting || !element) {
+      return;
     }
-  }, [fitting, drawing, width]);
+    // A legend or a wrapped toolbar changes the available height even when the width stays fixed.
+    const observer = new ResizeObserver(() => fitStep());
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [fitting, drawing, scroller]);
   // The reader pans by holding the main button on the canvas's empty room and dragging; a press on a node or a control
   // is theirs, so a node still opens on a click.
   const pan = useRef<{ pointer: number; x: number; y: number; left: number; top: number } | null>(null);

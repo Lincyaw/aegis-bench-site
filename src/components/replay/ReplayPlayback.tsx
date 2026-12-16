@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TimelineStep, TouchKind, WorldEvent, WorldLayer } from '../../api/types';
 import { ArrowIcon, IconButton, SegmentedControl } from '../../ui/controls';
@@ -14,15 +14,12 @@ import styles from './ReplayPlayback.module.css';
  * step's mark, a lane per layer for what the step did to it, and a lane for the world's events. Every column's mark
  * goes to its step; the steps still to come are faded.
  */
-export function ReplayPlayback({ timeline, layers, layerTouches, events, current, last, playing, speed, onStep, onPlay, onSpeed, onPrevious, onNext }: {
+export function ReplayPlayback({ timeline, layers, layerTouches, events, current, playing, speed, onStep, onPlay, onSpeed, onPrevious, onNext }: {
   timeline: TimelineStep[];
   layers: WorldLayer[];
   layerTouches: Map<number, Map<string, TouchKind>>;
   events: Map<number, WorldEvent[]>;
   current: number;
-
-  /** The trajectory's last step */
-  last: number;
 
   playing: boolean;
   speed: ReplaySpeed;
@@ -35,6 +32,24 @@ export function ReplayPlayback({ timeline, layers, layerTouches, events, current
   onNext?: () => void;
 }) {
   const { t } = useTranslation();
+  const marker = useRef<HTMLButtonElement>(null);
+  // A long timeline scrolls under its fixed lane titles. Moving the playhead keeps its column in view.
+  useEffect(() => {
+    const mark = marker.current;
+    const grid = mark?.parentElement;
+    const label = grid?.firstElementChild;
+    if (!mark || !grid || !label) {
+      return;
+    }
+    const reveal = () => {
+      const start = mark.offsetLeft - label.clientWidth;
+      const end = mark.offsetLeft + mark.offsetWidth - grid.clientWidth;
+      grid.scrollLeft = Math.min(start, Math.max(end, grid.scrollLeft));
+    };
+    const observer = new ResizeObserver(reveal);
+    observer.observe(grid);
+    return () => observer.disconnect();
+  }, [current]);
   const later = (step: number) => (step > current ? '' : undefined);
   return (
     <section className={styles.playback} aria-label={t('console.replay.playback.label')}>
@@ -50,7 +65,7 @@ export function ReplayPlayback({ timeline, layers, layerTouches, events, current
         <span className="t-micro c-faint">{t('console.replay.playback.marks')}</span>
         {timeline.map(step => (
           <button
-            key={step.stepId} type="button" className={styles.mark} data-mark={step.mark} data-later={later(step.stepId)}
+            key={step.stepId} type="button" ref={step.stepId === current ? marker : undefined} className={styles.mark} data-mark={step.mark} data-later={later(step.stepId)}
             aria-current={step.stepId === current ? 'step' : undefined} aria-label={t('console.replay.playback.step', { step: step.stepId })} onClick={() => onStep(step.stepId)}
           />
         ))}
@@ -73,7 +88,6 @@ export function ReplayPlayback({ timeline, layers, layerTouches, events, current
           );
         })}
       </div>
-      <span className="t-micro c-muted">{t('console.replay.playback.position', { step: current, last })}</span>
     </section>
   );
 }

@@ -955,7 +955,14 @@ export const consoleEn: ConsoleMessages = {
     restoreTrajectory: 'Restore the trajectory’s width',
     fullscreen: 'View full screen',
     leaveFullscreen: 'Exit full screen',
-    zoom: { label: 'Zoom', out: 'Zoom out', in: 'Zoom in', reset: 'Reset to actual size', fit: 'Zoom to fit the window' },
+    inspect: 'Viewing · Step {{step}}',
+    paused: 'Paused',
+    playing: 'Playing',
+    ended: 'Playback finished',
+    resumeAt: 'Back to current step {{step}}',
+    visibleLayers: 'Visible layers · {{layers}}',
+    showLayers: 'Show all layers',
+    zoom: { label: 'Zoom', out: 'Zoom out', in: 'Zoom in', reset: 'Reset to actual size', fit: 'Fit entire view' },
     panel: {
       label: 'Details of node {{node}}',
       close: 'Close the details',
@@ -989,6 +996,7 @@ export const consoleEn: ConsoleMessages = {
     },
     legend: {
       modes: 'Views',
+      details: 'Nodes and connections',
       mode: { footprint: 'Nodes visible to the agent, read or written by it', global: 'The whole topology of the world' },
       nodes: 'Nodes',
       steps: { history: 'Earlier steps', current: 'Current step' },
@@ -1028,7 +1036,7 @@ export const consoleEn: ConsoleMessages = {
       marks: 'Steps',
       events: 'Events',
       step: 'Step {{step}}',
-      position: 'Step {{step}} of {{last}}',
+      position: 'Playback · {{step}} / {{last}}',
     },
     stage: {
       world: 'World',

@@ -1,7 +1,7 @@
 import { generatePath } from 'react-router-dom';
 import { touchKindValues } from '../api/schema';
 import type { TouchKind } from '../api/types';
-import { pathWithSearch } from './address';
+import { parseIndex, pathWithSearch } from './address';
 import { LIST_SEPARATOR } from './comparison';
 import { CONSOLE_ROUTES } from './console';
 
@@ -64,6 +64,8 @@ export const DEFAULT_STAGE_TABS: readonly StageSideTab[] = ['trajectory'];
  */
 export interface ReplayView {
   step?: number;
+  /** The trajectory row under inspection, independent of the paused playback position. */
+  inspect?: number;
   view: ReplayViewMode;
   arrangement: TreeArrangement;
   hidden: string[];
@@ -120,7 +122,7 @@ export function parseReplayView(params: URLSearchParams): ReplayView {
     throw new Error(`a replay's raw flag is ${RAW_FLAG}, not ${raw}`);
   }
   return {
-    step: step === undefined ? undefined : Number(step), view: view as ReplayViewMode, arrangement: arrangement as TreeArrangement,
+    step: step === undefined ? undefined : Number(step), inspect: parseIndex(params, 'inspect'), view: view as ReplayViewMode, arrangement: arrangement as TreeArrangement,
     hidden: params.get('hide')?.split(LIST_SEPARATOR) ?? [], untracked: untracked as TrackCell[], folded: params.get('fold')?.split(LIST_SEPARATOR) ?? [],
     opened: params.get('open')?.split(LIST_SEPARATOR) ?? [], node: params.get('node') ?? undefined,
     scope: scope as PanelScope | undefined, browse: params.get('browse') ?? undefined, layer: params.get('layer') ?? undefined,
@@ -133,6 +135,9 @@ export function replaySearch(view: Partial<ReplayView>): URLSearchParams {
   const params = new URLSearchParams();
   if (view.step !== undefined) {
     params.set('step', String(view.step));
+  }
+  if (view.inspect !== undefined && view.inspect !== view.step) {
+    params.set('inspect', String(view.inspect));
   }
   if (view.view !== undefined && view.view !== DEFAULT_REPLAY_VIEW) {
     params.set('view', view.view);

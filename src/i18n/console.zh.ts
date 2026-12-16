@@ -951,7 +951,14 @@ export const consoleZh = {
     restoreTrajectory: '轨迹栏恢复原宽度',
     fullscreen: '全屏查看',
     leaveFullscreen: '退出全屏',
-    zoom: { label: '缩放', out: '缩小', in: '放大', reset: '恢复原始大小', fit: '缩放到适合窗口' },
+    inspect: '正在查看 · 第 {{step}} 步',
+    paused: '已暂停',
+    playing: '播放中',
+    ended: '回放结束',
+    resumeAt: '回到当前步 {{step}}',
+    visibleLayers: '可见图层 · {{layers}}',
+    showLayers: '显示全部图层',
+    zoom: { label: '缩放', out: '缩小', in: '放大', reset: '恢复原始大小', fit: '恢复完整视野' },
     panel: {
       label: '节点 {{node}} 的详情',
       close: '关闭详情',
@@ -985,6 +992,7 @@ export const consoleZh = {
     },
     legend: {
       modes: '视图',
+      details: '节点与连线说明',
       mode: { footprint: 'agent 可见、读取和写入的节点', global: '世界的完整拓扑' },
       nodes: '节点',
       steps: { history: '过往步骤', current: '当前步骤' },
@@ -1024,7 +1032,7 @@ export const consoleZh = {
       marks: '步骤',
       events: '事件',
       step: '第 {{step}} 步',
-      position: '第 {{step}} / {{last}} 步',
+      position: '当前回放 · {{step}} / {{last}}',
     },
     stage: {
       world: '世界',

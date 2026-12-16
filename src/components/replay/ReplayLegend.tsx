@@ -1,11 +1,12 @@
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { touchKindValues } from '../../api/schema';
-import type { TouchKind } from '../../api/types';
+import type { TimelineLegend, TouchKind } from '../../api/types';
 import { TRACK_STEPS, type ReplayViewMode, type TrackCell } from '../../routes/consoleReplay';
 import { IconButton } from '../../ui/controls';
 import { MinusIcon, PlusIcon } from '../../ui/icons';
 import { Legend, LegendGroup, LegendRow } from '../../ui/legend';
+import { TimelineLegendGroup } from '../run/RunTimeline';
 import { ChangeBadge } from './ChangeBadge';
 import { CHANGE_MARKS, type NodeMark } from './frame';
 import { FOLD_KEEP_MAX, FOLD_KEEP_MIN } from './fold';
@@ -57,12 +58,13 @@ export function NodeSample({ mark, current }: { mark: NodeMark; current?: TouchK
  * changes, and how a layer's counts are counted. In the footprint each touch's mark is a switch: turned off, the
  * footprint stops tracking the nodes it marks, which `untracked` names.
  */
-export function ReplayLegend({ storageKey, view, keep, onKeep, untracked, onTrack }: {
+export function ReplayLegend({ storageKey, view, keep, onKeep, untracked, onTrack, target, timeline }: {
+  target: HTMLElement | null; timeline: TimelineLegend;
   storageKey: string; view: ReplayViewMode; keep: number; onKeep: (keep: number) => void; untracked: ReadonlySet<TrackCell>; onTrack: (cell: TrackCell) => void;
 }) {
   const { t } = useTranslation();
   return (
-    <Legend storageKey={storageKey}>
+    <Legend storageKey={storageKey} target={target} summary={{ marks: <TimelineLegendGroup legend={timeline} />, details: t('console.replay.legend.details') }}>
       <LegendGroup caption={t('console.replay.legend.modes')}>
         {CANVAS_VIEWS.map(mode => <LegendRow key={mode} mark={<span className="t-micro">{t(`console.replay.view.${mode}`)}</span>}>{t(`console.replay.legend.mode.${mode}`)}</LegendRow>)}
       </LegendGroup>

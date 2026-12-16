@@ -20,7 +20,7 @@ import styles from './ReplayTrajectory.module.css';
  * Folded, it is a strip that keeps the current step in sight and opens it again, leaving its room to the world;
  * maximized, it takes the world's room too, for a step with much to read.
  */
-export function ReplayTrajectory({ steps, agent, layers, layerTouches, touches, events, current, collapsed, maximized, onCollapse, onMaximize, onStep, onSelect }: {
+export function ReplayTrajectory({ steps, agent, layers, layerTouches, touches, events, current, position, collapsed, maximized, onCollapse, onMaximize, onStep, onSelect }: {
   steps: TrajectoryStep[];
 
   /** The name of the agent system the trajectory records, whose tools' arguments are shown as it writes them */
@@ -33,6 +33,7 @@ export function ReplayTrajectory({ steps, agent, layers, layerTouches, touches, 
   events: WorldEvent[];
 
   current: number;
+  position: number;
   collapsed: boolean;
   maximized: boolean;
   onCollapse: (collapsed: boolean) => void;
@@ -43,10 +44,24 @@ export function ReplayTrajectory({ steps, agent, layers, layerTouches, touches, 
   const { t } = useTranslation();
   const currentRow = useRef<HTMLLIElement>(null);
   const reduceMotion = useMediaQuery(REDUCED_MOTION_QUERY);
-  // A block, not an expression: browsers that return a promise from scrollIntoView would hand React a cleanup that is not a function.
+  // Keep the row visible inside its column without pulling a phone user away from playback or a node.
   useEffect(() => {
-    currentRow.current?.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
-  }, [current, reduceMotion]);
+    const row = currentRow.current;
+    const list = row?.parentElement;
+    if (!row || !list) {
+      return;
+    }
+    const reveal = () => {
+      const bottom = row.offsetTop + row.offsetHeight;
+      const top = Math.min(row.offsetTop, Math.max(list.scrollTop, bottom - list.clientHeight));
+      if (top !== list.scrollTop) {
+        list.scrollTo({ top, behavior: reduceMotion ? 'auto' : 'smooth' });
+      }
+    };
+    const observer = new ResizeObserver(reveal);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [current, collapsed, reduceMotion]);
   const node = (id: string) => <button type="button" className={styles.node} onClick={() => onSelect(id)}><NodeId id={id} /></button>;
   const field = (name: string, lines: ReactNode[]) => lines.length > 0 && (
     <div className={styles.field}>
@@ -58,7 +73,7 @@ export function ReplayTrajectory({ steps, agent, layers, layerTouches, touches, 
     return (
       <section className={styles.strip} aria-label={t('console.replay.trajectory')}>
         <IconButton label={t('console.replay.expandTrajectory')} size="small" variant="quiet" onClick={() => onCollapse(false)}><ArrowIcon direction="right" /></IconButton>
-        <span className="t-micro c-muted">{`${t('console.replay.trajectory')} · ${t('console.replay.playback.position', { step: current, last: steps.at(-1)?.step_id ?? current })}`}</span>
+        <span className="t-micro c-muted">{t('console.replay.inspect', { step: current })}</span>
       </section>
     );
   }
@@ -80,8 +95,8 @@ export function ReplayTrajectory({ steps, agent, layers, layerTouches, touches, 
       </header>
       <ol className={styles.rows}>
         {steps.map(step => (
-          <li key={step.step_id} ref={step.step_id === current ? currentRow : undefined} className={styles.step} data-later={step.step_id > current ? '' : undefined}>
-            <button type="button" className={styles.row} aria-current={step.step_id === current ? 'step' : undefined} onClick={() => onStep(step.step_id)}>
+          <li key={step.step_id} ref={step.step_id === current ? currentRow : undefined} className={styles.step} data-later={step.step_id > position && step.step_id !== current ? '' : undefined}>
+            <button type="button" className={styles.row} aria-current={step.step_id === position ? 'step' : undefined} aria-pressed={step.step_id === current} onClick={() => onStep(step.step_id)}>
               <AtifStepSummary step={step} />
               <span className={styles.cells} aria-hidden="true">
                 {layers.map(layer => <span key={layer.id} className={styles.slot}><span className={marks.cell} data-kind={layerTouches.get(step.step_id)?.get(layer.id)} /></span>)}

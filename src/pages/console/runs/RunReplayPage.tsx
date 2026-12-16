@@ -22,9 +22,10 @@ import { REPLAY_VIEWS, TREE_ARRANGEMENTS, parseReplayView, replaySearch, type Re
 import { consoleRunPath, consoleRunsPath } from '../../../routes/consoleRuns';
 import { consoleTaskPath } from '../../../routes/consoleTasks';
 import { publicRunCounterpartOf } from '../../../routes/publicCounterpart';
-import { FullscreenIcon, IconButton, SegmentedControl, ToggleChip } from '../../../ui/controls';
+import { FullscreenIcon, IconButton, SegmentedControl, SmallPill, ToggleChip } from '../../../ui/controls';
 import { useFullscreen } from '../../../ui/fullscreen';
 import { TowerIcon, TreeIcon } from '../../../ui/icons';
+import { useLegendPanel } from '../../../ui/legendPanel';
 import { Breadcrumbs } from '../../../ui/navigation';
 import { ResizeHandle } from '../../../ui/resizer';
 import { useStoredSize } from '../../../ui/storedSize';
@@ -51,7 +52,7 @@ const ARRANGEMENT_ICONS: Record<TreeArrangement, ReactNode> = { tree: <TreeIcon 
  * A run replayed over its task's world, filling the window: the playback under the head, then the trajectory down the
  * left, the world's layers beside it and the open node in a side panel. The reader sizes the trajectory and the panel,
  * folds the trajectory to a strip, and lets the trajectory or the panel, one at a time, take the canvas's room; on the
- * whole screen the head keeps only its controls. The step, the view, the hidden layers, the folds, the fold groups the
+ * whole screen the head keeps the run identity. The step, the view, the hidden layers, the folds, the fold groups the
  * reader opened, the open node and how its panel shows it live in the address; playing moves the step one beat at a
  * time. A node the reader folds stays folded from step to step, until a step touches what it holds.
  */
@@ -70,7 +71,9 @@ export function RunReplayPage() {
   // One of the two columns at a time takes the canvas's room; the other stays as wide as the reader left it.
   const [maximized, setMaximized] = useState<'trajectory' | 'panel' | undefined>(undefined);
   const [collapsed, setCollapsed] = useState(false);
+  const [fitRequest, setFitRequest] = useState(0);
   const [fullscreen, setFullscreen] = useFullscreen();
+  const [legendTarget, legendPanel] = useLegendPanel();
   const [keep, setKeep] = useStoredSize(FOLD_KEEP_KEY, FOLD_KEEP, FOLD_KEEP_MIN, FOLD_KEEP_MAX);
   const [body, bodyWidth] = useWidth<HTMLDivElement>();
   // Until the columns have laid out their room is unknown, and no width is cut down to fit it.
@@ -80,15 +83,16 @@ export function RunReplayPage() {
   const [panelWidth, setPanelWidth] = useStoredSize(PANEL_WIDTH_KEY, PANEL_WIDTH, COLUMN_MIN, widest(bodyWidth - trajectoryRoom - CANVAS_MIN));
   const parsed = parseReplayView(params);
   const stepIds = trajectory.steps.map(entry => entry.step_id);
-  const step = parsed.step ?? stepIds[0];
-  const index = stepIds.indexOf(step);
-  if (index < 0) {
-    throw new Error(`run ${runId} has no step ${step}`);
+  const position = parsed.step ?? stepIds[0];
+  const step = parsed.view === 'stage' ? position : parsed.inspect ?? position;
+  const index = stepIds.indexOf(position);
+  if (index < 0 || !stepIds.includes(step)) {
+    throw new Error(`run ${runId} has no step ${index < 0 ? position : step}`);
   }
   const previous = index > 0 ? stepIds[index - 1] : undefined;
   const next = stepIds.at(index + 1);
   const last = stepIds[stepIds.length - 1];
-  const view: ReplayView = { ...parsed, step };
+  const view: ReplayView = { ...parsed, step: position };
   // The stage lays the run out as a developer's tools rather than as the world's canvas, and keeps no canvas controls.
   const notStage = view.view !== 'stage';
   // Moving to a step folds again the fold groups the reader opened, and opens every node the reader folded that holds
@@ -107,13 +111,24 @@ export function RunReplayPage() {
     return { opened: [], folded: at.folded.filter(id => !reached.has(id)) };
   };
   const onView = (change: Partial<ReplayView>) => {
-    const moved = change.step !== undefined && change.step !== step ? movedTo(view, change.step) : {};
-    setParams(replaySearch({ ...view, ...moved, ...change }), { replace: true, preventScrollReset: true });
+    const moved = change.step !== undefined && change.step !== position ? movedTo(view, change.step) : {};
+    const inspect = change.step !== undefined || change.view === 'stage' ? undefined : view.inspect;
+    setParams(replaySearch({ ...view, inspect, ...moved, ...change }), { replace: true, preventScrollReset: true });
+  };
+  const inspectStep = (id: number) => {
+    setPlaying(false);
+    onView({ inspect: id === step || id === position ? undefined : id });
+  };
+  const onPlay = (play: boolean) => {
+    if (play && step !== position) {
+      onView({ inspect: undefined });
+    }
+    setPlaying(play);
   };
   const onBeat = useEffectEvent((to: number) => {
     setParams(current => {
       const at = parseReplayView(current);
-      return replaySearch({ ...at, ...movedTo(at, to), step: to });
+      return replaySearch({ ...at, ...movedTo(at, to), step: to, inspect: undefined });
     }, { replace: true, preventScrollReset: true });
   });
 
@@ -189,12 +204,12 @@ export function RunReplayPage() {
     <div className={styles.page} data-half={benchmark.stage.half} data-fullscreen={fullscreen ? '' : undefined}>
       <header className={styles.head}>
         <div className={styles.text}>
-          <Breadcrumbs crumbs={[
+          {!fullscreen && <Breadcrumbs crumbs={[
             { label: benchmark.name, to: consoleBenchmarkPath(benchmark.id) },
             { label: t('console.runs.title'), to: consoleRunsPath(benchmark.id) },
             { label: run.task.id, to: consoleRunPath(benchmark.id, run.id) },
             { label: t('console.replay.title') },
-          ]} />
+          ]} />}
           <div className={styles.heading}>
             <h1 className="t-heading">{run.task.title}</h1>
             <span className="t-small c-muted">{t('console.run.label', { model: run.model.name, harness: run.harness.name, attempt: run.attempt })}</span>
@@ -220,14 +235,28 @@ export function RunReplayPage() {
               );
             })}
           </div>}
-          {notStage && <ReplayLegend
-            storageKey={REPLAY_LEGEND_KEY} view={view.view} keep={keep} onKeep={setKeep}
+          {notStage && <ReplayLegend timeline={benchmark.timelineLegend}
+            storageKey={REPLAY_LEGEND_KEY} target={legendTarget} view={view.view} keep={keep} onKeep={setKeep}
             untracked={new Set(view.untracked)} onTrack={cell => onView({ untracked: toggled(view.untracked, cell) })}
           />}
           <IconButton label={t(fullscreen ? 'console.replay.leaveFullscreen' : 'console.replay.fullscreen')} onClick={() => setFullscreen(!fullscreen)}>
             <FullscreenIcon leave={fullscreen} />
           </IconButton>
         </div>
+        {notStage && <div className={styles.context}>
+          <span className="t-micro c-muted">{t(playing ? 'console.replay.playing' : next === undefined ? 'console.replay.ended' : 'console.replay.paused')}</span>
+          <span className="t-label">{t('console.replay.playback.position', { step: position, last })}</span>
+          <span className="t-label">{t('console.replay.inspect', { step })}</span>
+          {step !== position && <SmallPill onClick={() => inspectStep(position)}>{t('console.replay.resumeAt', { step: position })}</SmallPill>}
+          <span className="t-micro c-muted">{t('console.replay.visibleLayers', { layers: shownLayers.map(layer => layer.name).join(t('console.replay.layerCells.separator')) })}</span>
+          {view.hidden.length > 0 && <SmallPill onClick={() => onView({ hidden: [] })}>{t('console.replay.showLayers')}</SmallPill>}
+          {(selected || widened || view.folded.length > 0 || view.opened.length > 0) && <SmallPill onClick={() => {
+            setMaximized(undefined);
+            setFitRequest(value => value + 1);
+            onView({ opened: [], folded: [], node: undefined, scope: undefined });
+          }}>{t('console.replay.zoom.fit')}</SmallPill>}
+        </div>}
+        {legendPanel}
       </header>
       {view.view === 'stage' ? (
         <div ref={body} className={styles.stageBody}>
@@ -242,8 +271,8 @@ export function RunReplayPage() {
       ) : (
       <>
       <ReplayPlayback
-        timeline={run.timeline} layers={shownLayers} layerTouches={layerTouches} events={events} current={step} last={last}
-        playing={playing} speed={speed} onStep={id => onView({ step: id })} onPlay={setPlaying} onSpeed={setSpeed}
+        timeline={run.timeline} layers={shownLayers} layerTouches={layerTouches} events={events} current={position}
+        playing={playing} speed={speed} onStep={id => { setPlaying(false); onView({ step: id }); }} onPlay={onPlay} onSpeed={setSpeed}
         onPrevious={previous === undefined ? undefined : () => onView({ step: previous })} onNext={next === undefined ? undefined : () => onView({ step: next })}
       />
       <div
@@ -251,7 +280,7 @@ export function RunReplayPage() {
         data-collapsed={collapsed ? '' : undefined} style={{ '--trajectory-width': collapsed ? 'auto' : `${trajectoryWidth}px`, '--panel-width': `${panelWidth}px` } as CSSProperties}
       >
         <ReplayTrajectory
-          steps={trajectory.steps} agent={trajectory.agent.name} layers={shownLayers} layerTouches={layerTouches} current={step} onStep={id => onView({ step: id })} onSelect={onSelect}
+          steps={trajectory.steps} agent={trajectory.agent.name} layers={shownLayers} layerTouches={layerTouches} current={step} position={position} onStep={inspectStep} onSelect={onSelect}
           touches={footprint.touches.filter(touch => touch.step === step)} events={events.get(step) ?? []} collapsed={collapsed} onCollapse={setCollapsed}
           maximized={widened === 'trajectory'} onMaximize={on => setMaximized(on ? 'trajectory' : undefined)}
         />
@@ -259,7 +288,7 @@ export function RunReplayPage() {
           label={t('console.replay.resizeTrajectory')} size={trajectoryWidth} min={COLUMN_MIN} max={Math.max(COLUMN_MIN, bodyWidth / 2)} grows="end"
           onResize={setTrajectoryWidth} onReset={() => setTrajectoryWidth(TRAJECTORY_WIDTH)}
         />
-        <ReplayCanvas
+        <ReplayCanvas key={fitRequest}
           layers={shownLayers} arrangement={view.arrangement} frame={drawn} nodes={unfolded.nodes} groups={grouped.groups} parents={new Set(childrenOf(inView).keys())} folded={folded} hidden={unfolded.hidden} touchesByNode={touchesByNode}
           selected={view.node} onSelect={onSelect} onFold={id => onView({ folded: toggled(view.folded, id) })} onOpen={key => onView({ opened: [...view.opened, key] })}
         />
@@ -278,7 +307,12 @@ export function RunReplayPage() {
               firstLine={firstLineOf(selected, frame.nodes)} edit={edited && { ...edited, firstLine: editedNode ? firstLineOf(editedNode, editedNodes) : 1 }}
               maximized={widened === 'panel'} onMaximize={on => setMaximized(on ? 'panel' : undefined)} onScope={value => onView({ scope: value })}
               fileAddress={selected.taskFile && consoleTaskPath(benchmark.id, run.task.id, { tab: 'files', file: selected.taskFile })}
-              onStep={id => onView({ step: id })} onSelect={id => onView({ node: id, scope: undefined })} onClose={() => onView({ node: undefined, scope: undefined })}
+              onStep={inspectStep} onSelect={id => onView({ node: id, scope: undefined })} onClose={() => {
+                if (maximized === 'panel') {
+                  setMaximized(undefined);
+                }
+                onView({ node: undefined, scope: undefined });
+              }}
             />
           </>
         )}
