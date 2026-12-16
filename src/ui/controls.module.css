@@ -35,7 +35,7 @@
 .solid svg, .textLink svg { transition: transform var(--duration-slow) var(--ease-out); }
 .solid:hover svg, .textLink:hover svg { transform: translateX(var(--space-1)); }
 
-.copy { display: inline-flex; align-items: center; gap: var(--space-3); }
+.copy { position: relative; display: inline-flex; align-items: center; gap: var(--space-3); }
 .copied { display: inline-flex; align-items: center; gap: var(--space-1); }
 @keyframes draw-check { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 .copied path { stroke-dasharray: 1; animation: draw-check var(--duration-slow) var(--ease-out) both; }
