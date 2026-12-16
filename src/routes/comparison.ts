@@ -56,11 +56,13 @@ export interface ComparisonIntents {
   /** Opens a row in place, closing the one open before, or closes it when it is the one open */
   onExpand: (key: string) => void;
 
-  /** Shows a run's trajectory in the side panel, alone unless the panel shows it already */
+  /** Shows only this run in the side panel, preserving the main comparison */
   onTrajectory: (runId: string) => void;
 
   /** Adds a run's trajectory to the side panel or takes it out; adding one more than fits takes out the earliest */
   onPanelRun: (runId: string) => void;
+
+  onRestorePanel: (runs: string[]) => void;
 
   onClosePanel: () => void;
 
@@ -73,11 +75,17 @@ export interface ComparisonIntents {
 /** The intents of a comparison as new addresses of the page showing it. */
 export function intentsOf<View extends ComparisonView>(view: View, onView: (next: View) => void): ComparisonIntents {
   return {
-    onCompare: run => onView(view.compared.includes(run)
-      ? { ...view, compared: view.compared.filter(id => id !== run), panel: view.panel.filter(id => id !== run) }
-      : { ...view, compared: [...view.compared, run] }),
+    onCompare: run => {
+      if (view.compared.includes(run)) {
+        onView(view.compared.length === 1 ? { ...view, ...EMPTY_COMPARISON }
+          : { ...view, compared: view.compared.filter(id => id !== run), panel: view.panel.filter(id => id !== run) });
+      } else if (view.compared.length < MAX_COMPARED_RUNS) {
+        onView({ ...view, compared: [...view.compared, run] });
+      }
+    },
     onExpand: key => onView({ ...view, expand: view.expand === key ? undefined : key }),
-    onTrajectory: run => onView(view.panel.includes(run) ? view : { ...view, panel: [run] }),
+    onTrajectory: run => onView({ ...view, panel: [run] }),
+    onRestorePanel: panel => onView({ ...view, panel }),
     onPanelRun: run => onView({ ...view, panel: view.panel.includes(run) ? view.panel.filter(id => id !== run) : [...view.panel, run].slice(-MAX_PANEL_TRAJECTORIES) }),
     onClosePanel: () => onView({ ...view, panel: [] }),
     onLabel: label => onView({ ...view, labels: view.labels.includes(label) ? view.labels.filter(id => id !== label) : [...view.labels, label] }),

@@ -1,5 +1,5 @@
 .choice { display: grid; gap: var(--space-3); }
-.head { display: flex; align-items: center; gap: var(--space-2); }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .whole { margin-left: auto; }
 
 .input { display: grid; gap: var(--space-2); padding: var(--space-4); border: var(--rule-hairline); border-radius: var(--radius-md); }
@@ -20,20 +20,21 @@
   gap: var(--space-2) var(--space-8);
 }
 .entrant { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-1) 0; }
-.entrantName { display: flex; flex: none; width: var(--name-width, auto); white-space: nowrap; }
-.chips { display: flex; flex: none; gap: var(--space-1); }
+.entrantName { display: flex; flex: none; width: min(100%, var(--name-width, 100%)); overflow-wrap: anywhere; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .chips button:disabled { opacity: .35; cursor: not-allowed; }
 
 .choose { gap: var(--space-2); justify-self: start; }
-/* The choice of runs and the legend of the comparison's marks share the runs' head. */
-.tools { display: flex; align-items: center; gap: var(--space-1); }
+.pickerHead { display: flex; position: sticky; top: 0; z-index: 1; flex-wrap: wrap; align-items: center; gap: var(--space-2); justify-content: space-between; padding: var(--space-3) 0; background: var(--bg-panel); }
+.pickerHead p { width: 100%; }
 
 /* The chooser is a popover as wide as the window lets the runs of several pairings line up. */
 .chooser {
   z-index: 50;
   width: min(60rem, calc(100vw - 2 * var(--space-6)));
-  max-height: min(28rem, 70vh);
-  padding: var(--space-4);
+  max-height: min(28rem, 70dvh, var(--radix-popover-content-available-height));
+  padding: 0 var(--space-4) var(--space-4);
+  background: var(--bg-panel);
   overflow-y: auto;
 }
 
@@ -41,7 +42,8 @@
 .runName { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 
 .runFacts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.runActions { display: flex; align-items: center; gap: var(--space-1); }
+.runActions { display: flex; align-items: center; gap: var(--space-1); flex-wrap: wrap; }
+.runActions button { white-space: normal; }
 
 /*
  * The trajectory panel lies over the window's right edge below the nav, sliding in from it, and widens when it sets two
@@ -63,7 +65,8 @@
   animation: panel-in var(--duration-slow) var(--ease-out);
 }
 .pair { width: min(84rem, 100vw); }
-.panelHead { display: flex; flex: none; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-5); border-bottom: var(--rule-hairline); }
+.panelHead { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-5); }
+.panelScope { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); padding: 0 var(--space-5) var(--space-3); border-bottom: var(--rule-hairline); }
 .panelHead > :last-child { margin-left: auto; }
 .panelRuns { display: flex; gap: var(--space-1); }
 .panelScroll { flex: 1; min-height: 0; padding: var(--space-4) var(--space-5) var(--space-6); overflow-y: auto; overscroll-behavior: contain; }

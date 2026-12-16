@@ -1,9 +1,12 @@
 /* A narrow window scrolls the table inside its box rather than the page. */
-.scroller { overflow-x: auto; overscroll-behavior-x: contain; }
+.scroller { container-type: inline-size; overflow-x: auto; overscroll-behavior-x: contain; }
 
 .table {
+  --label-width: 15rem;
+  --run-width: 12.5rem;
   display: grid;
-  grid-template-columns: 15rem repeat(var(--columns, 1), minmax(12rem, 1fr));
+  min-width: calc(var(--label-width) + var(--columns, 1) * var(--run-width));
+  grid-template-columns: var(--label-width) repeat(var(--columns, 1), minmax(var(--run-width), 1fr));
   border: var(--rule-hairline);
   border-radius: var(--radius-md);
 }
@@ -47,10 +50,23 @@
   .expansion { animation: none; }
 }
 
-.cell { min-width: 0; padding: var(--space-3) var(--space-4); }
+.cell { min-width: 0; padding: var(--space-3) var(--space-4); overflow-wrap: anywhere; }
+.cell pre { overflow-wrap: normal; white-space: pre; }
 .cell + .cell { border-left: var(--rule-hairline); }
 .failed { background: var(--bg-warning-soft); }
 .empty { color: var(--text-faint); }
+
+/* Keep the row name and a complete result in view on a phone. The remaining columns scroll inside the table. */
+@container (max-width: 32rem) {
+  .table { --label-width: clamp(6.5rem, 35cqi, 9rem); --run-width: clamp(10rem, 63cqi, 12.5rem); }
+  .cell, .label { padding: var(--space-3) var(--space-2); }
+  .label { position: sticky; left: 0; z-index: 2; grid-template-columns: minmax(0, 1fr); background: var(--bg-page); overflow-wrap: anywhere; }
+  .blockHead .label, .expansion .label { background: var(--bg-panel); }
+  .item .label { padding-left: var(--space-4); }
+  .differs::before { left: var(--space-1); }
+  .label button { height: auto; min-height: var(--control-small); max-width: 100%; white-space: normal; }
+  .title { flex-wrap: wrap; }
+}
 /* A tint standing on its own, out of its cell, keeps a little of the cell's room around its mark. */
 .tint { padding: var(--space-px) var(--space-2); border-radius: var(--radius-sm); }
 

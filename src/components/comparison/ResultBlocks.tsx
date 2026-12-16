@@ -1,13 +1,15 @@
 import { clsx } from 'clsx';
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ComparedCheck, RunCheckVerdict, RunFileChange, TaskComparison } from '../../api/types';
-import { TextLink, ToggleChip } from '../../ui/controls';
+import { CopyButton, SmallPill, TextLink, ToggleChip } from '../../ui/controls';
+import { Dialog } from '../../ui/dialog';
 import { PatchView } from '../../ui/patch';
+import { combinationName } from '../result/presentation';
 import { ChangeSize } from '../run/ChangeSize';
 import { OutcomeText } from '../run/Outcome';
 import { numeralOf, rowKeyOf, type BlockProps } from './comparison';
-import { BlockHead, Cell, ExpansionRow, ItemRow } from './ComparisonTable';
+import { BlockHead, Cell, ExpansionRow, ItemRow, RunNumeral } from './ComparisonTable';
 import styles from './ResultBlocks.module.css';
 
 /*
@@ -21,10 +23,12 @@ export function FileChanges({ comparison, expanded, onExpand }: BlockProps) {
   const { runs, files } = comparison;
   return (
     <>
-      <BlockHead title={t('compare.blocks.fileChanges.title')} hint={t('compare.blocks.fileChanges.hint')}>
+      <BlockHead title={t('compare.blocks.fileChanges.title')} hint={t('compare.blocks.fileChanges.hint')}
+        aside={<span className="t-micro c-muted">{t('compare.affectedFiles', { count: files.length })}</span>}>
         {runs.map(({ id, submission }) => (
           <Cell key={id}>
             <span className={styles.figures}>
+              <RunNumeral numeral={numeralOf(comparison, id)} />
               <ChangeSize additions={submission.additions} deletions={submission.deletions} />
               <span className="t-small c-muted">{t('compare.files', { count: submission.changedFiles })}</span>
             </span>
@@ -70,13 +74,30 @@ export function SameAsTag({ numeral }: { numeral: string }) {
 /** A run's diff of a file; a change an earlier run made the same way is not repeated. */
 export function ChangeDiff({ comparison, path, change }: { comparison: TaskComparison; path: string; change: RunFileChange | undefined }) {
   const { t } = useTranslation();
+  const [enlarged, setEnlarged] = useState(false);
   if (!change) {
     return <Cell tone="empty"><span className="t-small">{t('compare.unchanged')}</span></Cell>;
   }
-  if (change.sameAs) {
-    return <Cell><span className="t-small c-muted">{t('compare.sameDiff', { run: numeralOf(comparison, change.sameAs) })}</span></Cell>;
-  }
-  return <Cell>{change.patch && <PatchView text={change.patch.join('\n')} path={path} />}</Cell>;
+  const source = comparison.runs.find(run => run.id === (change.sameAs ?? change.runId));
+  const sourceLabel = source && t('compare.column', { column: numeralOf(comparison, source.id), name: combinationName(source.model, source.harness), attempt: source.attempt });
+  const text = change.patch?.join('\n');
+  return (
+    <Cell>
+      <div className={styles.patch}>
+        <span className="t-micro c-muted">{change.sameAs ? t('compare.sameDiff', { run: sourceLabel }) : sourceLabel}</span>
+        {text !== undefined ? <>
+          {!change.sameAs && <PatchView text={text} path={path} />}
+          <SmallPill onClick={() => setEnlarged(true)}>{t('compare.showPatch')}</SmallPill>
+          {enlarged && (
+            <Dialog wide title={path} onClose={() => setEnlarged(false)}>
+              <div className={styles.figures}><span className="t-small">{sourceLabel}</span><CopyButton label={t('compare.copyPatch')} text={() => text} /></div>
+              <PatchView text={text} path={path} />
+            </Dialog>
+          )}
+        </> : <span className="t-micro c-muted">{t('runs.output.fullPatch')}</span>}
+      </div>
+    </Cell>
+  );
 }
 
 /** A run's verdict on a check; one the run was not graded on says so. */
@@ -122,18 +143,23 @@ export function Checks({ comparison, expanded, onExpand, allChecks, onAllChecks 
     <>
       <BlockHead
         title={t('compare.blocks.checks.title')} hint={t('compare.blocks.checks.hint')}
-        aside={differing.length > 0 && <ToggleChip pressed={!allChecks} onToggle={() => onAllChecks(!allChecks)}>{t('compare.onlyDifferent', { count: differing.length })}</ToggleChip>}
+        aside={runs.length > 1 && <ToggleChip pressed={!allChecks} onToggle={() => onAllChecks(!allChecks)}>{t('compare.onlyDifferent', { count: differing.length })}</ToggleChip>}
       >
         {runs.map(run => (run.outcome === 'executionFailed'
           ? <Cell key={run.id} tone="empty"><span className="t-small">{t('compare.notGraded')}</span></Cell>
-          : <Cell key={run.id}><span className="t-numeric">{run.passCount} / {checks.length}</span></Cell>))}
+          : <Cell key={run.id}>
+            <span className={clsx(styles.figures, 't-small')}>
+              <RunNumeral numeral={numeralOf(comparison, run.id)} />
+              {t('compare.checksPassed', { passed: run.passCount, total: checks.filter(check => check.verdicts.some(verdict => verdict.runId === run.id)).length })}
+            </span>
+          </Cell>))}
       </BlockHead>
-      {differing.length === 0 && (
+      {runs.length > 1 && !allChecks && differing.length === 0 && (
         <ItemRow label={<span className="t-small c-muted">{t('compare.allSame')}</span>} differs={false}>
           {runs.map(run => <Cell key={run.id} />)}
         </ItemRow>
       )}
-      {(allChecks ? checks : differing).map(check => {
+      {(allChecks || runs.length === 1 ? checks : differing).map(check => {
         const key = rowKeyOf('check', check.id);
         const open = expanded === key;
         // Only a check some run produced something for has anything to open to.
@@ -151,11 +177,12 @@ export function Checks({ comparison, expanded, onExpand, allChecks, onAllChecks 
           </Fragment>
         );
       })}
-      {runs.some(run => run.review) && (
-        <ItemRow label={<span className="t-small">{t('compare.review')}</span>} differs={false} expanded={expanded === reviewKey} onToggle={() => onExpand(reviewKey)}>
+      {runs.some(run => run.outcome === 'failed') && (
+        <ItemRow label={<span className="t-small">{t('compare.review')}</span>} differs={false} expanded={expanded === reviewKey} onToggle={runs.some(run => run.review) ? () => onExpand(reviewKey) : undefined}>
           {runs.map(run => (
             <Cell key={run.id} tone={run.review ? undefined : 'empty'}>
-              {run.review && <p className={clsx(styles.said, expanded !== reviewKey && styles.clampedShort)}>{run.review.text}</p>}
+              {run.review ? <p className={clsx(styles.said, expanded !== reviewKey && styles.clampedShort)}>{run.review.text}</p>
+                : <span className="t-micro">{t(run.outcome !== 'failed' ? 'runs.failure.exempt' : run.failureClass ? 'runs.failure.reviewed' : 'runs.failure.pending')}</span>}
             </Cell>
           ))}
         </ItemRow>
@@ -176,7 +203,10 @@ export function Reply({ comparison, expanded, onExpand }: BlockProps) {
   );
   return (
     <BlockHead title={t('compare.blocks.reply.title')} hint={t('compare.blocks.reply.hint')} aside={toggle}>
-      {comparison.runs.map(run => <Cell key={run.id}><p className={clsx(styles.reply, !open && styles.clamped)}>{run.finalReply.text}</p></Cell>)}
+      {comparison.runs.map(run => <Cell key={run.id}>
+        <span className="t-micro c-muted">{numeralOf(comparison, run.id)} · {t('runs.step', { step: run.finalReply.step })}</span>
+        <p className={clsx(styles.reply, !open && styles.clamped)}>{run.finalReply.text}</p>
+      </Cell>)}
     </BlockHead>
   );
 }

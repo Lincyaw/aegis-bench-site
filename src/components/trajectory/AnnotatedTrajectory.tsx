@@ -7,7 +7,8 @@ import { dateTimeOf } from '../../i18n/locales';
 import { ToggleChip } from '../../ui/controls';
 import { Hint } from '../../ui/hint';
 import { numeralOf, type BlockProps, type ComparisonSource } from '../comparison/comparison';
-import { BlockHead, Cell } from '../comparison/ComparisonTable';
+import { BlockHead, Cell, RunNumeral } from '../comparison/ComparisonTable';
+import { combinationName } from '../result/presentation';
 import { RunTimeline } from '../run/RunTimeline';
 import { AtifFields, AtifStepSummary } from './AtifStep';
 import styles from './AnnotatedTrajectory.module.css';
@@ -27,10 +28,12 @@ export function TrajectoryBlock({ comparison, onTrajectory }: BlockProps) {
     <BlockHead title={t('compare.blocks.trajectory.title')} hint={t('compare.blocks.trajectory.hint')}>
       {runs.map(run => {
         const byStep = Map.groupBy(run.annotations, annotation => annotation.step);
+        const numeral = numeralOf(comparison, run.id);
+        const label = `${t('compare.openTrajectory')} · ${t('compare.column', { column: numeral, name: combinationName(run.model, run.harness), attempt: run.attempt })}`;
         return (
           <Cell key={run.id}>
-            <Hint content={t('compare.openTrajectory')}>
-              <button type="button" className={styles.strip} aria-label={t('compare.openTrajectory')} onClick={() => onTrajectory(run.id)}>
+            <Hint content={label}>
+              <button type="button" className={styles.strip} aria-label={label} onClick={() => onTrajectory(run.id)}>
                 <RunTimeline timeline={run.timeline} />
                 <span className={styles.flags}>
                   {run.timeline.map(step => <span key={step.stepId} className={styles.flag} data-severity={mostSevere(categories, byStep.get(step.stepId) ?? [])} />)}
@@ -38,6 +41,7 @@ export function TrajectoryBlock({ comparison, onTrajectory }: BlockProps) {
               </button>
             </Hint>
             <span className={styles.counts}>
+              <RunNumeral numeral={numeral} />
               <span className="t-small c-muted">{t('compare.steps', { count: run.metrics.steps })}</span>
               {categories.map((category, index) => {
                 const count = run.annotationCounts[index];
