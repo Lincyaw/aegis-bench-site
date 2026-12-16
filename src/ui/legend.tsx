@@ -46,7 +46,7 @@ export function Legend({ storageKey, size, className, children }: { storageKey: 
         return;
       }
       observer.disconnect();
-      if (localStorage.getItem(storageKey) !== null || openedByThemselves.has(storageKey)) {
+      if (localStorage.getItem(storageKey) !== null || openedByThemselves.has(storageKey) || document.querySelector('dialog[open]')) {
         return;
       }
       openedByThemselves.add(storageKey);
@@ -61,6 +61,21 @@ export function Legend({ storageKey, size, className, children }: { storageKey: 
       }
     };
   }, [storageKey]);
+  // Scrolling a control into view can reveal a legend just as that control opens a modal.
+  // Leave Escape and focus to the modal and keep the introduction available for the next visit.
+  useEffect(() => {
+    if (card !== 'first') {
+      return;
+    }
+    const closeBehindModal = () => {
+      if (document.querySelector('dialog[open]')) {
+        setCard('closed');
+      }
+    };
+    closeBehindModal();
+    document.addEventListener('focusin', closeBehindModal);
+    return () => document.removeEventListener('focusin', closeBehindModal);
+  }, [card]);
   const onOpenChange = (open: boolean) => {
     if (!open && card === 'first') {
       localStorage.setItem(storageKey, LEGEND_SEEN);
@@ -75,6 +90,11 @@ export function Legend({ storageKey, size, className, children }: { storageKey: 
       <Popover.Portal>
         <Popover.Content
           className={clsx(hint.popover, styles.card)} data-half={half} align="end" sideOffset={8} collisionPadding={12} aria-label={t('ui.legend')}
+          onCloseAutoFocus={event => {
+            if (document.querySelector('dialog[open]')) {
+              event.preventDefault();
+            }
+          }}
           onOpenAutoFocus={event => {
             // A card that opens by itself leaves the focus where the reader has it.
             if (card === 'first') {
