@@ -14,6 +14,7 @@ const LIBRARY_PROPERTIES = {
     '--radix-select-content-available-height': '',
     '--radix-select-content-available-width': '',
     '--radix-popover-content-available-height': '',
+    '--radix-tooltip-content-available-height': '',
   },
 };
 

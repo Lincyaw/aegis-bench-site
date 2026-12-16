@@ -26,7 +26,10 @@
   z-index: 60;
   display: grid;
   gap: var(--space-1);
-  max-width: 22rem;
+  max-width: min(22rem, calc(100vw - 2 * var(--space-3)));
+  max-height: var(--radix-tooltip-content-available-height);
+  overflow: auto;
+  overflow-wrap: anywhere;
   padding: var(--space-3) var(--space-4);
   color: var(--text-main);
   font: var(--type-small);
@@ -45,6 +48,22 @@
 }
 
 .info svg { width: var(--icon-small); height: var(--icon-small); }
+.caption {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  min-height: var(--control-small);
+  font: var(--type-small);
+  color: var(--text-muted);
+}
+.caption svg { flex: none; }
+
+@media (pointer: coarse) {
+  .info { min-width: var(--control-small); min-height: var(--control-small); }
+}
 
 .info:hover,
 .info:focus-visible,
