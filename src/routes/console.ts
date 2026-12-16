@@ -86,6 +86,9 @@ export function benchmarkSectionPath(benchmarkId: string, section: BenchmarkSect
 
 /** The section of a benchmark a console site path is in, so another benchmark can open the same section; outside a benchmark, none. */
 export function benchmarkSectionOf(path: string): BenchmarkSectionId | undefined {
+  if (matchPath(CONSOLE_ROUTES.construction, path)) {
+    return 'construction';
+  }
   const match = matchPath({ path: `${CONSOLE_BENCHMARK_ROUTE}/:segment?`, end: false }, path);
   return match ? (Object.keys(BENCHMARK_SEGMENTS) as BenchmarkSectionId[]).find(section => BENCHMARK_SEGMENTS[section] === (match.params.segment ?? '')) : undefined;
 }

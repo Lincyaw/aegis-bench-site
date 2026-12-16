@@ -24,7 +24,8 @@
 .expand:hover { background: var(--bg-muted); color: var(--text-main); }
 .expand svg { rotate: -90deg; transition: rotate var(--duration-base) var(--ease-out); }
 .expand[aria-expanded="true"] svg { rotate: 0deg; }
-.code { font: var(--type-label); white-space: nowrap; }
+.code { flex: none; font: var(--type-label); white-space: nowrap; }
+.head > .code + span:not(.verdict) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card[data-kind="baseline"] .code { color: var(--text-muted); }
 .verdict { display: inline-flex; margin-inline-start: auto; }
 
@@ -36,7 +37,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-button.title:hover { color: var(--text-main); text-decoration: underline; text-underline-offset: 0.2em; }
+button:is(.title, .code):hover { color: var(--text-main); text-decoration: underline; text-underline-offset: 0.2em; }
 .count { display: flex; align-items: center; padding-inline-start: var(--space-3); }
 .count > button { display: inline-flex; padding-block: var(--space-1); }
 

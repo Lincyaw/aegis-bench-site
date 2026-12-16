@@ -6,6 +6,7 @@
 .rule { height: var(--space-4); margin-inline: var(--space-1); border-inline-start: var(--rule-hairline); }
 
 @media (max-width: 760px) {
-  .table { --columns: minmax(0, 1fr) auto; }
-  .table [role="row"] > :is(:nth-child(2), :nth-child(4)) { display: none; }
+  .table { --columns: minmax(0, 1fr) minmax(5rem, auto); }
+  .table [role="row"] > :nth-child(3) { grid-column: 1; }
+  .table [role="row"] > :nth-child(4) { font: var(--type-micro); }
 }

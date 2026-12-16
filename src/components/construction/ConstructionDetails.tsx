@@ -91,10 +91,27 @@ export function CellDetail({ record, version, trafficClass }: { record: Construc
   const cell = cellOf(record, version.id, trafficClass.id);
   return (
     <div className={styles.detail}>
-      <span className="t-small c-muted">{t(`traffic.result.${cell.result}`)} · {t('traffic.failedOf', { failed: cell.failed, total: cell.total })}</span>
-      <Part title={t('traffic.signatures')}><Signatures cell={cell} /></Part>
-      <Part title={t('traffic.request')}><Responses record={record} trafficClass={trafficClass} version={version} /></Part>
-      <Part title={t('console.construction.log')}><CodeView text={cell.log.join('\n')} language={undefined} /></Part>
+      <dl className={styles.audit}>
+        {cell.expected && <><dt>{t('console.construction.expectation')}</dt><dd>{t(`console.construction.expected.${cell.expected}`)}</dd></>}
+        <dt>{t('console.construction.measured')}</dt>
+        <dd>
+          <ResultMark result={cell.result} />
+          <span>{t(`traffic.result.${cell.result}`)}{cell.result !== 'notRun' && <> · {t('traffic.failedOf', { failed: cell.failed, total: cell.total })}</>}</span>
+        </dd>
+        <dt>{t('console.construction.versionVerdict')}</dt>
+        <dd>
+          <VerdictMark qualified={version.qualified} label={t(version.qualified ? 'console.construction.meets' : 'console.construction.investigate')} />
+          <span>{t(`console.construction.versionReason.${version.reason}`)}</span>
+        </dd>
+        <dt>{t('console.construction.trafficVerdict')}</dt>
+        <dd>
+          <VerdictMark qualified={trafficClass.qualified} label={t(trafficClass.qualified ? 'console.construction.meets' : 'console.construction.investigate')} />
+          <span>{t(`console.construction.classReason.${trafficClass.reason}`)}</span>
+        </dd>
+      </dl>
+      {cell.result !== 'notRun' && <Part title={t(cell.signatures.length ? 'traffic.signatures' : 'console.construction.stability')}><Signatures cell={cell} /></Part>}
+      {trafficClass.samples.length > 0 && <Part title={t('traffic.request')}><Responses record={record} trafficClass={trafficClass} version={version} /></Part>}
+      {cell.log.length > 0 && <Part title={t('console.construction.log')}><CodeView text={cell.log.join('\n')} language={undefined} /></Part>}
     </div>
   );
 }
@@ -195,7 +212,7 @@ export function VersionDetail({ record, version }: { record: ConstructionRecord;
         <div className={styles.strip}>
           {record.trafficClasses.map(item => (
             <span key={item.id} className={styles.stripItem}>
-              {trafficCode(t, item) ? <span className="t-micro c-muted">{trafficCode(t, item)}</span> : <KindMark kind={item.kind} />}
+              <span className="t-micro c-muted">{trafficCode(t, item)}</span>
               <ResultMark result={cellOf(record, version.id, item.id).result} />
             </span>
           ))}
@@ -227,13 +244,13 @@ export function ConstructionDetailTitle({ record, selection }: { record: Constru
   const version = record.versions.find(item => item.id === selection.version);
   const trafficClass = record.trafficClasses.find(item => item.id === selection.traffic);
   if (version && trafficClass) {
-    return <>{t('console.construction.cell', { version: versionName(t, record, version), traffic: trafficCode(t, trafficClass) || t(`traffic.kind.${trafficClass.kind}`) })} <span className="c-muted">{trafficClass.name}</span></>;
+    return <>{t('console.construction.cell', { version: versionName(t, record, version), traffic: trafficCode(t, trafficClass) })} <span className="c-muted">{trafficClass.name}</span></>;
   }
   if (version) {
-    return <><span className="t-mono c-faint">{versionName(t, record, version)}</span> {groupOfVersion(record, version).commits[0]?.title}</>;
+    return <>{t('console.construction.versionLabel', { name: versionName(t, record, version) })} <span className="c-muted">{groupOfVersion(record, version).commits[0]?.title}</span></>;
   }
   if (trafficClass) {
-    return <><span className="t-mono c-faint">{trafficCode(t, trafficClass)}</span> {trafficClass.name}</>;
+    return <>{t('console.construction.trafficLabel', { name: trafficCode(t, trafficClass) })} <span className="c-muted">{trafficClass.name}</span></>;
   }
   return null;
 }

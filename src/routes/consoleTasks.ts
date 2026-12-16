@@ -40,6 +40,9 @@ export interface ConstructionView {
   display?: ConstructionDisplay;
   version?: string;
   traffic?: string;
+  /** Last cell to return to after exploring another version or class. */
+  returnVersion?: string;
+  returnTraffic?: string;
   expand?: string;
   rowOffset?: number;
   columnOffset?: number;
@@ -53,12 +56,16 @@ export const CONSTRUCTION_ROW_PAGE_SIZE = 20;
 export const CONSTRUCTION_COLUMN_PAGE_SIZE = 12;
 
 /** Every parameter a construction page keeps in its address. A cell is a version and a traffic class named together. */
-export const CONSTRUCTION_PARAMS: AddressTable<ConstructionView> = { display: undefined, version: undefined, traffic: undefined, expand: undefined, rowOffset: undefined, columnOffset: undefined };
+export const CONSTRUCTION_PARAMS: AddressTable<ConstructionView> = {
+  display: undefined, version: undefined, traffic: undefined, returnVersion: undefined, returnTraffic: undefined,
+  expand: undefined, rowOffset: undefined, columnOffset: undefined,
+};
 
 export function parseConstructionView(params: URLSearchParams): ConstructionView {
   return {
     display: parseChoice(params, 'display', CONSTRUCTION_DISPLAYS),
     version: params.get('version') ?? undefined, traffic: params.get('traffic') ?? undefined, expand: params.get('expand') ?? undefined,
+    returnVersion: params.get('returnVersion') ?? undefined, returnTraffic: params.get('returnTraffic') ?? undefined,
     rowOffset: pageOffset(params, 'rowOffset', CONSTRUCTION_ROW_PAGE_SIZE), columnOffset: pageOffset(params, 'columnOffset', CONSTRUCTION_COLUMN_PAGE_SIZE),
   };
 }

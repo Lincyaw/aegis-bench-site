@@ -83,7 +83,7 @@ export function Tab({ id, current, count, children, ...target }: { id: string; c
 export function Pager({ label, atStart, atEnd, onPrevious, onNext, className }: { label: string; atStart: boolean; atEnd: boolean; onPrevious: () => void; onNext: () => void; className?: string }) {
   const { t } = useTranslation();
   return (
-    <div className={clsx(styles.pager, className)}>
+    <div className={clsx(styles.pager, className)} role="group" aria-label={label}>
       <IconButton label={t('ui.previousPage')} disabled={atStart} onClick={onPrevious}><ArrowIcon direction="left" /></IconButton>
       <span className="t-micro c-muted">{label}</span>
       <IconButton label={t('ui.nextPage')} disabled={atEnd} onClick={onNext}><ArrowIcon direction="right" /></IconButton>

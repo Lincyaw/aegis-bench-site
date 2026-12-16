@@ -35,15 +35,15 @@ export function groupName(t: TFunction, group: ConstructionGroup): string {
       }
       return group.code;
     }
-    case 'baseline': return t('console.construction.baseline');
+    case 'baseline': return [t('console.construction.baseline'), group.commits[0]?.hash.slice(0, 7) ?? group.id].join(' · ');
     case 'release': return t('console.construction.release');
     case 'fix': return t('traffic.fix');
   }
 }
 
-/** A traffic class's name in a column head: the block it aims at, the symptom, or nothing for pass-to-pass traffic, which its mark names. */
-export function trafficCode(t: TFunction, trafficClass: Pick<ConstructionTrafficClass, 'code' | 'visibleToAgent'>): string {
-  return trafficClass.code ?? (trafficClass.visibleToAgent ? t('traffic.symptom') : '');
+/** Keep the class identifier when there is no defect code to name its column. */
+export function trafficCode(t: TFunction, trafficClass: ConstructionTrafficClass): string {
+  return trafficClass.code ?? (trafficClass.visibleToAgent ? t('traffic.symptom') : trafficClass.id);
 }
 
 export function cellOf(record: ConstructionRecord, version: string, trafficClass: string): ConstructionCell {

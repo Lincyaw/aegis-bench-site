@@ -1,19 +1,24 @@
-.scroller { overflow-x: auto; overscroll-behavior-x: contain; container-type: inline-size; }
+.scroller {
+  --verdict-width: 5.5rem;
+  --version-min: 6rem;
 
-/* Beside the detail pane the row heads keep only their codes: the title and the commits' bar are in the hover. */
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: var(--version-min) var(--verdict-width);
+  scroll-snap-type: x proximity;
+  container-type: inline-size;
+}
+
+/* Beside the detail pane the row heads keep their codes. Full titles and commits are in the version detail. */
 @container (width < 34rem) {
   .matrix :is(.title, .count) { display: none; }
-  .matrix .rowButton .code { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .matrix .rowButton .code { min-width: 0; font: var(--type-small); }
+  .matrix .rowHead { gap: var(--space-1); }
+  .matrix .expandSpace { display: none; }
 }
 
 .matrix {
-  /*
-   * The row heads give up their titles before the cells shrink, so a matrix beside the detail pane still shows five
-   * columns; more scroll between the version and verdict columns. A column keeps room for its head's marks.
-   */
-  --cell-width: clamp(3.125rem, 6cqi, 4.5rem);
-  --verdict-width: var(--space-10);
-  --version-min: calc(var(--space-64) + var(--space-10));
+  --cell-width: clamp(4.5rem, 8cqi, 6.5rem);
 
   width: 100%;
   min-width: calc(var(--version-min) + var(--cell-width) * var(--columns, 1) + var(--verdict-width));
@@ -21,14 +26,31 @@
   font: var(--type-small);
   table-layout: fixed;
 }
+@container (width >= 34rem) {
+  .matrix { --version-min: 15rem; }
+}
+/* Fit whole columns between the pinned margins when a browser supports division of lengths. */
+@supports (width: calc(1px / 1px * 1px)) {
+  .matrix {
+    --middle: calc(100cqi - var(--version-min) - var(--verdict-width));
+    --fit: max(1, min(var(--columns, 1), round(down, var(--middle) / 4.5rem, 1)));
+    --cell-width: max(4.5rem, var(--middle) / var(--fit));
+  }
+
+  @container (width >= 34rem) {
+    .matrix { --cell-width: clamp(4.5rem, var(--middle) / var(--fit), 6.5rem); }
+  }
+}
 .matrix :is(th, td) { padding: 0; font-weight: 400; text-align: start; }
 .versionHead { width: auto; padding: var(--space-3) var(--space-2); vertical-align: bottom; }
 .verdictHead { width: var(--verdict-width); padding: var(--space-3) 0; text-align: center; vertical-align: bottom; }
-.matrix .verdictHead { text-align: center; }
-.column { width: var(--cell-width); vertical-align: bottom; }
+.matrix .verdictHead { padding-block-end: var(--space-3); text-align: center; }
+.matrix .versionHead { padding-block-end: var(--space-3); }
+.column { width: var(--cell-width); vertical-align: bottom; scroll-snap-align: start; }
 
 .columnButton {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: var(--space-1);
   width: 100%;
@@ -39,9 +61,12 @@
 .columnButton:hover, .column[data-open] .columnButton, .cell[data-column-open] { background: var(--bg-muted); }
 
 .code { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-main); font: var(--type-label); white-space: nowrap; }
+.columnButton .code { max-width: 100%; font: var(--type-small); }
+.columnButton .code > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.kind { display: inline-flex; align-items: center; gap: var(--space-1); }
 
 .row { border-top: var(--rule-hairline); }
-.row[data-open] { box-shadow: inset 0 0 0 var(--size-border-thick) var(--border-emphasis); }
+.row[data-open] :is(.rowHead, .cell, .verdict) { background: var(--bg-muted); }
 .rowHead { padding: var(--space-2) var(--space-2) var(--space-2) 0; }
 .matrix .rowHead { display: flex; align-items: center; gap: var(--space-2); }
 
@@ -60,7 +85,7 @@
   padding: var(--space-1) 0;
   text-align: start;
 }
-.rowButton .code { min-width: var(--space-64); }
+.rowButton .code { flex: none; min-width: var(--space-64); }
 .title { overflow: hidden; color: var(--text-muted); text-overflow: ellipsis; white-space: nowrap; }
 .rowButton:hover .title { color: var(--text-main); }
 .count { display: inline-flex; flex: none; padding: var(--space-2) 0; }
@@ -90,15 +115,17 @@
 .commit td > span:first-child { display: inline-block; min-width: var(--space-64); }
 
 .hint { display: grid; gap: var(--space-1); max-width: 22rem; }
-.mark { display: inline-grid; place-items: center; padding: var(--space-1); border-radius: var(--radius-full); }
+.mark { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); min-height: var(--control-small); padding-inline: var(--space-1); border-radius: var(--radius-sm); white-space: nowrap; }
+.mark:hover, .count:hover { background: var(--bg-muted); }
+.cell .mark { flex-direction: column; gap: var(--space-px); }
 .footHead { padding: var(--space-3) var(--space-2); text-align: end; }
 
 /* The version and verdict columns stay in place while the traffic columns scroll between them. */
 .versionHead, .rowHead, .footHead { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--bg-page); }
 .verdictHead, .verdict { position: sticky; inset-inline-end: 0; z-index: 1; background: var(--bg-page); }
 
-.pagers { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-3); }
+.pagers { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-3); }
 
 /* A column head's marks keep inside it, so neighbouring heads do not run together. */
 .columnButton > :last-child { inline-size: 100%; }
-.columnButton .code svg { width: var(--icon-small); height: var(--icon-small); }
+.columnButton .kind > span + span svg { width: var(--icon-small); height: var(--icon-small); }

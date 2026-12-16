@@ -1,6 +1,7 @@
-.page { display: grid; gap: var(--space-6); }
+.page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
 .page > header { margin-bottom: 0; }
 .section { display: grid; gap: var(--space-3); min-width: 0; }
 .sectionHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .sectionHead > :first-child { margin-inline-end: auto; }
-.tally { display: inline-flex; align-items: center; gap: var(--space-1) var(--space-2); }
+.tally { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); font-variant-numeric: tabular-nums; }
+.detailTitle { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); overflow-wrap: anywhere; }
