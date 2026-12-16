@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { ResultCounts } from '../../api/types';
 import { useLocale } from '../../i18n/localeContext';
 import { groupedNumber } from '../../i18n/locales';
+import { InfoHint } from '../../ui/hint';
 import table from '../../ui/table.module.css';
 import { FailureBar } from './FailureBar';
 import { PassRate } from './PassRate';
@@ -31,7 +32,10 @@ export function ResultTable({ label, heads, lead, rows }: { label: string; heads
       <div className={clsx(table.row, table.head, 't-micro c-faint')} role="row">
         {heads.map(head => <span key={head} role="columnheader">{head}</span>)}
         <span role="columnheader" className={styles.rate}>{t('console.models.column.passRate')}</span>
-        <span role="columnheader">{t('console.models.column.everyTime')}</span>
+        <span role="columnheader" className={table.hinted}>
+          {t('console.overview.column.everyTime')}
+          <InfoHint label={t('console.overview.rules')}>{t('console.overview.rulesNote')}</InfoHint>
+        </span>
         <span role="columnheader">{t('console.models.column.once')}</span>
         <span role="columnheader">{t('console.models.column.counted')}</span>
         <span role="columnheader">{t('console.models.column.cost')}</span>
