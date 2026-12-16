@@ -110,6 +110,8 @@ model TableColumn {
 
 /** A file read as a table: its columns, how many rows it has, and the views the benchmark reads it in. */
 model TableShape {
+  /** Exact size of the Parquet file used by the viewer. TaskFile.size is the source size. */
+  previewBytes: safeint;
   columns: TableColumn[];
   rows: int32;
   views: TableView[];

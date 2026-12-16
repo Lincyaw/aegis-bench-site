@@ -44,8 +44,9 @@ export function columnTypeOf({ element, children }: SchemaTree): string {
 
 /** A task file's table as the API describes it: its columns, its rows, and the views of the benchmark whose pattern matches the file. */
 export async function tableShapeOf(record: BenchmarkFile, path: string, table: string): Promise<TableShape> {
-  const { metadata } = await openedTableOf(record, table);
+  const { file, metadata } = await openedTableOf(record, table);
   return {
+    previewBytes: file.byteLength,
     columns: parquetSchema(metadata).children.map(column => ({ name: column.element.name, type: columnTypeOf(column) })),
     rows: Number(metadata.num_rows),
     views: (record.fileViews ?? []).filter(view => picomatch.isMatch(path, view.pattern)).map(view => view.view),
