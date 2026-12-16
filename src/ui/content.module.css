@@ -41,5 +41,7 @@
 .statValue { font: var(--type-title); font-variant-numeric: tabular-nums; letter-spacing: var(--tracking-display); }
 
 @media (max-width: 760px) {
+  .stats { grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); gap: var(--space-3); }
+  .stat { padding: var(--space-3); overflow-wrap: anywhere; }
   .rows > div { grid-template-columns: 6rem 1fr; }
 }

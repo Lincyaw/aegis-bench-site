@@ -284,7 +284,7 @@ export function useConsoleRunPage(benchmarkId: string, query: ConsoleRunQuery, p
     queryFn: () => responseBody(api.GET('/console/benchmarks/{benchmarkId}/runs', {
       params: {
         path: { benchmarkId }, header: languageHeader(locale),
-        query: { q: query.q, task: query.task, model: query.model, harness: query.harness, outcome: query.outcome, review: query.review, offset: query.offset, limit: pageSize },
+        query: { ...query, limit: pageSize },
       },
     })),
   }).data;

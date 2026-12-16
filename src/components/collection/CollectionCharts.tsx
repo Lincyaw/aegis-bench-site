@@ -5,7 +5,7 @@ import type { CollectionModelResult } from '../../api/types';
 import { useLocale } from '../../i18n/localeContext';
 import { groupedNumber } from '../../i18n/locales';
 import { VendorBadge } from '../model/ModelBadge';
-import { FailureLegend, FailureSegment } from '../result/FailureBar';
+import { FailureLinks, FailureSegment } from '../result/FailureBar';
 import { FAILURE_KINDS, NO_VALUE, failureCountOf, formatCost, formatRate } from '../result/presentation';
 import styles from './CollectionCharts.module.css';
 
@@ -92,12 +92,13 @@ export function CostFrontierChart({ models }: { models: CollectionModelResult[] 
 }
 
 /** Each model's failed runs stacked by kind, on one scale, the most failures widest. */
-export function FailureChart({ models }: { models: CollectionModelResult[] }) {
+export function FailureChart({ models, benchmarkId, tag }: { models: CollectionModelResult[]; benchmarkId: string; tag: string }) {
   const { t } = useTranslation();
   const locale = useLocale();
   const most = Math.max(1, ...models.map(entry => entry.result.failed));
   return (
     <div className={styles.chart}>
+      <p className="t-small c-muted">{t('console.collection.scale', { most })}</p>
       <ol className={styles.rows}>
         {models.map(({ model, result }) => (
           <li key={model.id} className={styles.row}>
@@ -111,10 +112,12 @@ export function FailureChart({ models }: { models: CollectionModelResult[] }) {
               </span>
             </span>
             <span className="t-numeric">{groupedNumber(locale, result.failed)}</span>
+            <div className={styles.breakdown}>
+              <FailureLinks result={result} scope={{ name: model.name, benchmarkId, query: { tag, model: model.id } }} />
+            </div>
           </li>
         ))}
       </ol>
-      <FailureLegend />
     </div>
   );
 }

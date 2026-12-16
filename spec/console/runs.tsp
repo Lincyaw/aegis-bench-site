@@ -174,6 +174,12 @@ interface ConsoleRuns {
     /** Only the runs of this task, by its id; every task when empty */
     @query(#{ explode: true }) task?: string = "",
 
+    /** Only tasks in this collection */
+    @query(#{ explode: true }) tag?: string = "",
+
+    /** Keep the same denominator as the result that opened the list */
+    @query(#{ explode: true }) countedOnly?: boolean = false,
+
     ...CombinationScopeQuery,
 
     @query(#{ explode: true }) outcome?: RunOutcome,

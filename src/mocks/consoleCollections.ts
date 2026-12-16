@@ -25,7 +25,13 @@ export function collectionFactsOf(benchmarkId: string, tag: string) {
 
 /** One collection per tag, the largest first. */
 export function collectionsOf(benchmarkId: string): CollectionSummary[] {
-  return tagCountsOf(benchmarkId).map(({ tag, tasks }) => ({ tag, taskCount: tasks, result: resultCountsOf(collectionFactsOf(benchmarkId, tag)) }));
+  return tagCountsOf(benchmarkId).map(({ tag, tasks }) => {
+    const example = collectionTasksOf(benchmarkId, tag).find(task => task.tags.length > 1);
+    return {
+      tag, taskCount: tasks, result: resultCountsOf(collectionFactsOf(benchmarkId, tag)),
+      ...(example && { example: { id: example.id, title: example.title, tags: example.tags } }),
+    };
+  });
 }
 
 /** Every model on a collection, best pass rate first, each marked when no other passes more often for less. */
@@ -49,13 +55,14 @@ export function matrixOf(benchmarkId: string, tag: string, order: TaskOrder, loc
   return {
     models,
     rows: tasks.map(task => {
-      const counted = (facts.get(task.id) ?? []).filter(isCounted);
+      const byModel = Map.groupBy(facts.get(task.id) ?? [], fact => fact.modelId);
       return {
         task: { id: task.id, title: task.title },
         cells: models.map(model => {
-          const runs = counted.filter(fact => fact.modelId === model.id);
-          const passed = runs.filter(fact => fact.outcome === 'passed').length;
-          return { passed, counted: runs.length, ...(runs.length > 0 && { passRate: passed / runs.length }) };
+          const runs = byModel.get(model.id) ?? [];
+          const counted = runs.filter(isCounted);
+          const passed = counted.filter(fact => fact.outcome === 'passed').length;
+          return { runs: runs.length, passed, counted: counted.length, ...(counted.length > 0 && { passRate: passed / counted.length }) };
         }),
       };
     }),

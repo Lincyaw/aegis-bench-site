@@ -16,6 +16,9 @@ model CollectionSummary {
   tag: string;
   taskCount: int32;
 
+  /** One task also present in another collection, when the collection overlaps */
+  example?: { ...TaskRef; tags: string[]; };
+
   /** Every model's runs on the collection's tasks */
   result: ResultCounts;
 }
@@ -33,6 +36,8 @@ model CollectionModelResult {
 
 /** How many of a model's counted runs on one task passed. */
 model MatrixCell {
+  /** Includes attempts the evaluation excluded */
+  runs: int32;
   passed: int32;
   counted: int32;
 

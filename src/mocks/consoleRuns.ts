@@ -4,6 +4,7 @@ import { benchmarkOf, costOf, taskRefOf } from './benchmarks';
 import { harnessRef, keepsTo, modelRef } from './catalog';
 import { openedIndexes, readRunFile, readTrajectory } from './records';
 import { isReplayable } from './replays';
+import { isCounted } from './results';
 import { runDetailOf } from './runs';
 import { runRefOf } from './tasks';
 
@@ -28,6 +29,8 @@ export interface RunFilter extends CombinationScope {
 
   /** A task's id; every task when empty */
   task: string;
+  tag?: string;
+  countedOnly?: boolean;
 
   outcome?: RunOutcome;
   review?: ReviewFilter;
@@ -41,8 +44,13 @@ export function matchesReview(fact: RunFact, review: ReviewFilter): boolean {
 /** The runs a filter selects, newest first. */
 export function filteredRunsOf(benchmarkId: string, filter: RunFilter): RunFact[] {
   const search = filter.q.toLowerCase();
-  return benchmarkOf(benchmarkId).runs
+  const { tasks, runs } = benchmarkOf(benchmarkId);
+  const { tag } = filter;
+  const members = tag ? new Set(tasks.filter(task => task.tags.includes(tag)).map(task => task.id)) : undefined;
+  return runs
     .filter(fact => (!filter.task || fact.taskId === filter.task)
+      && (!members || members.has(fact.taskId))
+      && (!filter.countedOnly || isCounted(fact))
       && keepsTo(filter, fact.modelId, fact.harnessId)
       && (!filter.outcome || fact.outcome === filter.outcome)
       && (!filter.review || matchesReview(fact, filter.review))

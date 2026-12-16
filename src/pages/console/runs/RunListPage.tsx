@@ -33,6 +33,8 @@ export function RunListPage() {
         lead={updating ? t('console.runs.updating') : isFilteredRunQuery(shown) ? t('console.runs.leadFiltered', { count: page.total, total: benchmark.runCount }) : t('console.runs.lead', { count: benchmark.runCount })}
       />
       <RunFilters benchmark={benchmark} query={query} onChange={update}>
+        {query.tag && <ScopeChip name={t('console.scope.collection', { tag: query.tag })} to={consoleRunsPath(benchmark.id, { ...query, offset: 0, tag: undefined })} />}
+        {query.countedOnly && <ScopeChip name={t('console.scope.counted')} to={consoleRunsPath(benchmark.id, { ...query, offset: 0, countedOnly: false })} />}
         {query.task && <ScopeChip name={t('console.scope.task', { task: query.task })} to={consoleRunsPath(benchmark.id, { ...query, offset: 0, task: undefined })} />}
         {query.model && (
           <CombinationScopeChip entrants={benchmark.entrants} scope={query} to={consoleRunsPath(benchmark.id, { ...query, offset: 0, model: undefined, harness: undefined })} />

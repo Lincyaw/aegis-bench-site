@@ -60,7 +60,7 @@ export function FactList({ facts, layout }: { facts: Fact[]; layout: 'stacked' |
  * One figure of a page's headline figures: its name with the ⓘ that says how it is counted, the figure, and a figure
  * beside it such as what it leaves out.
  */
-export function StatTile({ label, value, about, note }: { label: string; value: ReactNode; about?: ReactNode; note?: string }) {
+export function StatTile({ label, value, about, note }: { label: string; value: ReactNode; about?: ReactNode; note?: ReactNode }) {
   const { t } = useTranslation();
   return (
     <div className={styles.stat}>

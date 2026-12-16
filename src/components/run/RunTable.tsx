@@ -46,6 +46,7 @@ export function RunFilters({ benchmark, query, onChange, children }: { benchmark
       <Select
         variant="quiet" label={t('console.runs.outcomeFilter')} value={query.outcome ?? EVERY_CHOICE} onChange={outcome => onChange({
           outcome: outcome === EVERY_CHOICE ? undefined : outcome as RunOutcome,
+          countedOnly: outcome === 'executionFailed' ? false : query.countedOnly,
           review: outcome === 'failed' || outcome === EVERY_CHOICE ? query.review : undefined,
         })}
         choices={[{ value: EVERY_CHOICE, label: t('console.runs.everyOutcome') }, ...runOutcomeValues.map(outcome => ({ value: outcome, label: t(`runs.outcome.${outcome}`) }))]}

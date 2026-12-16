@@ -1,14 +1,15 @@
 import { clsx } from 'clsx';
-import { Suspense, useDeferredValue, type CSSProperties } from 'react';
+import { Suspense, useDeferredValue, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useCollectionMatrix, useCollectionModels, useCollections, useConsoleBenchmark } from '../../../api/consoleClient';
 import { consoleTaskOrderValues } from '../../../api/schema';
-import type { ConsoleBenchmark, TaskOrder } from '../../../api/types';
+import type { ConsoleBenchmark, MatrixRow, ModelRef, TaskOrder } from '../../../api/types';
 import { CostFrontierChart, FailureChart, RankingChart } from '../../../components/collection/CollectionCharts';
 import { VendorBadge } from '../../../components/model/ModelBadge';
 import { FailureLegend } from '../../../components/result/FailureBar';
 import { ResultTable } from '../../../components/result/ResultTable';
+import { formatRate, NO_VALUE } from '../../../components/result/presentation';
 import { ConsoleHeader } from '../../../components/shell/ConsoleHeader';
 import { LocaleLink } from '../../../i18n/LocaleRouting';
 import { consoleBenchmarkPath } from '../../../routes/console';
@@ -23,6 +24,7 @@ import { SegmentedControl, Select } from '../../../ui/controls';
 import { InfoHint } from '../../../ui/hint';
 import { Pager, Tab, TabRow } from '../../../ui/navigation';
 import table from '../../../ui/table.module.css';
+import { MatrixCellDetail, type MatrixSelection } from './MatrixCellDetail';
 import styles from './CollectionPages.module.css';
 
 /** One collection: its tasks against every model, every model's result on them, and charts that compare the models. */
@@ -63,48 +65,75 @@ export function CollectionMatrix({ benchmark, tag, view, onView }: { benchmark: 
   // The page in view stays until the next one arrives.
   const shown = useDeferredValue(view);
   const page = useCollectionMatrix(benchmark.id, tag, shown.order, shown.offset, MATRIX_PAGE_SIZE);
-  const columns = { '--columns': `minmax(12rem, 1.6fr) repeat(${page.models.length}, minmax(4.5rem, 1fr))` } as CSSProperties;
-  const last = Math.min(view.offset + MATRIX_PAGE_SIZE, page.total);
+  const [selection, setSelection] = useState<MatrixSelection>();
+  const columns = { '--columns': `var(--task-width) repeat(${page.models.length}, minmax(6rem, 1fr))` } as CSSProperties;
+  const last = shown.offset + page.items.length;
+  const updating = view.offset !== shown.offset || view.order !== shown.order;
   return (
     <div className={styles.section}>
-      <Select
-        className={styles.order} label={t('console.tasks.orderFilter')} value={view.order} onChange={order => onView({ order: order as TaskOrder, offset: 0 })}
-        choices={consoleTaskOrderValues.map(order => ({ value: order, label: t(`console.tasks.order.${order}`) }))}
-      />
-      <div className={styles.matrixScroll}>
+      <div className={styles.switch}>
+        <Select
+          label={t('console.tasks.orderFilter')} value={view.order} onChange={order => onView({ order: order as TaskOrder, offset: 0 })}
+          choices={consoleTaskOrderValues.map(order => ({ value: order, label: t(`console.collection.order.${order}`) }))}
+        />
+        <InfoHint label={t('ui.about', { subject: t('console.collection.tabs.matrix') })}>{t('console.collection.matrixNote')}</InfoHint>
+      </div>
+      <div className={clsx(styles.switch, 't-small c-muted')}>
+        <span>{t('console.collection.legend')}</span>
+        <span className={styles.scale}>0%<span />100%</span>
+        {updating && <span role="status">{t('console.model.updating')}</span>}
+      </div>
+      <div className={styles.matrixScroll} aria-busy={updating}>
         <div className={clsx(table.table, styles.matrix)} style={columns} role="table" aria-label={t('console.collection.tabs.matrix')}>
           <div className={clsx(table.row, table.head)} role="row">
-            <span role="columnheader">
-              <span className="visually-hidden">{t('console.collection.column.task')}</span>
-              <InfoHint label={t('ui.about', { subject: t('console.collection.tabs.matrix') })}>{t('console.collection.matrixNote')}</InfoHint>
-            </span>
-            {page.models.map(model => <span key={model.id} role="columnheader" className={styles.matrixHead}><VendorBadge model={model} /><span className="t-micro">{model.name}</span></span>)}
+            <span role="columnheader" className="t-micro c-muted">{t('console.collection.column.task')} · {t('console.models.column.passRate')}</span>
+            {page.models.map(model => (
+              <span key={model.id} role="columnheader" className={styles.matrixHead}>
+                <span className="t-small">{model.name}</span>
+                <span className="t-micro c-muted"><VendorBadge model={model} />{model.vendor.name}</span>
+              </span>
+            ))}
           </div>
-          {page.items.map(row => (
-            <div key={row.task.id} className={table.row} role="row">
-              <span role="rowheader" className={styles.task}><LocaleLink to={consoleTaskPath(benchmark.id, row.task.id)} className="t-small">{row.task.title}</LocaleLink><span className="t-mono c-faint">{row.task.id}</span></span>
-              {row.cells.map(({ passed, counted, passRate }, index) => {
-                const model = page.models[index];
-                const label = t('console.collection.cell', { model: model.name, task: row.task.title, passed, counted });
-                return (
-                  <LocaleLink
-                    key={model.id} role="cell" className={clsx(styles.cell, 't-micro')} to={consoleModelPath(benchmark.id, model.id, { tag, task: row.task.id })} title={label} aria-label={label}
-                    style={{ '--share': passRate } as CSSProperties}
-                  >
-                    {passed} / {counted}
-                  </LocaleLink>
-                );
-              })}
-            </div>
-          ))}
+          {page.items.map(row => <MatrixTaskRow key={row.task.id} benchmarkId={benchmark.id} row={row} models={page.models} onSelect={setSelection} />)}
         </div>
       </div>
+      {selection && <MatrixCellDetail benchmarkId={benchmark.id} tag={tag} selection={selection} onClose={() => setSelection(undefined)} />}
       {page.total > MATRIX_PAGE_SIZE && (
         <Pager
-          className={styles.pager} label={t('console.collection.range', { from: view.offset + 1, to: last, total: page.total })} atStart={view.offset === 0} atEnd={last >= page.total}
-          onPrevious={() => onView({ offset: view.offset - MATRIX_PAGE_SIZE })} onNext={() => onView({ offset: view.offset + MATRIX_PAGE_SIZE })}
+          className={styles.pager} label={t('console.collection.range', { from: shown.offset + 1, to: last, total: page.total })} atStart={updating || shown.offset === 0} atEnd={updating || last >= page.total}
+          onPrevious={() => onView({ offset: shown.offset - MATRIX_PAGE_SIZE })} onNext={() => onView({ offset: last })}
         />
       )}
+    </div>
+  );
+}
+
+function MatrixTaskRow({ benchmarkId, row, models, onSelect }: {
+  benchmarkId: string; row: MatrixRow; models: ModelRef[]; onSelect: (selection: MatrixSelection) => void;
+}) {
+  const { t } = useTranslation();
+  const passed = row.cells.reduce((sum, cell) => sum + cell.passed, 0);
+  const counted = row.cells.reduce((sum, cell) => sum + cell.counted, 0);
+  return (
+    <div className={table.row} role="row">
+      <span role="rowheader" className={styles.task}>
+        <LocaleLink to={consoleTaskPath(benchmarkId, row.task.id)} className="t-small">{row.task.title}</LocaleLink>
+        <span className="t-mono c-faint">{row.task.id}</span>
+        <span className="t-micro">{counted ? `${formatRate(passed / counted)} · ${passed} / ${counted}` : NO_VALUE}</span>
+      </span>
+      {row.cells.map((cell, index) => {
+        const model = models[index];
+        const status = cell.counted ? undefined : t(cell.runs ? 'console.collection.excluded' : 'console.collection.noRuns');
+        const label = status ? `${model.name} · ${row.task.title} · ${status}` : t('console.collection.cell', { model: model.name, task: row.task.title, passed: cell.passed, counted: cell.counted });
+        return (
+          <span key={model.id} role="cell">
+            <button type="button" className={clsx(styles.cell, 't-micro')} title={label} aria-label={label} aria-haspopup="dialog" data-empty={Boolean(status)}
+              style={{ '--share': cell.passRate } as CSSProperties} onClick={() => onSelect({ model, task: row.task, cell })}>
+              {status ?? `${cell.passed} / ${cell.counted}`}
+            </button>
+          </span>
+        );
+      })}
     </div>
   );
 }
@@ -119,6 +148,7 @@ export function CollectionModels({ benchmark, tag }: { benchmark: ConsoleBenchma
         label={t('console.collection.tabs.models')} heads={[t('console.models.column.model')]} lead="minmax(14rem, 1.6fr)"
         rows={models.map(({ model, result, onCostFrontier }) => ({
           id: model.id, result,
+          scope: { name: `${tag} · ${model.name}`, benchmarkId: benchmark.id, query: { tag, model: model.id } },
           cells: [
             <span key="model" role="cell" className={styles.model}>
               <VendorBadge model={model} />
@@ -152,7 +182,7 @@ export function CollectionAnalysis({ benchmark, tag, view, onView }: { benchmark
       <figure className={styles.figure}>
         {view.chart === 'ranking' && <RankingChart models={models} />}
         {view.chart === 'cost' && <CostFrontierChart models={models} />}
-        {view.chart === 'failures' && <FailureChart models={models} />}
+        {view.chart === 'failures' && <FailureChart models={models} benchmarkId={benchmark.id} tag={tag} />}
       </figure>
     </div>
   );

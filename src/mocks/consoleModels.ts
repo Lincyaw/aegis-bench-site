@@ -2,7 +2,7 @@ import type { ConsoleModelDetail, ConsoleModelResult, Locale, ModelTaskRow, Resu
 import { benchmarkOf, benchmarkRef, matchesTaskSearch, taskRefOf } from './benchmarks';
 import { harnessRef, modelRef } from './catalog';
 import { sortedTasks, spreadOf } from './consoleTasks';
-import { byPassRate, rankingOf, resultCountsOf } from './results';
+import { byPassRate, isCounted, rankingOf, resultCountsOf } from './results';
 
 /*
  * The console's view of the models that ran on a benchmark: each over every harness it ran in, with each harness, and
@@ -72,7 +72,10 @@ export function modelTasksOf(benchmarkId: string, modelId: string, filter: Model
     const spread = spreadOf(result);
     return {
       task: taskRefOf(benchmarkId, runs[0].taskId), result, ...(spread && { spread }),
-      runs: runs.toSorted((a, b) => a.harnessId.localeCompare(b.harnessId) || a.attempt - b.attempt).map(fact => ({ id: fact.id, harness: harnessRef(fact.harnessId, locale), attempt: fact.attempt, outcome: fact.outcome, ...(fact.failureClass && { failureClass: fact.failureClass }) })),
+      runs: runs.toSorted((a, b) => a.harnessId.localeCompare(b.harnessId) || a.attempt - b.attempt).map(fact => ({
+        id: fact.id, harness: harnessRef(fact.harnessId, locale), attempt: fact.attempt, outcome: fact.outcome, counted: isCounted(fact),
+        ...(fact.failureClass && { failureClass: fact.failureClass }),
+      })),
     };
   });
   const matching = rows.filter(row => !filter.spread || row.spread === filter.spread);

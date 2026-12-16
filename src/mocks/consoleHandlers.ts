@@ -520,7 +520,10 @@ export const consoleHandlers = [
       return response(404).json({ message: unknownScopeMessage(params.benchmarkId, scope) });
     }
     const locale = localeOf(request);
-    const filter = { q: (query.get('q') ?? '').trim(), task, ...scope, outcome: query.get('outcome') ?? undefined, review: query.get('review') ?? undefined };
+    const filter = {
+      q: (query.get('q') ?? '').trim(), task, ...scope, tag: query.get('tag') ?? undefined, countedOnly: query.get('countedOnly') === 'true',
+      outcome: query.get('outcome') ?? undefined, review: query.get('review') ?? undefined,
+    };
     const page = pageOf(filteredRunsOf(params.benchmarkId, filter), query, '/console/benchmarks/{benchmarkId}/runs');
     await delay(100);
     return response(200).json({ ...page, items: page.items.map(fact => runRowOf(params.benchmarkId, fact, locale)) }, writtenIn(locale));

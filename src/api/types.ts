@@ -276,6 +276,8 @@ export interface ConsoleRunQuery extends CombinationScope {
 
   /** A task's id */
   task?: string;
+  tag?: string;
+  countedOnly?: boolean;
 
   outcome?: RunOutcome;
   review?: ReviewFilter;

@@ -8,7 +8,8 @@
 .row:hover .bar { filter: brightness(1.15); }
 
 /* Stacked segments keep a 2px gap of the surface between them. */
-.stack { display: flex; gap: var(--size-border-thick); width: calc(var(--share, 0) * 100%); }
+.stack { display: flex; width: calc(var(--share, 0) * 100%); }
+.breakdown { grid-column: 1 / -1; padding-bottom: var(--space-3); border-bottom: var(--rule-hairline); }
 /* A segment's colour comes from the failure bar's kind class. */
 .segment { flex-basis: 0; }
 .segment:last-child { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }

@@ -2,7 +2,8 @@
 .page > header { margin-bottom: 0; }
 .section { display: grid; gap: var(--space-3); }
 
-.model { display: flex; align-items: center; gap: var(--space-3); }
+.model { display: flex; align-items: center; gap: var(--space-3); min-width: 0; overflow-wrap: anywhere; }
+.page > [role="status"] { overflow-wrap: anywhere; }
 .name { display: grid; }
 .name a:hover { text-decoration: underline; text-underline-offset: var(--space-1); }
 .tags { display: flex; flex-wrap: wrap; gap: var(--space-1); }
@@ -10,6 +11,6 @@
 .scope { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 
 /* The tasks' filters, which wrap within their room, then the legend of the runs' dots at the row's end. */
-.toolbar { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.toolbar { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
 
 .footer { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); flex-wrap: wrap; }

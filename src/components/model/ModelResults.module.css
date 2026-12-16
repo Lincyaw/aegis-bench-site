@@ -2,13 +2,17 @@
 .task { display: grid; gap: var(--space-px); min-width: 0; }
 .task a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .task a:hover { text-decoration: underline; text-underline-offset: var(--space-1); }
-.runGroups { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
-.runGroup { display: inline-flex; }
+.runGroups { display: grid; gap: var(--space-1); padding-block: var(--space-2); }
+.runGroup { display: flex; align-items: center; flex-wrap: wrap; }
+.runGroup > span { margin-inline-end: var(--space-2); }
 /* Each run's dot opens the run; the hit area is larger than the dot. */
-.runDot { display: inline-grid; place-items: center; width: var(--space-5); height: var(--space-5); border-radius: var(--radius-full); transition: background-color var(--duration-base); }
+.runDot { display: inline-grid; place-items: center; width: var(--space-6); height: var(--space-6); border-radius: var(--radius-full); transition: background-color var(--duration-base); }
+.runDot[data-counted="false"] { background: var(--bg-muted); border: var(--rule-hairline); }
 .runDot:hover { background: var(--bg-muted); }
 
 @media (max-width: 760px) {
-  .tasks { --columns: minmax(0, 1fr) auto; }
-  .tasks [role="row"] > :is(:nth-child(3), :nth-child(4)) { display: none; }
+  .tasks { --columns: repeat(2, minmax(0, 1fr)); }
+  .tasks [role="row"] { gap: var(--space-2) var(--space-3); }
+  .tasks [role="row"] > :nth-child(3) { grid-row: 1; grid-column: 2; }
+  .task a { white-space: normal; overflow-wrap: anywhere; }
 }

@@ -26,6 +26,7 @@ export function ModelListPage() {
         label={t('console.models.title')} heads={[t('console.models.column.model'), t('console.models.column.harnesses')]} lead="minmax(12rem, 1.4fr) minmax(8rem, 1fr)"
         rows={models.map(({ model, harnesses, result }) => ({
           id: model.id, result,
+          scope: { name: model.name, benchmarkId: benchmark.id, query: { model: model.id } },
           cells: [
             <span key="model" role="cell" className={styles.model}>
               <VendorBadge model={model} />

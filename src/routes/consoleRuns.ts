@@ -12,20 +12,21 @@ export const EVENT_PAGE_SIZE = 50;
 
 /** Every parameter the run list keeps in its address, with the value the address leaves unsaid. */
 export const RUN_QUERY_PARAMS: AddressTable<ConsoleRunQuery> = {
-  q: '', task: undefined, model: undefined, harness: undefined, outcome: undefined, review: undefined, offset: 0,
+  q: '', task: undefined, tag: undefined, countedOnly: false, model: undefined, harness: undefined, outcome: undefined, review: undefined, offset: 0,
 };
 
 /** The list's state from its address; a value outside its set fails the page rather than showing nothing. */
 export function parseRunQuery(params: URLSearchParams): ConsoleRunQuery {
   return {
     q: params.get('q') ?? RUN_QUERY_PARAMS.q, task: params.get('task') ?? undefined, ...parseCombinationScope(params), outcome: parseChoice(params, 'outcome', runOutcomeValues),
+    tag: params.get('tag') ?? undefined, countedOnly: parseChoice(params, 'countedOnly', ['true', 'false']) === 'true',
     review: parseChoice(params, 'review', consoleReviewFilterValues), offset: parseOffset(params, RUN_LIST_PAGE_SIZE),
   };
 }
 
 /** Whether a run list keeps to a search, a task, some combinations or a filter rather than listing every run. */
 export function isFilteredRunQuery(query: ConsoleRunQuery): boolean {
-  return Boolean(query.q || query.task || query.model || query.outcome || query.review);
+  return Boolean(query.q || query.task || query.tag || query.countedOnly || query.model || query.outcome || query.review);
 }
 
 /** A benchmark's run list, filtered as the query says. */

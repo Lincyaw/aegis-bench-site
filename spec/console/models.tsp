@@ -45,6 +45,7 @@ model ModelTaskRun {
   harness: HarnessRef;
   attempt: int32;
   outcome: RunOutcome;
+  counted: boolean;
   failureClass?: FailureClass;
 }
 

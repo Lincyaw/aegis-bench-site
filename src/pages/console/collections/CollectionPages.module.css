@@ -2,37 +2,56 @@
 .page > header { margin-bottom: 0; }
 .tabs { --tab-gap: var(--space-6); border-bottom: var(--rule-hairline); }
 .section { display: grid; gap: var(--space-4); }
-.switch, .order { justify-self: start; }
-.switch { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.switch { display: flex; justify-self: start; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .pager { justify-self: end; }
 
-.collections { --columns: minmax(8rem, 1fr) 5rem minmax(9rem, 1.2fr) 6rem minmax(8rem, 1fr); }
+.collections { --columns: minmax(8rem, 1fr) 5rem minmax(9rem, 1.2fr) 6rem minmax(9rem, 1fr); }
+.groupSize { display: none; }
 .collections a:hover { text-decoration: underline; text-underline-offset: var(--space-1); }
 .model { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
 
 /* The matrix scrolls sideways on its own when its models outgrow the page; its cells darken as more runs pass. */
-.matrixScroll { overflow-x: auto; }
-.matrix { min-width: 48rem; }
-.matrix [role="row"] { gap: var(--space-1); }
+.matrixScroll { min-width: 0; }
+.matrix {
+  --task-width: 12rem;
+
+  grid-template-columns: minmax(min-content, 1fr);
+  scroll-padding-inline-start: calc(var(--task-width) + var(--space-2));
+}
+.matrix [role="row"] { gap: var(--space-1); padding: 0; }
+.matrix [role="row"] > :first-child { position: sticky; left: 0; z-index: 1; background: var(--bg-page); padding: var(--space-3) var(--space-2); align-self: stretch; align-content: center; }
+.matrix [role="row"]:first-child { display: grid; padding-block: var(--space-3); }
 .matrixHead { display: grid; justify-items: center; gap: var(--space-1); text-align: center; --badge-size: var(--space-4); }
+.matrixHead > span { display: inline-flex; align-items: center; gap: var(--space-1); overflow-wrap: anywhere; min-width: 0; }
+.scale { display: flex; align-items: center; gap: var(--space-2); }
+.scale > span { width: 5rem; height: var(--space-2); border-radius: var(--radius-full); background: linear-gradient(to right, var(--bg-muted), color-mix(in srgb, var(--half-color) 45%, var(--bg-muted))); }
+.attempts { display: grid; gap: var(--space-2); border-top: var(--rule-hairline); padding-top: var(--space-3); }
+.attempts > div { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .task { display: grid; gap: var(--space-px); min-width: 0; }
-.task a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task a { overflow-wrap: anywhere; }
 .task a:hover { text-decoration: underline; text-underline-offset: var(--space-1); }
 .cell {
   display: grid;
   place-items: center;
-  height: var(--control-small);
+  min-height: var(--control-medium);
+  width: 100%;
+  padding: var(--space-2) var(--space-1);
   border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--half-color) calc(var(--share, 0) * 60%), var(--bg-muted));
+  background: color-mix(in srgb, var(--half-color) calc(var(--share, 0) * 45%), var(--bg-muted));
   font-variant-numeric: tabular-nums;
   transition: box-shadow var(--duration-base);
 }
 .cell:hover { box-shadow: inset 0 0 0 var(--size-border-thick) var(--text-faint); }
+.cell[data-empty="true"] { background: transparent; color: var(--text-muted); border: var(--rule-hairline); border-style: dashed; }
 
 .figure { margin: 0; padding: var(--space-5); border: var(--rule-hairline); border-radius: var(--radius-lg); background: var(--bg-panel); }
 
 @media (max-width: 760px) {
-  .collections { --columns: minmax(0, 1fr) auto; }
-  .collections [role="row"] > :is(:nth-child(2), :nth-child(4), :nth-child(5)) { display: none; }
+  .matrix { --task-width: 8rem; }
+  .collections { --columns: repeat(2, minmax(0, 1fr)); }
+  .collections [role="row"] { gap: var(--space-2) var(--space-3); overflow-wrap: anywhere; }
+  .collections [role="row"] > :nth-child(3) { grid-row: 1; grid-column: 2; }
+  .collections [role="row"] > :nth-child(4) { display: none; }
+  .groupSize { display: inline; }
   .figure { padding: var(--space-3); }
 }
