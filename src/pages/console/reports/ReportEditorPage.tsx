@@ -62,7 +62,8 @@ export function ReportDraftEditor({ report }: { report: ReportDraft }) {
   const { t } = useTranslation();
   const [sources, setSources] = useState(report.sources);
   const [checked, setChecked] = useState(report.checked);
-  const checks = useSettings().publication.reportChecks;
+  const currentChecks = useSettings().publication.reportChecks;
+  const checks = report.status === 'draft' ? currentChecks : report.checked;
   const editing = report.canEdit;
   const update = useUpdateReport(report.id);
   const submit = useSubmitReport(report.id);

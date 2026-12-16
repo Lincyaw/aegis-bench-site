@@ -9,7 +9,9 @@
 .label { display: flex; align-items: center; gap: var(--space-1); }
 .checks { display: grid; gap: var(--space-2); }
 .check { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-3); }
-.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.buttons, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.buttons { position: sticky; bottom: 0; z-index: 1; padding-block: var(--space-3); border-top: var(--rule-hairline); background: var(--bg-page); }
+.order { display: grid; gap: var(--space-2); padding-left: var(--space-5); list-style: decimal; }
 
 @media (max-width: 760px) {
   .fields { grid-template-columns: minmax(0, 1fr); }

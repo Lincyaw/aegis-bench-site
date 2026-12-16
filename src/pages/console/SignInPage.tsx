@@ -7,8 +7,9 @@ import { ApiError } from '../../api/errors';
 import { BrandMark } from '../../components/shell/BrandMark';
 import { useLocalizedNavigate } from '../../i18n/localeContext';
 import { nextPathOf } from '../../routes/console';
+import { CONTACT_PATH } from '../../routes/site';
 import { HintedHeading } from '../../ui/content';
-import { SubmitButton, TextField } from '../../ui/controls';
+import { SubmitButton, TextField, TextLink } from '../../ui/controls';
 import styles from './SignInPage.module.css';
 
 /** The console's door: an account and its password, then back to the page the reader was opening. */
@@ -21,13 +22,10 @@ export function SignInPage() {
   const { demo } = useConsoleSession();
   const [account, setAccount] = useState('');
   const [password, setPassword] = useState('');
-  // A wrong password is the one failure the form answers itself; any other is the page's error.
-  if (signIn.error && !(signIn.error instanceof ApiError && signIn.error.status === 401)) {
-    throw signIn.error;
-  }
+  const rejected = signIn.error instanceof ApiError && signIn.error.status === 401;
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    signIn.mutate({ account, password }, { onSuccess: () => navigate(next) });
+    signIn.mutate({ account, password }, { onSuccess: () => navigate(next), onError: () => setPassword('') });
   };
   return (
     <main className={styles.page}>
@@ -49,8 +47,11 @@ export function SignInPage() {
           pattern={{ regex: ACCOUNT_PATTERN, hint: t('console.signIn.accountHint') }}
         />
         <TextField label={t('console.signIn.password')} type="password" autoComplete="current-password" value={password} onChange={setPassword} />
-        {signIn.error && <p className="t-small c-bad" role="alert">{t('console.signIn.failed')}</p>}
-        <SubmitButton variant="solid" pending={signIn.isPending}>{t('console.signIn.submit')}</SubmitButton>
+        {signIn.error && <div role="alert">
+          <p className="t-small c-bad">{t(rejected ? 'console.signIn.failed' : 'console.signIn.unavailable')}</p>
+          <TextLink className="t-small" to={CONTACT_PATH}>{t('console.signIn.help')}</TextLink>
+        </div>}
+        <SubmitButton variant="solid" pending={signIn.isPending}>{t(signIn.error ? 'ui.retry' : 'console.signIn.submit')}</SubmitButton>
       </form>
     </main>
   );

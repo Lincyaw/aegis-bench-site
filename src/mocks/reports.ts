@@ -124,7 +124,8 @@ export function editReport(report: ReportDraftRecord, edit: ReportEdit): ReportD
 
 export function submitReport(report: ReportDraftRecord): ReportDraftRecord {
   const now = new Date().toISOString();
-  return Object.assign(report, { status: 'inReview', submittedAt: now, updatedAt: now, approvalsRequired: currentSettings().publication.reportReviewers });
+  const { reportChecks, reportReviewers } = currentSettings().publication;
+  return Object.assign(report, { status: 'inReview', submittedAt: now, updatedAt: now, checked: [...reportChecks], approvalsRequired: reportReviewers });
 }
 
 /** Records a review: a request for changes returns the draft to its author, and enough approvals approve it. */

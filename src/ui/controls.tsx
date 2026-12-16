@@ -52,9 +52,9 @@ export function Button({ variant, size = 'large', onClick, children }: { variant
  * A button that submits its form, the one it sits in or the one its form id names; it waits, faint, while the
  * submission is under way.
  */
-export function SubmitButton({ variant, pending, form, children }: { variant: ButtonVariant; pending: boolean; form?: string; children: ReactNode }) {
+export function SubmitButton({ variant, pending, disabled, form, children }: { variant: ButtonVariant; pending: boolean; disabled?: boolean; form?: string; children: ReactNode }) {
   return (
-    <button type="submit" form={form} className={buttonClass(variant, 'large')} disabled={pending} aria-busy={pending}>
+    <button type="submit" form={form} className={buttonClass(variant, 'large')} disabled={pending || disabled} aria-busy={pending}>
       <ButtonContent variant={variant}>{children}</ButtonContent>
     </button>
   );

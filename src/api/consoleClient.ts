@@ -114,6 +114,8 @@ export function useUpdateSettings() {
     mutationFn: (change: SettingsChange) => responseBody(api.PUT('/console/settings', { body: change })),
     onSuccess: settings => {
       queryClient.setQueryData([CONSOLE_QUERY, SETTINGS_QUERY], settings);
+      void queryClient.invalidateQueries({ queryKey: [CONSOLE_QUERY, REPORTS_QUERY] });
+      void queryClient.invalidateQueries({ queryKey: [CONSOLE_QUERY, REPORT_QUERY] });
       void queryClient.invalidateQueries({ queryKey: [SITE_QUERY] });
     },
   });

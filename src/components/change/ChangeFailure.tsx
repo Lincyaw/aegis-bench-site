@@ -3,10 +3,13 @@ import { ApiError } from '../../api/errors';
 
 /**
  * A change the API refused, said where it was asked for, in the reader's language when the place knows what the status
- * means there; a refused role always is. Any other failure is the page's error.
+ * means there. A network failure must leave the form and its unsaved input available.
  */
 export function ChangeFailure({ error, reasons = {} }: { error: Error | null; reasons?: Partial<Record<number, string>> }) {
   const { t } = useTranslation();
+  if (error instanceof TypeError || (error instanceof ApiError && error.status >= 500)) {
+    return <p className="t-small c-bad" role="alert">{t('console.networkFailure')}</p>;
+  }
   if (error !== null && !(error instanceof ApiError)) {
     throw error;
   }
