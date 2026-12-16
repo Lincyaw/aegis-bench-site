@@ -1,0 +1,41 @@
+/*
+ * The stage's side panel: tabs as an editor has them, each closing on its own, then whatever the chosen tab shows. The
+ * panel scrolls under its tabs, which stay put.
+ */
+.panel { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; border-left: var(--rule-hairline); background: var(--bg-page); }
+.tabs { display: flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-2); overflow-x: auto; border-bottom: var(--rule-hairline); scrollbar-width: none; }
+.tab { display: inline-flex; align-items: center; gap: var(--space-1); flex: none; padding-left: var(--space-2); border-radius: var(--radius-full); }
+.tab[data-current] { background: var(--bg-muted); }
+.tabName {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: var(--type-micro);
+  cursor: pointer;
+}
+.tab[data-current] .tabName { color: var(--text-main); }
+.icon { display: grid; place-items: center; }
+.icon svg { width: var(--icon-small); height: var(--icon-small); }
+.rows { margin: 0; padding: var(--space-1) 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+.step { border-bottom: var(--rule-hairline); }
+.step[data-current] { background: var(--bg-muted); }
+.row { display: flex; align-items: baseline; gap: var(--space-3); width: 100%; padding: var(--space-2) var(--space-3); border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.row:hover { background: var(--bg-muted); }
+.stepId { flex: none; min-width: var(--space-6); text-align: right; }
+.intent { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.intent[data-message] { color: var(--text-muted); }
+.detail { display: grid; gap: var(--space-2); padding: 0 var(--space-3) var(--space-3) var(--space-10); }
+.call { min-width: 0; }
+.observation { max-height: 16rem; margin: 0; padding: var(--space-2); overflow: auto; border-radius: var(--radius-sm); background: var(--bg-panel); white-space: pre-wrap; overflow-wrap: anywhere; }
+.pane { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-3); }
+.empty { margin: 0; }
+.plan { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.planItem { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); }
+.planItem[data-status="inProgress"] { background: var(--bg-muted); }
+.status { flex: none; width: var(--size-dot); height: var(--size-dot); border: var(--size-stroke) solid var(--text-faint); border-radius: var(--radius-full); }
+.status[data-status="inProgress"] { border-color: var(--replay-edit); }
+.status[data-status="done"] { border-color: var(--accent-success); background: var(--accent-success); }

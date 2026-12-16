@@ -1,0 +1,31 @@
+/*
+ * A change set: the files down the left, each with what happened to it and how many lines it gained and lost, and the
+ * chosen file's diff beside it.
+ */
+.changeset { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); min-height: 0; }
+.files { margin: 0; padding: var(--space-2) 0; overflow-y: auto; overscroll-behavior: contain; border-right: var(--rule-hairline); list-style: none; }
+.file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+.file:hover { background: var(--bg-muted); color: var(--text-main); }
+.file[aria-current="true"] { background: var(--bg-muted); color: var(--text-main); }
+.icon { flex: none; display: grid; place-items: center; }
+.icon svg { width: var(--icon-small); height: var(--icon-small); }
+.icon[data-change="added"] { color: var(--accent-success); }
+.icon[data-change="deleted"] { color: var(--accent-warning); }
+.name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.counts { display: inline-flex; gap: var(--space-2); flex: none; font-size: var(--font-size-2xs); }
+.counts [data-add] { color: var(--accent-success); }
+.counts [data-remove] { color: var(--accent-warning); }
+.meta { margin: 0; padding: 0 var(--space-3) var(--space-1) var(--space-8); }
+.diff { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: var(--space-2) 0; }

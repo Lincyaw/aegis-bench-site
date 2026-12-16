@@ -1,0 +1,14 @@
+/*
+ * The HUD over the stage: each figure a faint icon and its value in tabular figures, the step's increase fainter beside
+ * it, and a dot for each layer that records a status.
+ */
+.hud { display: flex; align-items: center; gap: var(--space-4); padding: 0 var(--space-4); }
+.stat { display: inline-flex; align-items: baseline; gap: var(--space-1); color: var(--text-muted); }
+.stat svg { align-self: center; width: var(--icon-small); height: var(--icon-small); color: var(--text-faint); }
+.value { color: var(--text-main); }
+.delta { color: var(--brand-dev-ink); font-size: var(--font-size-2xs); }
+.services { display: inline-flex; align-items: center; gap: var(--space-1); }
+.dot { width: var(--size-dot-sm); height: var(--size-dot-sm); border: var(--size-hairline) solid var(--text-faint); border-radius: var(--radius-full); }
+.dot[data-status="healthy"] { border-color: var(--accent-success); background: var(--accent-success); }
+.dot[data-status="degraded"] { border-color: var(--ink-warn); background: var(--ink-warn); }
+.dot[data-status="down"] { border-color: var(--accent-warning); background: var(--accent-warning); }

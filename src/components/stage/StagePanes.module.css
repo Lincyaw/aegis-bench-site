@@ -1,0 +1,21 @@
+/*
+ * The stage's panes, split as a terminal multiplexer splits: two side by side, three with the right half split in two.
+ * A pane that is not the first leads with what its call was for.
+ */
+.pane { min-width: 0; min-height: 0; overflow: hidden; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 0; }
+.column { display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); min-height: 0; border-left: var(--rule-hairline); }
+.split[data-split="2"] .column { grid-template-rows: minmax(0, 1fr); }
+.split[data-split="3"] .column > .pane + .pane { border-top: var(--rule-hairline); }
+.head { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3); border-bottom: var(--rule-hairline); background: var(--bg-page); }
+.kind { flex: none; width: var(--size-border-thick); height: var(--space-3); border-radius: var(--radius-full); background: var(--text-faint); }
+.kind[data-kind="read"] { background: var(--replay-tool); }
+.kind[data-kind="write"] { background: var(--replay-edit); }
+.intent { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.call { flex: none; font-size: var(--font-size-2xs); }
+
+/* A narrow stage stacks its panes rather than squeezing them side by side. */
+@media (max-width: 960px) {
+  .split { grid-template-columns: minmax(0, 1fr); }
+  .column { grid-template-rows: minmax(0, auto) minmax(0, auto); border-left: 0; border-top: var(--rule-hairline); }
+}

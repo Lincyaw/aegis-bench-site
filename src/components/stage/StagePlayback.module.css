@@ -1,0 +1,35 @@
+/*
+ * One line of playback under the stage: the transport, the clock, the run's length with a rule for each moment it
+ * reached, the step, the speed and the follow switch. It stays one line at any width; the clock falls away first.
+ */
+.playback { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3); border-top: var(--rule-hairline); background: var(--bg-panel); }
+.play { border-radius: var(--radius-full); background: var(--bg-inverted); color: var(--text-on-inverted); }
+.play:hover { background: var(--bg-inverted); color: var(--text-on-inverted); }
+.clock { flex: none; min-width: 7rem; text-align: center; }
+.track { position: relative; flex: 1; min-width: 4rem; }
+.rail { position: relative; height: var(--space-3); }
+.rail::before { content: ""; position: absolute; inset: 50% 0; height: var(--size-hairline); background: var(--bg-muted); }
+.done { position: absolute; top: 50%; left: 0; width: calc(var(--share, 0) * 100%); height: var(--size-stroke); margin-top: calc(-0.5 * var(--size-stroke)); background: var(--text-muted); }
+.thumb { position: absolute; top: 50%; left: calc(var(--share, 0) * 100%); width: var(--size-dot); height: var(--size-dot); margin: calc(-0.5 * var(--size-dot)) 0 0 calc(-0.5 * var(--size-dot)); border-radius: var(--radius-full); background: var(--text-main); }
+.milestone { position: absolute; top: 50%; left: calc(var(--at, 0) * 100%); display: grid; place-items: center; width: var(--space-3); height: var(--space-3); margin: calc(-0.5 * var(--space-3)) 0 0 calc(-0.5 * var(--space-3)); color: var(--accent-success); }
+.milestone svg { width: var(--icon-small); height: var(--icon-small); }
+.position { flex: none; font-size: var(--font-size-2xs); }
+.follow {
+  flex: none;
+  padding: var(--space-1) var(--space-3);
+  border: var(--rule-emphasis);
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--text-main);
+  font: var(--type-micro);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+.follow[aria-pressed="true"] { border-color: var(--border-hairline); color: var(--text-muted); }
+.follow:hover { background: var(--bg-muted); }
+@media (max-width: 60rem) {
+  .clock { display: none; }
+}
+@media (max-width: 40rem) {
+  .position { display: none; }
+}

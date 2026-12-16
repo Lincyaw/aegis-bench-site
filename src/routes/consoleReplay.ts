@@ -5,8 +5,11 @@ import { pathWithSearch } from './address';
 import { LIST_SEPARATOR } from './comparison';
 import { CONSOLE_ROUTES } from './console';
 
-/** The ways a replay draws its world: only what the run has touched and what holds it, or every node. */
-export const REPLAY_VIEWS = ['footprint', 'global'] as const;
+/**
+ * The ways a replay draws its world: only what the run has touched and what holds it, every node, or the stage, which
+ * plays each tool call as a developer would see it: files in an editor, commands in a terminal.
+ */
+export const REPLAY_VIEWS = ['footprint', 'global', 'stage'] as const;
 export type ReplayViewMode = (typeof REPLAY_VIEWS)[number];
 
 /**
@@ -39,10 +42,25 @@ export const TRACK_CELLS: TrackCell[] = TRACK_STEPS.flatMap(at => touchKindValue
 export const PANEL_SCOPES = ['seen', 'whole'] as const;
 export type PanelScope = (typeof PANEL_SCOPES)[number];
 
+/** The value the address gives the stage's raw flag when the calls show as recorded. */
+export const RAW_FLAG = '1';
+
+/**
+ * The tabs of the stage's side panel: the trajectory, the agent's plan and the open node. The address names the tab the
+ * panel shows, and leaves the panel closed when it names none.
+ */
+export const STAGE_SIDE_TABS = ['trajectory', 'plan', 'node'] as const;
+export type StageSideTab = (typeof STAGE_SIDE_TABS)[number];
+
+/** The tabs a stage's side panel opens with, which its address leaves unsaid. */
+export const DEFAULT_STAGE_TABS: readonly StageSideTab[] = ['trajectory'];
+
 /**
  * A replay's state in its address: the step it shows, the view, how its trees are arranged, the layers the reader hid,
  * the legend's cells the footprint no longer tracks, the nodes the reader folded, the footprint's fold groups the
- * reader opened, and the node open in the side panel. A replay without a step shows the trajectory's first.
+ * reader opened, and the node open in the side panel. A replay without a step shows the trajectory's first. On the
+ * stage it also keeps the node the reader browses to, which stops the camera following the run, the layer the world's
+ * column shows, the side panel's tab, and whether the calls show as recorded.
  */
 export interface ReplayView {
   step?: number;
@@ -56,6 +74,13 @@ export interface ReplayView {
   opened: string[];
   node?: string;
   scope?: PanelScope;
+  browse?: string;
+  layer?: string;
+  side?: StageSideTab;
+
+  /** The stage's side panel tabs the reader left open; the panel is closed when it names none */
+  tabs: StageSideTab[];
+  raw: boolean;
 }
 
 /** A replay's state from its address; a step, a view or an arrangement outside its set fails the page rather than showing something else. */
@@ -81,11 +106,25 @@ export function parseReplayView(params: URLSearchParams): ReplayView {
   if (unknown !== undefined) {
     throw new Error(`a replay's legend has no cell ${unknown}`);
   }
+  const side = params.get('side') ?? undefined;
+  if (side !== undefined && !STAGE_SIDE_TABS.includes(side as StageSideTab)) {
+    throw new Error(`a replay's stage has no side tab ${side}`);
+  }
+  const tabs = params.get('tabs')?.split(LIST_SEPARATOR) ?? DEFAULT_STAGE_TABS;
+  const unknownTab = tabs.find(tab => !STAGE_SIDE_TABS.includes(tab as StageSideTab));
+  if (unknownTab !== undefined) {
+    throw new Error(`a replay's stage has no side tab ${unknownTab}`);
+  }
+  const raw = params.get('raw') ?? undefined;
+  if (raw !== undefined && raw !== RAW_FLAG) {
+    throw new Error(`a replay's raw flag is ${RAW_FLAG}, not ${raw}`);
+  }
   return {
     step: step === undefined ? undefined : Number(step), view: view as ReplayViewMode, arrangement: arrangement as TreeArrangement,
     hidden: params.get('hide')?.split(LIST_SEPARATOR) ?? [], untracked: untracked as TrackCell[], folded: params.get('fold')?.split(LIST_SEPARATOR) ?? [],
     opened: params.get('open')?.split(LIST_SEPARATOR) ?? [], node: params.get('node') ?? undefined,
-    scope: scope as PanelScope | undefined,
+    scope: scope as PanelScope | undefined, browse: params.get('browse') ?? undefined, layer: params.get('layer') ?? undefined,
+    side: side as StageSideTab | undefined, tabs: tabs as StageSideTab[], raw: raw !== undefined,
   };
 }
 
@@ -118,6 +157,21 @@ export function replaySearch(view: Partial<ReplayView>): URLSearchParams {
   }
   if (view.scope !== undefined) {
     params.set('scope', view.scope);
+  }
+  if (view.browse !== undefined) {
+    params.set('browse', view.browse);
+  }
+  if (view.layer !== undefined) {
+    params.set('layer', view.layer);
+  }
+  if (view.side !== undefined) {
+    params.set('side', view.side);
+  }
+  if (view.tabs !== undefined && view.tabs.join(LIST_SEPARATOR) !== DEFAULT_STAGE_TABS.join(LIST_SEPARATOR)) {
+    params.set('tabs', view.tabs.join(LIST_SEPARATOR));
+  }
+  if (view.raw) {
+    params.set('raw', RAW_FLAG);
   }
   return params;
 }

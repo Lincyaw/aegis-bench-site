@@ -1,0 +1,10 @@
+/*
+ * The signals a call queried: log entries, traces as waterfalls, or metrics as a dashboard's panels. Each scrolls on its
+ * own, and each head names what it shows.
+ */
+.signals { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.signals[data-scroll] { grid-template-rows: auto minmax(0, 1fr); overflow-y: auto; overscroll-behavior: contain; }
+.head { display: flex; align-items: baseline; gap: var(--space-3); padding: var(--space-2) var(--space-4); border-bottom: var(--rule-hairline); }
+.title { color: var(--text-main); }
+.count { font-size: var(--font-size-2xs); }
+.signals[data-scroll] .head { position: sticky; inset-block-start: 0; z-index: 1; background: var(--bg-panel); }

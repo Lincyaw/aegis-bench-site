@@ -52,7 +52,9 @@ export function stepTotalsOf(trajectory: Trajectory, world: World, footprint: Fo
   const start = trajectory.steps.find(step => step.timestamp)?.timestamp;
   let tokens: number | undefined;
   let costUsd: number | undefined;
+  let toolCalls = 0;
   return trajectory.steps.map(step => {
+    toolCalls += step.tool_calls?.length ?? 0;
     const { prompt_tokens: prompt, completion_tokens: completion, cost_usd: cost } = step.metrics ?? {};
     if (prompt !== undefined || completion !== undefined) {
       tokens = (tokens ?? 0) + (prompt ?? 0) + (completion ?? 0);
@@ -63,6 +65,7 @@ export function stepTotalsOf(trajectory: Trajectory, world: World, footprint: Fo
     const elapsedSeconds = start && step.timestamp ? (Date.parse(step.timestamp) - Date.parse(start)) / MILLISECONDS_PER_SECOND : undefined;
     return {
       step: step.step_id,
+      toolCalls,
       ...(tokens !== undefined && { tokens }),
       ...(costUsd !== undefined && { costUsd }),
       ...(elapsedSeconds !== undefined && { elapsedSeconds }),

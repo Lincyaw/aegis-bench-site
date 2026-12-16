@@ -1,0 +1,44 @@
+/*
+ * The line of tabs over the stage: the step's scenes, then the switch between the scene and the step as recorded. A tab
+ * carries the way its call touched a node: a dot in the read colour or the write colour, or a dashed ring for what the
+ * step only showed.
+ */
+.tabs { display: flex; align-items: center; gap: var(--space-2); min-width: 0; padding: var(--space-1) var(--space-3); border-bottom: var(--rule-hairline); background: var(--bg-page); }
+.list { display: flex; flex: 1; gap: var(--space-1); min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+  padding: var(--space-1) var(--space-3);
+  border: var(--rule-hairline);
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--text-muted);
+  font: var(--type-mono);
+  cursor: pointer;
+  transition: color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
+}
+.tab:hover { color: var(--text-main); }
+.tab[aria-selected="true"] { border-color: var(--border-emphasis); background: var(--bg-muted); color: var(--text-main); }
+.label { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.touch { flex: none; width: var(--size-dot-sm); height: var(--size-dot-sm); border-radius: var(--radius-full); }
+.touch[data-kind="read"] { background: var(--replay-tool); }
+.touch[data-kind="write"] { background: var(--replay-edit); }
+.touch[data-kind="seen"] { border: var(--size-hairline) dashed var(--text-faint); }
+.mode { display: inline-flex; flex: none; gap: var(--space-px); padding: var(--space-px); border-radius: var(--radius-full); background: var(--bg-muted); }
+.modeButton {
+  display: grid;
+  place-items: center;
+  width: var(--control-small);
+  height: var(--control-small);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--text-faint);
+  cursor: pointer;
+  transition: color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
+}
+.modeButton[aria-pressed="true"] { background: var(--bg-panel); color: var(--text-main); }
+.modeButton:hover { color: var(--text-main); }
+.modeButton svg { width: var(--icon-small); height: var(--icon-small); }

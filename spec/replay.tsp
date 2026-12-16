@@ -452,6 +452,9 @@ model StepTotal {
   /** The step's step_id */
   step: int32;
 
+  /** The tool calls the agent had made */
+  @minValue(0) toolCalls: int32;
+
   /** Prompt and completion tokens */
   tokens?: int32;
 

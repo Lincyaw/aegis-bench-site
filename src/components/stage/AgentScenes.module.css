@@ -1,0 +1,28 @@
+/*
+ * The agent's plan as a list of what it set out to do, and the agents it handed work to, side by side when there are
+ * several.
+ */
+.plan { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.head { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-bottom: var(--rule-hairline); }
+.head svg { width: var(--icon-small); height: var(--icon-small); color: var(--text-faint); }
+.progress { margin-left: auto; font-size: var(--font-size-2xs); }
+.items { margin: 0; padding: var(--space-2) var(--space-4) var(--space-4); overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+.item { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-2); border-radius: var(--radius-sm); }
+.item[data-status="inProgress"] { background: var(--bg-muted); }
+.text { min-width: 0; }
+.item[data-status="done"] .text { color: var(--text-muted); text-decoration: line-through; }
+.item[data-status="pending"] .text { color: var(--text-muted); }
+.word { margin-left: auto; flex: none; }
+/* A status is a ring, filled while it runs, ticked once it is done. */
+.status { flex: none; width: var(--size-dot); height: var(--size-dot); border: var(--size-stroke) solid var(--text-faint); border-radius: var(--radius-full); }
+.status[data-status="inProgress"] { border-color: var(--replay-edit); box-shadow: inset 0 0 0 var(--size-hairline) var(--replay-edit); }
+.status[data-status="done"] { border-color: var(--accent-success); background: var(--accent-success); }
+.agents { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: var(--space-2); min-height: 0; padding: var(--space-2); overflow: auto; }
+.agent { display: grid; grid-template-rows: auto auto minmax(0, 1fr); align-content: start; gap: var(--space-2); min-width: 0; padding: var(--space-3); border: var(--rule-hairline); border-radius: var(--radius-md); background: var(--bg-page); }
+.agentHead { display: grid; gap: var(--space-1); }
+.agentName { color: var(--text-main); }
+.agentIntent { color: var(--text-muted); }
+.agentMeta { display: flex; align-items: center; gap: var(--space-2); margin: 0; }
+.agentMeta svg { width: var(--icon-small); height: var(--icon-small); }
+.agentWord { margin: 0; }
+.agentResult { margin: 0; overflow-wrap: anywhere; color: var(--text-muted); }

@@ -1,0 +1,37 @@
+/*
+ * Metrics as a dashboard lays them out: a toolbar over a panel for each metric, the panel's legend reading the last
+ * value and the maximum of each series, the window the call asked about shaded, and the current moment one line down
+ * the panels. A panel is short, so that three of them fit the stage without scrolling.
+ */
+.grid { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.toolbar { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-4); border-bottom: var(--rule-hairline); }
+.node { color: var(--text-main); }
+.series { font-size: var(--font-size-2xs); }
+.spacer { flex: 1; }
+.range { color: var(--text-muted); font: var(--type-mono); }
+.panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: var(--space-2); align-content: start; min-height: 0; padding: var(--space-2); overflow-y: auto; overscroll-behavior: contain; }
+.panels > :only-child { grid-column: 1 / -1; }
+.panels > :nth-last-child(2):nth-child(odd) { grid-column: 1 / -1; }
+.panel { display: grid; grid-template-rows: auto auto; margin: 0; overflow: hidden; border: var(--rule-hairline); border-radius: var(--radius-md); background: var(--bg-panel); }
+.panelHead { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3); padding: var(--space-2) var(--space-3) 0; }
+.title { color: var(--text-main); }
+.unit { font-size: var(--font-size-2xs); }
+.legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); margin-left: auto; }
+.legendItem { display: inline-flex; align-items: baseline; gap: var(--space-1); }
+.swatch { align-self: center; width: var(--space-3); height: var(--size-hairline); border-radius: var(--radius-full); }
+.swatch[data-series="0"] { background: var(--data-cat-1); }
+.swatch[data-series="1"] { background: var(--data-cat-3); }
+.swatch[data-series="2"] { background: var(--data-cat-5); }
+.legendName { font-size: var(--font-size-2xs); }
+.legendValue { color: var(--text-main); font-size: var(--font-size-2xs); }
+.legendMax { font-size: var(--font-size-2xs); }
+.plot { min-height: 0; }
+.axis, .guide { font: var(--type-micro); }
+.axis { fill: var(--text-faint); }
+.guide { stroke: var(--border-hairline); stroke-width: var(--size-hairline); }
+.window { fill: color-mix(in srgb, var(--replay-tool) 12%, transparent); stroke: var(--replay-tool); stroke-width: var(--size-hairline); stroke-dasharray: 3 3; }
+.line { fill: none; stroke-width: var(--size-stroke); stroke-linejoin: round; }
+.line[data-series="0"] { stroke: var(--data-cat-1); }
+.line[data-series="1"] { stroke: var(--data-cat-3); }
+.line[data-series="2"] { stroke: var(--data-cat-5); }
+.pointer { stroke: var(--text-main); stroke-width: var(--size-hairline); }

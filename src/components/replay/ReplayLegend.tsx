@@ -2,7 +2,7 @@ import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { touchKindValues } from '../../api/schema';
 import type { TouchKind } from '../../api/types';
-import { REPLAY_VIEWS, TRACK_STEPS, type ReplayViewMode, type TrackCell } from '../../routes/consoleReplay';
+import { TRACK_STEPS, type ReplayViewMode, type TrackCell } from '../../routes/consoleReplay';
 import { IconButton } from '../../ui/controls';
 import { MinusIcon, PlusIcon } from '../../ui/icons';
 import { Legend, LegendGroup, LegendRow } from '../../ui/legend';
@@ -17,8 +17,12 @@ import styles from './ReplayLegend.module.css';
 /** Where the browser keeps that the reader has seen the replay's legend. */
 export const REPLAY_LEGEND_KEY = 'aegis.legend.replay';
 
-/** The marks besides a touch that a view draws: the footprint draws only what the agent did, so no node is linked there. */
-const OTHER_MARKS: Record<ReplayViewMode, NodeMark[]> = {
+/**
+ * The marks besides a touch that a view draws: the footprint draws only what the agent did, so no node is linked there.
+ * The stage draws calls rather than a world, so the legend's own keys cover the two canvas views.
+ */
+const CANVAS_VIEWS = ['footprint', 'global'] as const;
+const OTHER_MARKS: Record<(typeof CANVAS_VIEWS)[number], NodeMark[]> = {
   footprint: ['untouched', 'removed'],
   global: ['untouched', 'linked', 'removed'],
 };
@@ -60,7 +64,7 @@ export function ReplayLegend({ storageKey, view, keep, onKeep, untracked, onTrac
   return (
     <Legend storageKey={storageKey}>
       <LegendGroup caption={t('console.replay.legend.modes')}>
-        {REPLAY_VIEWS.map(mode => <LegendRow key={mode} mark={<span className="t-micro">{t(`console.replay.view.${mode}`)}</span>}>{t(`console.replay.legend.mode.${mode}`)}</LegendRow>)}
+        {CANVAS_VIEWS.map(mode => <LegendRow key={mode} mark={<span className="t-micro">{t(`console.replay.view.${mode}`)}</span>}>{t(`console.replay.legend.mode.${mode}`)}</LegendRow>)}
       </LegendGroup>
       <LegendGroup caption={t('console.replay.legend.nodes')}>
         <LegendRow mark={<span className={clsx(styles.pair, 't-micro c-faint')}><span>{t('console.replay.legend.steps.history')}</span><span>{t('console.replay.legend.steps.current')}</span></span>}>
@@ -110,7 +114,7 @@ export function ReplayLegend({ storageKey, view, keep, onKeep, untracked, onTrac
             </LegendRow>
           </>
         )}
-        {OTHER_MARKS[view].map(mark => <LegendRow key={mark} mark={<NodeSample mark={mark} />}>{t(`console.replay.legend.node.${mark}`)}</LegendRow>)}
+        {(view === 'stage' ? [] : OTHER_MARKS[view]).map(mark => <LegendRow key={mark} mark={<NodeSample mark={mark} />}>{t(`console.replay.legend.node.${mark}`)}</LegendRow>)}
       </LegendGroup>
       <LegendGroup caption={t('console.replay.legend.lines')}>
         {LINE_SAMPLES.map(({ line, d }) => (

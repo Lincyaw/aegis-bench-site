@@ -1,0 +1,59 @@
+/*
+ * The stage's left column: one layer of the world at a step, whole, every row a node. A dot marks how the run touched a
+ * node: filled for a write, hollow for a read, dashed for what the step only showed it; a change the step made adds a
+ * square or a bar. A directory counts the nodes inside it the run read or wrote.
+ */
+.browser { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; min-width: 0; border-right: var(--rule-hairline); }
+.layers { display: flex; flex-wrap: wrap; gap: var(--space-1); padding: var(--space-2) var(--space-3); border-bottom: var(--rule-hairline); }
+.layer {
+  padding: var(--space-1) var(--space-3);
+  border: var(--rule-hairline);
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--text-muted);
+  font: var(--type-micro);
+  cursor: pointer;
+  transition: color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
+}
+.layer[aria-pressed="true"] { border-color: var(--border-emphasis); background: var(--bg-muted); color: var(--text-main); }
+.layer:hover { color: var(--text-main); }
+.rows { margin: 0; padding: var(--space-1) 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+  height: var(--space-5);
+  padding: 0 var(--space-3) 0 calc(var(--space-2) + var(--depth, 0) * var(--space-3));
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+.row[data-depth="1"] { --depth: 1; }
+.row[data-depth="2"] { --depth: 2; }
+.row[data-depth="3"] { --depth: 3; }
+.row[data-depth="4"] { --depth: 4; }
+.row[data-depth="5"] { --depth: 5; }
+.row[data-depth="6"] { --depth: 6; }
+.row:hover { background: var(--bg-muted); color: var(--text-main); }
+.row[aria-current="true"] { background: var(--bg-muted); color: var(--text-main); box-shadow: inset var(--size-border-thick) 0 0 var(--replay-tool); }
+.label { overflow: hidden; flex: 1; min-width: 0; text-overflow: ellipsis; white-space: nowrap; }
+.count { flex: none; font-size: var(--font-size-2xs); }
+/* The mark is a dot the size of the legend's: hollow for a read, filled for a write, dashed for what is only visible. */
+.mark {
+  flex: none;
+  width: var(--size-dot-sm);
+  height: var(--size-dot-sm);
+  border-radius: var(--radius-full);
+  background: transparent;
+}
+.mark[data-mark="seen"] { border: var(--size-hairline) dashed var(--text-faint); }
+.mark[data-mark="read"] { background: var(--replay-tool); }
+.mark[data-mark="write"] { background: var(--replay-edit); }
+.mark[data-change="add"] { border-radius: var(--radius-sm); background: var(--replay-edit); }
+.mark[data-change="remove"] { border-radius: var(--radius-sm); background: var(--text-faint); }
+.mark[data-mark="removed"] { background: var(--text-faint); opacity: .5; }

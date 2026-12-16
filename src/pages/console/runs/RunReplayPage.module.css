@@ -36,3 +36,7 @@
   .body > :nth-child(3) { height: 28rem; visibility: visible; }
   .body > :nth-child(5) { border-left: 0; border-top: var(--rule-hairline); }
 }
+
+/* The stage takes the room under the head, and its own grid fills it. */
+.stageBody { display: grid; grid-template-rows: minmax(0, 1fr); min-height: 0; min-width: 0; }
+.stageBody > * { min-height: 0; }

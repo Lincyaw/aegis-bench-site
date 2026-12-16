@@ -2,6 +2,8 @@ import { useEffect, useEffectEvent, useMemo, useState, type CSSProperties, type 
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useConsoleBenchmark, useConsoleRun, useConsoleRunReplay, useConsoleTrajectories } from '../../../api/consoleClient';
+import { VendorBadge } from '../../../components/model/ModelBadge';
+import { RunReplayStage } from './RunReplayStage';
 import type { WorldNode } from '../../../api/types';
 import { eventsByStep, footprintFrame, footprintNodes, frameAt, layerTouchesByStep, nodeOfChange, trackedFrame, unfoldedNodes } from '../../../components/replay/frame';
 import { FOLD_KEEP, FOLD_KEEP_MAX, FOLD_KEEP_MIN, ROOT_PREFIX, foldedFootprint, rootedNodes, type FoldGroup } from '../../../components/replay/fold';
@@ -61,7 +63,8 @@ export function RunReplayPage() {
   const run = useConsoleRun(runId);
   useNamePublicCounterpart(publicRunCounterpartOf(run));
   const [trajectory] = useConsoleTrajectories([runId]);
-  const { layers, panel, world, footprint, signals } = useConsoleRunReplay(runId);
+  const { layers, panel, world, footprint, signals, totals } = useConsoleRunReplay(runId);
+  const [terminal, setTerminal] = useState(true);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<ReplaySpeed>('1');
   // One of the two columns at a time takes the canvas's room; the other stays as wide as the reader left it.
@@ -86,6 +89,8 @@ export function RunReplayPage() {
   const next = stepIds.at(index + 1);
   const last = stepIds[stepIds.length - 1];
   const view: ReplayView = { ...parsed, step };
+  // The stage lays the run out as a developer's tools rather than as the world's canvas, and keeps no canvas controls.
+  const notStage = view.view !== 'stage';
   // Moving to a step folds again the fold groups the reader opened, and opens every node the reader folded that holds
   // what the step touches; a loose node at a layer's root sits in the layer's root directory.
   const parentOf = new Map<string, string>([
@@ -201,11 +206,11 @@ export function RunReplayPage() {
             label={t('console.replay.view.label')} choices={REPLAY_VIEWS.map(value => ({ value, label: t(`console.replay.view.${value}`) }))}
             value={view.view} onChange={value => onView({ view: value })}
           />
-          <SegmentedControl
+          {notStage && <SegmentedControl
             label={t('console.replay.arrangement.label')} value={view.arrangement} onChange={value => onView({ arrangement: value })}
             choices={TREE_ARRANGEMENTS.map(value => ({ value, label: t(`console.replay.arrangement.${value}`), icon: ARRANGEMENT_ICONS[value] }))}
-          />
-          <div className={styles.layers} role="group" aria-label={t('console.replay.layers')}>
+          />}
+          {notStage && <div className={styles.layers} role="group" aria-label={t('console.replay.layers')}>
             {layers.map(layer => {
               const shown = !view.hidden.includes(layer.id);
               return (
@@ -214,16 +219,28 @@ export function RunReplayPage() {
                 </ToggleChip>
               );
             })}
-          </div>
-          <ReplayLegend
+          </div>}
+          {notStage && <ReplayLegend
             storageKey={REPLAY_LEGEND_KEY} view={view.view} keep={keep} onKeep={setKeep}
             untracked={new Set(view.untracked)} onTrack={cell => onView({ untracked: toggled(view.untracked, cell) })}
-          />
+          />}
           <IconButton label={t(fullscreen ? 'console.replay.leaveFullscreen' : 'console.replay.fullscreen')} onClick={() => setFullscreen(!fullscreen)}>
             <FullscreenIcon leave={fullscreen} />
           </IconButton>
         </div>
       </header>
+      {view.view === 'stage' ? (
+        <div ref={body} className={styles.stageBody}>
+        <RunReplayStage
+          layers={layers} world={world} footprint={footprint} signals={signals} totals={totals} trajectory={trajectory} timeline={run.timeline}
+          frame={frame} step={step} steps={stepIds} browse={view.browse} layer={view.layer} side={view.side} open={view.tabs} raw={view.raw}
+          agentMark={<VendorBadge model={run.model} />}
+          playing={playing} speed={speed} terminal={terminal}
+          onView={change => onView(change)} onPlay={setPlaying} onSpeed={setSpeed} onTerminal={setTerminal}
+        />
+        </div>
+      ) : (
+      <>
       <ReplayPlayback
         timeline={run.timeline} layers={shownLayers} layerTouches={layerTouches} events={events} current={step} last={last}
         playing={playing} speed={speed} onStep={id => onView({ step: id })} onPlay={setPlaying} onSpeed={setSpeed}
@@ -266,6 +283,8 @@ export function RunReplayPage() {
           </>
         )}
       </div>
+      </>
+      )}
     </div>
   );
 }

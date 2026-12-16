@@ -1,0 +1,39 @@
+/*
+ * A search: the pattern and the tool's other arguments over the count it returned of what it found, then the hits by
+ * file with each match marked. A hit the call did not return is faded and says so; a file the run opened later says at
+ * which step.
+ */
+.search { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.query { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); border-bottom: var(--rule-hairline); }
+.pattern { color: var(--ink-warn); }
+.option { padding: 0 var(--space-2); border-radius: var(--radius-full); background: var(--bg-muted); color: var(--text-muted); font-size: var(--font-size-2xs); }
+.spacer { flex: 1; }
+.count { color: var(--text-main); }
+.returned { font-size: var(--font-size-2xs); }
+.groups { margin: 0; padding: var(--space-1) 0 var(--space-3); overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+.group + .group { margin-top: var(--space-2); }
+.file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-1) var(--space-4);
+  border: 0;
+  background: none;
+  color: var(--text-main);
+  text-align: left;
+  cursor: pointer;
+}
+.file svg { width: var(--icon-small); height: var(--icon-small); color: var(--text-faint); }
+.file:hover { background: var(--bg-muted); }
+.fileName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fileCount { font-size: var(--font-size-2xs); color: var(--replay-tool); }
+.stepped { padding-left: var(--space-2); text-decoration: underline; cursor: pointer; }
+.hits { margin: 0; padding: 0; list-style: none; }
+.hit { display: flex; align-items: baseline; gap: var(--space-3); padding: 0 var(--space-4) 0 var(--space-10); }
+.hit[data-returned] { box-shadow: inset var(--size-border-thick) 0 0 var(--replay-tool); }
+.line { flex: none; width: var(--space-8); text-align: right; }
+.text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+.text mark { border-radius: var(--radius-sm); background: color-mix(in srgb, var(--ink-warn) 22%, transparent); color: var(--text-main); }
+.hit:not([data-returned]) { opacity: .5; }
+.hidden { margin-left: auto; flex: none; color: var(--text-faint); }

@@ -1,0 +1,31 @@
+/*
+ * A layer drawn around what a call acted on: each node a box with what it holds inside it, its status beside its name,
+ * and the call's own nodes in the read colour. The edges are listed under the boxes in the layer's own words.
+ */
+.topology { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; }
+.head { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); border-bottom: var(--rule-hairline); }
+.head svg { width: var(--icon-small); height: var(--icon-small); color: var(--text-faint); }
+.focusNames { margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drawn { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: var(--space-3); align-content: start; min-height: 0; padding: var(--space-3); overflow: auto; }
+.box { display: grid; align-content: start; gap: var(--space-2); min-width: 0; padding: var(--space-2) var(--space-3); border: var(--rule-hairline); border-radius: var(--radius-md); background: var(--bg-page); }
+.box[data-focus] { border-color: var(--replay-edit); box-shadow: 0 0 0 var(--size-hairline) var(--replay-edit); }
+.boxHead { display: flex; align-items: center; gap: var(--space-2); }
+.name { color: var(--text-main); }
+.status { width: var(--size-dot-sm); height: var(--size-dot-sm); border-radius: var(--radius-full); background: var(--text-faint); }
+.status[data-status="healthy"] { background: var(--accent-success); }
+.status[data-status="degraded"] { background: var(--ink-warn); }
+.status[data-status="down"] { background: var(--accent-warning); }
+.holds { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.held { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); border: var(--rule-hairline); border-radius: var(--radius-sm); color: var(--text-muted); }
+.held[data-status="healthy"] { color: var(--text-main); }
+.held[data-status="degraded"] { border-style: dashed; }
+.held[data-status="down"] { border-color: var(--accent-warning); color: var(--accent-warning); }
+.heldName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.edges { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0; padding: var(--space-2) var(--space-4); border-top: var(--rule-hairline); list-style: none; }
+.edge { font-size: var(--font-size-2xs); }
+.edge span { margin: 0 var(--space-1); }
+/* A call shown as recorded: its own fields under their own names. */
+.record { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.recordName { color: var(--text-main); }
+.recordIntent { margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recordBody { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: var(--space-3) var(--space-4); }

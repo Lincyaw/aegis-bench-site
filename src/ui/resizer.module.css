@@ -14,5 +14,13 @@
   background: transparent;
   transition: background-color var(--duration-fast) var(--ease-out);
 }
+/* A horizontal handle lies between rows, and drags the row above it up and down. */
+.handle[data-orientation="horizontal"] {
+  width: auto;
+  height: var(--space-2);
+  margin: calc(-1 * var(--space-1)) 0;
+  cursor: row-resize;
+}
+.handle[data-orientation="horizontal"]::after { inset: calc(50% - var(--size-hairline)) 0; }
 .handle:hover::after, .handle:active::after, .handle:focus-visible::after { background: var(--accent-brand); }
 .handle:focus-visible { outline: none; }

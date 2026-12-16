@@ -1,0 +1,22 @@
+/* The badge floats over the stage's foot, in the glass the site gives what floats: a mark, a wrench, a count and a dot. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+  border: var(--rule-hairline);
+  border-radius: var(--radius-full);
+  background: var(--bg-glass-strong);
+  color: var(--text-main);
+  box-shadow: var(--effect-shadow);
+  cursor: pointer;
+  backdrop-filter: blur(var(--blur-glass));
+  transition: background-color var(--duration-fast) var(--ease-out), transform var(--duration-base) var(--ease-out);
+}
+.badge:hover { background: var(--bg-muted); }
+.badge:active { transform: scale(.98); }
+.badge svg { width: var(--icon-small); height: var(--icon-small); color: var(--text-muted); }
+.count { font-size: var(--font-size-2xs); }
+.kind { width: var(--size-dot-sm); height: var(--size-dot-sm); border-radius: var(--radius-full); background: var(--text-faint); }
+.kind[data-kind="read"] { background: var(--replay-tool); }
+.kind[data-kind="write"] { background: var(--replay-edit); }
