@@ -1,6 +1,28 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { BenchmarkDetail } from '../../api/types';
 import { SCENE_LINE as LINE, calmSignal } from './scenes';
+import styles from './StageScene.module.css';
+
+/** Ordered observations supplied by a benchmark in place of its stage illustration. */
+export function ObservationChain({ events }: { events: NonNullable<BenchmarkDetail['observationChain']> }) {
+  const { t } = useTranslation();
+  return (
+    <section className={styles.chain}>
+      <header><h2 className="t-label">{t('lifecycle.chain')}</h2><span className="t-micro">{t('lifecycle.readOnly')}</span></header>
+      <ol>
+        {events.map(({ time, system, symptom }, index) => (
+          <li key={`${time}-${system}-${symptom}`}>
+            <span className="t-mono">{String(index + 1).padStart(2, '0')}</span>
+            <span className="t-small">{system}</span>
+            <span className="t-micro c-muted">{symptom}</span>
+            <span className="t-mono c-muted">{time}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
 
 /** Line drawings of the stages that have benchmarks, exported from the Figma Site/Stage scene components. */
 

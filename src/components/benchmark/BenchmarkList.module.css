@@ -1,6 +1,7 @@
 .bench {
   display: grid;
-  grid-template-columns: 1fr 20rem var(--space-6);
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem) var(--space-6);
+  overflow-wrap: anywhere;
   gap: var(--space-10);
   align-items: center;
   padding: var(--space-8) var(--space-4);
@@ -12,6 +13,7 @@
 .bench:hover { background: var(--bg-muted); }
 .benchMain { display: grid; gap: var(--space-2); }
 .benchName { display: flex; align-items: center; gap: var(--space-3); }
+.top p { display: flex; justify-content: space-between; gap: var(--space-3); }
 .top ol { display: grid; gap: var(--space-1); margin-top: var(--space-2); }
 .top li { display: grid; grid-template-columns: var(--space-4) 1fr auto; align-items: center; gap: var(--space-3); }
 .arrow { color: var(--text-faint); transition: transform var(--duration-base), color var(--duration-base); }

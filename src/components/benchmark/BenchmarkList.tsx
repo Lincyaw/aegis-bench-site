@@ -4,7 +4,7 @@ import { LocaleLink } from '../../i18n/LocaleRouting';
 import { benchmarkPath } from '../../routes/site';
 import { Tag } from '../../ui/content';
 import { GoArrowIcon } from '../../ui/icons';
-import { ModelLabel } from '../model/ModelBadge';
+import { CombinationLabel } from '../model/ModelBadge';
 import { formatScore } from '../result/presentation';
 import styles from './BenchmarkList.module.css';
 
@@ -18,12 +18,12 @@ export function BenchmarkRow({ benchmark }: { benchmark: BenchmarkSummary }) {
         <p className="t-micro c-faint">{t('benchmarks.rowMeta', { count: benchmark.taskCount, metric: benchmark.metric.name, date: benchmark.updatedOn })}</p>
       </div>
       <div className={styles.top}>
-        <p className="t-micro c-faint">{t('benchmarks.topThree')}</p>
+        <p className="t-micro c-faint"><span>{t('benchmarks.topThree')}</span><span>{benchmark.metric.name}</span></p>
         <ol>
           {benchmark.topThree.map(entry => (
             <li key={entry.rank}>
               <span className="t-mono c-faint">{entry.rank}</span>
-              <ModelLabel model={entry.model} />
+              <CombinationLabel model={entry.model} harness={entry.harness} />
               <span className="t-numeric c-muted">{formatScore(entry.score, benchmark.metric)}</span>
             </li>
           ))}

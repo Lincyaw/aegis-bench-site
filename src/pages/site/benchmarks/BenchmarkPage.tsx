@@ -4,13 +4,13 @@ import { useParams } from 'react-router-dom';
 import { useBenchmark, useStages, type BenchmarkDetail } from '../../../api/client';
 import { Document } from '../../../articles/Document';
 import { BenchmarkContext } from '../../../articles/benchmarkContext';
-import { LeaderboardBlock, RecentRunsBlock } from '../../../articles/benchmarkBlocks';
+import { BenchmarkCitation, LeaderboardBlock, RecentRunsBlock } from '../../../articles/benchmarkBlocks';
 import { benchmarkDocumentPath, documentSections } from '../../../articles/library';
 import { benchmarkCrumbs } from '../../../components/benchmark/crumbs';
 import { SectionBar } from '../../../components/benchmark/SectionBar';
 import { CITATION_ANCHOR } from '../../../components/citation/Citation';
 import { LifecycleMiniMap } from '../../../components/lifecycle/LifecycleMap';
-import { StageScene } from '../../../components/lifecycle/StageScene';
+import { ObservationChain, StageScene } from '../../../components/lifecycle/StageScene';
 import { HALF_LABELS } from '../../../components/lifecycle/stages';
 import { stageName } from '../../../components/result/presentation';
 import { useLocale } from '../../../i18n/localeContext';
@@ -36,7 +36,7 @@ export function BenchmarkPage() {
         <BenchmarkHero benchmark={benchmark} />
         <SectionBar sections={documentSections(document)} handToNav={handToNav} />
         <div className={clsx('page', styles.body)}>
-          <Document path={document} blocks={{ Leaderboard: LeaderboardBlock, RecentRuns: RecentRunsBlock }} />
+          <Document path={document} blocks={{ Leaderboard: LeaderboardBlock, RecentRuns: RecentRunsBlock, Citation: BenchmarkCitation }} />
         </div>
       </div>
     </BenchmarkContext.Provider>
@@ -62,13 +62,13 @@ export function BenchmarkHero({ benchmark }: { benchmark: BenchmarkDetail }) {
           { label: t('benchmarks.facts.runsPerTask'), value: t('benchmarks.times', { count: benchmark.runsPerTask }) },
         ]} />
         <div className={styles.actions}>
-          <ButtonLink variant="solid" to={leaderboardPath({ bench: benchmark.id })}>{t('benchmarks.viewLeaderboard')}</ButtonLink>
-          <ButtonLink variant="line" to={runRecordsPath(benchmark.id)}>{t('benchmarks.runRecords')}</ButtonLink>
+          <ButtonLink variant="solid" to={leaderboardPath({ bench: benchmark.id })}>{t('benchmarks.fullLeaderboard')}</ButtonLink>
+          <ButtonLink variant="line" to={runRecordsPath(benchmark.id)}>{t('benchmarks.allRuns')}</ButtonLink>
           <TextLink className="t-small" href={`#${CITATION_ANCHOR}`}>{t('benchmarks.cite')}</TextLink>
         </div>
       </div>
       <div className={styles.stagePanel}>
-        <StageScene stageId={stage.id} />
+        {benchmark.observationChain?.length ? <ObservationChain events={benchmark.observationChain} /> : <StageScene stageId={stage.id} />}
         <div className={styles.position}>
           <div className={styles.miniMap}><LifecycleMiniMap stages={stages} current={stage.id} /></div>
           <p>

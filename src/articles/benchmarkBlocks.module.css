@@ -2,8 +2,12 @@
 
 /* The recent runs' head holds the legend of their marks at its end, just above the table. */
 .runsArea { display: grid; gap: var(--space-2); }
-.head { display: flex; justify-content: flex-end; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
 .runs { --columns: 12.5rem 16.25rem minmax(10rem, 1fr) 8.75rem 4.5rem 5rem 3.75rem; }
+.identity { display: grid; gap: var(--space-1); padding-block: var(--space-2); overflow-wrap: anywhere; }
+.identity > :last-child { padding-inline-start: calc(var(--space-5) + var(--space-2)); }
+.ratio { display: grid; align-items: center; grid-template-columns: 1fr auto; gap: var(--space-1) var(--space-2); }
+.ratio > :first-child { grid-column: 1 / -1; }
 .cell { display: inline-flex; align-items: center; gap: var(--space-3); min-width: 0; }
 .cell > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -13,6 +17,11 @@
 }
 
 @media (max-width: 760px) {
-  .runs { --columns: 1fr auto; }
-  .runs [role="row"] > :is(:nth-child(2), :nth-child(5)) { display: none; }
+  .runs { --columns: minmax(0, 1fr) minmax(5rem, 32%); }
+  .runs [role="row"] { row-gap: var(--space-2); }
+  .identity { padding-block: 0; }
+  .cell { grid-area: 2 / 1 / auto / -1; }
+  .runs [role="cell"]:nth-child(5) { grid-area: 3 / 1; font: var(--type-micro); }
+  .runs [role="row"] > :nth-child(7) { display: inline-flex; grid-area: 3 / 2; justify-content: end; font: var(--type-micro); }
+  .ratio { grid-template-columns: 1fr; text-align: end; }
 }

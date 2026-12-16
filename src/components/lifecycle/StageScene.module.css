@@ -1,0 +1,6 @@
+.chain { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); border: var(--rule-hairline); border-radius: var(--radius-md); }
+.chain header { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+.chain header > span, .chain li > :first-child { color: var(--half-ink); }
+.chain li { display: grid; grid-template-columns: auto 1fr 1fr auto; align-items: center; gap: var(--space-2); padding: var(--space-2) 0; overflow-wrap: anywhere; }
+.chain li > :first-child { position: relative; }
+.chain li:not(:last-child) > :first-child::after { content: ""; position: absolute; top: 100%; left: 50%; height: var(--space-4); border-left: var(--rule-hairline); }

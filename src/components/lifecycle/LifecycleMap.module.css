@@ -13,7 +13,6 @@
   inset: calc((var(--node) - var(--node-dot)) / 2 - var(--size-hairline));
   box-shadow: 0 0 0 calc(var(--node-halo) - var(--size-hairline)) var(--bg-page), 0 0 0 var(--node-halo) var(--half-color-soft);
 }
-.building { cursor: default; }
 .building::before, .building:hover::before { inset: calc((var(--node) - var(--node-dot) + var(--size-hairline)) / 2); box-shadow: none; }
 .building::before { background: var(--bg-page); border: var(--size-stroke) dashed var(--text-faint); }
 .building[aria-current="true"]::before { border-style: solid; border-color: var(--text-main); }
@@ -27,35 +26,18 @@
 .number { position: absolute; left: 0; top: 0; pointer-events: none; }
 .labelledNumber { display: none; }
 
-.hint {
-  position: absolute;
-  left: 0;
-  bottom: var(--space-5);
-  z-index: 5;
-  transform: translateX(-50%);
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-sm);
-  background: var(--bg-inverted);
-  color: var(--text-on-inverted);
-  white-space: nowrap;
-}
-
 .chooser {
-  position: absolute;
-  left: 0;
-  top: var(--space-5);
-  z-index: 6;
+  z-index: 50;
   display: grid;
-  min-width: 12.5rem;
-  padding: var(--space-2) 0;
-  transform: translateX(-50%);
-  border: var(--rule-emphasis);
-  border-radius: var(--radius-md);
-  background: var(--bg-page);
-  box-shadow: var(--shadow-float);
+  width: min(21rem, calc(100vw - 2 * var(--space-3)));
+  max-height: var(--radix-popover-content-available-height);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: var(--space-2);
 }
-.chooser p { padding: var(--space-2) var(--space-4); border-bottom: var(--rule-hairline); }
-.chooser a { padding: var(--space-2) var(--space-4); }
+.chooser p, .chooser a { display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-3); }
+.chooser a { border-radius: var(--radius-md); }
+.chooser a:last-child { border-top: var(--rule-hairline); }
 .chooser a:hover { background: var(--bg-muted); }
 
 .mini { --node: var(--space-4); --node-dot: var(--size-dot); --node-halo: var(--space-1); }

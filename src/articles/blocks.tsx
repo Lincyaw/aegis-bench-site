@@ -1,5 +1,5 @@
 import { clsx } from 'clsx';
-import type { ComponentProps, ReactNode } from 'react';
+import { useContext, type ComponentProps, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LocaleLink } from '../i18n/LocaleRouting';
 import { Tag } from '../ui/content';
@@ -7,6 +7,7 @@ import { InfoHint } from '../ui/hint';
 import { MinusIcon, PlusIcon } from '../ui/icons';
 import content from '../ui/content.module.css';
 import styles from './blocks.module.css';
+import { BenchmarkContext } from './benchmarkContext';
 
 /* Blocks an editor writes in a document; each lays out its children the site's way. */
 
@@ -50,7 +51,15 @@ export function Versions({ children }: { children: ReactNode }) {
 }
 
 export function Version({ tag, date, children }: { tag: string; date: string; children: ReactNode }) {
-  return <li><span className="t-label">{tag}</span><span className="t-mono c-faint">{date}</span><span className="t-small c-muted">{children}</span></li>;
+  const { t } = useTranslation();
+  const current = useContext(BenchmarkContext)?.version === tag;
+  return (
+    <li aria-current={current ? 'true' : undefined}>
+      <span className="t-label">{tag}</span>
+      <span className="t-mono c-faint">{date}</span>
+      <span className="t-small c-muted">{current && <Tag accent>{t('benchmarks.current')}</Tag>} {children}</span>
+    </li>
+  );
 }
 
 /** Questions that open to their answers; the first is open. */

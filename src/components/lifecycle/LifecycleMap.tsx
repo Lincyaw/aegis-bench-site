@@ -1,10 +1,12 @@
+import * as Popover from '@radix-ui/react-popover';
 import { clsx } from 'clsx';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Half, Stage } from '../../api/types';
 import { LocaleLink } from '../../i18n/LocaleRouting';
-import { useLocalizedNavigate } from '../../i18n/localeContext';
-import { benchmarkPath } from '../../routes/site';
+import { benchmarkPath, stagePath } from '../../routes/site';
+import { Hint } from '../../ui/hint';
+import hint from '../../ui/hint.module.css';
 import { REDUCED_MOTION_QUERY, useMediaQuery } from '../../ui/media';
 import { stageName } from '../result/presentation';
 import { MAP, labelPlacement, lobePath, nodePlacement, numberOffset } from './loop';
@@ -17,8 +19,7 @@ export function LoopLobes() {
 }
 
 /**
- * The lifecycle loop as a map: clicking a stage with one benchmark opens it, a stage with several asks which, and a
- * stage still under construction only says so. Stages with a label show it; the others show their number.
+ * Each stage opens a list of the goals published there, including a link back to its numbered group.
  */
 export function LifecycleMap({ stages, labels }: { stages: Stage[]; labels: Record<string, StageLabel> }) {
   const { t } = useTranslation();
@@ -67,46 +68,43 @@ export function StageCaption({ stage, label }: { stage: Stage; label: StageLabel
   );
 }
 
-/** One stage on the map: it opens its benchmark, offers a choice among several, or says it is under construction. */
+/** Expose the same stage name and availability on touch, hover and keyboard focus. */
 export function StageNode({ stage, current = false, caption }: { stage: Stage; current?: boolean; caption?: ReactNode }) {
   const { t } = useTranslation();
-  const navigate = useLocalizedNavigate();
-  const [choosing, setChoosing] = useState(false);
-  const [hinting, setHinting] = useState(false);
   const name = stageName(stage);
-  const [only] = stage.benchmarks;
   const published = stage.benchmarks.length > 0;
+  const label = published
+    ? t('lifecycle.benchmarksAt', { stage: name, count: stage.benchmarks.length })
+    : t('lifecycle.stageBuilding', { stage: name });
   return (
     <div className={styles.stage} style={nodePlacement(stage.id)} data-half={stage.half}>
-      {published ? (
-        <button
-          type="button"
-          className={styles.node}
-          aria-current={current ? 'true' : undefined}
-          aria-label={t('lifecycle.stageWith', { stage: name, benchmarks: stage.benchmarks.map(benchmark => benchmark.name) })}
-          aria-expanded={stage.benchmarks.length > 1 ? choosing : undefined}
-          onClick={() => (stage.benchmarks.length === 1 ? navigate(benchmarkPath(only.id)) : setChoosing(!choosing))}
-        />
-      ) : (
-        <button
-          type="button"
-          className={clsx(styles.node, styles.building)}
-          aria-current={current ? 'true' : undefined}
-          aria-label={t('lifecycle.stageBuilding', { stage: name })}
-          onMouseEnter={() => setHinting(true)}
-          onMouseLeave={() => setHinting(false)}
-          onFocus={() => setHinting(true)}
-          onBlur={() => setHinting(false)}
-        />
-      )}
+      <Popover.Root>
+        <Hint content={label}>
+          <Popover.Trigger
+            className={clsx(styles.node, !published && styles.building)}
+            aria-current={current ? 'true' : undefined} aria-label={label}
+          />
+        </Hint>
+        <Popover.Portal>
+          <Popover.Content className={clsx(hint.popover, styles.chooser)} sideOffset={6} collisionPadding={12} aria-label={label}>
+            <p className="t-micro c-muted">{label}</p>
+            {stage.benchmarks.map(benchmark => (
+              <Popover.Close asChild key={benchmark.id}>
+                <LocaleLink to={benchmarkPath(benchmark.id)}>
+                  <span className="t-label">{benchmark.name}</span>
+                  <span className="t-small c-muted">{benchmark.summary}</span>
+                </LocaleLink>
+              </Popover.Close>
+            ))}
+            {published && (
+              <Popover.Close asChild>
+                <LocaleLink className="t-micro c-muted" to={stagePath(stage.id)}>{t('lifecycle.openStage', { stage: name })}</LocaleLink>
+              </Popover.Close>
+            )}
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover.Root>
       {caption}
-      {hinting && <span className={clsx(styles.hint, 't-micro')} role="tooltip">{t('lifecycle.stageBuilding', { stage: name })}</span>}
-      {choosing && (
-        <div className={styles.chooser} role="menu">
-          <p className="t-micro c-faint">{t('lifecycle.benchmarksAt', { stage: name, count: stage.benchmarks.length })}</p>
-          {stage.benchmarks.map(benchmark => <LocaleLink key={benchmark.id} role="menuitem" to={benchmarkPath(benchmark.id)} className="t-label">{benchmark.name}</LocaleLink>)}
-        </div>
-      )}
     </div>
   );
 }
