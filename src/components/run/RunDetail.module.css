@@ -6,7 +6,7 @@
 .links { display: flex; flex-wrap: wrap; gap: var(--space-5); }
 /* The column keeps to the list's width, so a long path is cut short instead of widening the page. */
 .output { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
-.summary { display: flex; align-items: center; gap: var(--space-4); }
+.summary { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
 .total { display: flex; align-items: center; gap: var(--space-1); }
 .summary > a { margin-left: auto; }
 
@@ -16,7 +16,7 @@
 .checkRow[aria-expanded="true"] { background: var(--row-chosen); }
 /* A title too long for a list squeezed by the detail pane keeps to one line; the pane shows it whole. */
 .checkTitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.checkDetail { display: grid; gap: var(--space-2); }
+.checkDetail { display: grid; gap: var(--space-2); overflow-wrap: anywhere; }
 
 .failedList li { display: grid; grid-template-columns: var(--size-dot) 1fr auto; gap: var(--space-3); align-items: start; padding: var(--space-3) 0; border-bottom: var(--rule-hairline); }
 .failedList button { white-space: nowrap; }
@@ -27,4 +27,6 @@
   .header { padding-top: 0; }
   .checks { --check-number: 2.25rem; --columns: var(--check-number) 1fr 4rem; }
   .checks .checkRow > :nth-child(3) { display: none; }
+  .failedList li { grid-template-columns: var(--size-dot) minmax(0, 1fr); }
+  .failedList button { grid-column: 2; justify-self: start; }
 }

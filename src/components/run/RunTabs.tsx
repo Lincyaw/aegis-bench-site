@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { RunDetail, TimelineLegend } from '../../api/types';
 import type { RunTab, RunView } from '../../routes/runRecords';
 import { Tab, TabRow } from '../../ui/navigation';
@@ -8,7 +9,12 @@ import { FailureTab, GradingTab, InputTab, OutputTab } from './RunDetail';
 export function RunTabRow<Tabs extends string>({ run, tabs, current, label, labelOf, onSelect, className }: {
   run: RunDetail; tabs: readonly Tabs[]; current: Tabs; label: string; labelOf: (tab: Tabs) => string; onSelect: (tab: Tabs) => void; className?: string;
 }) {
-  const counts: Partial<Record<string, number>> = { grading: run.grading.total, failure: run.failure?.failedChecks.length, trajectory: run.metrics.steps };
+  const { t } = useTranslation();
+  const counts: Partial<Record<string, string>> = {
+    grading: t('runs.grading.checkCount', { count: run.grading.total }),
+    failure: run.failure && t('runs.grading.checkCount', { count: run.failure.failedChecks.length }),
+    trajectory: t('benchmarks.steps', { count: run.metrics.steps }),
+  };
   return (
     <TabRow current={current} className={className} role="tablist" aria-label={label}>
       {tabs.map(tab => <Tab key={tab} id={tab} current={current} count={counts[tab]} onSelect={() => onSelect(tab)}>{labelOf(tab)}</Tab>)}
@@ -29,7 +35,7 @@ export function RunViewTab({ run, tab, view, legend, legendKey, source, filePath
   switch (tab) {
     case 'input': return <InputTab run={run} filePath={filePath} />;
     case 'output': return <OutputTab run={run} onStep={onStep} file={view.file} onFile={file => onView({ tab: 'output', file })} />;
-    case 'grading': return <GradingTab run={run} filePath={filePath} constructionPath={constructionPath} check={view.check} onCheck={onCheck} />;
+    case 'grading': return <GradingTab key={run.id} run={run} filePath={filePath} constructionPath={constructionPath} check={view.check} onCheck={onCheck} />;
     case 'failure': return <FailureTab run={run} onCheck={onCheck} onStep={onStep} />;
     case 'trajectory': return (
       <TrajectoryView

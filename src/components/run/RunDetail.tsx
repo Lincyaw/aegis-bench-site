@@ -1,4 +1,5 @@
 import { clsx } from 'clsx';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { RunDetail } from '../../api/types';
 import { useLocale } from '../../i18n/localeContext';
@@ -7,7 +8,7 @@ import { INSTRUCTION_PATH } from '../../routes/site';
 import { CodeView } from '../../ui/code';
 import { FactList } from '../../ui/content';
 import content from '../../ui/content.module.css';
-import { TextLink } from '../../ui/controls';
+import { TextLink, ToggleChip } from '../../ui/controls';
 import { languageOf } from '../../ui/highlight';
 import { InfoHint } from '../../ui/hint';
 import { DetailSplit, DropdownDetail } from '../../ui/split';
@@ -29,8 +30,10 @@ export function RunHeader({ run }: { run: RunDetail }) {
       <div className={styles.titleRow}>
         <VendorBadge model={run.model} />
         <h2 className="t-heading">{combinationName(run.model, run.harness)}</h2>
-        <span className="t-small c-muted">{t('runs.attempt', { attempt: run.attempt })}</span>
         <OutcomeBadge outcome={run.outcome} />
+        <span className="t-micro c-muted">{t(run.counted ? 'runs.included' : 'runs.omitted')}</span>
+        {run.inferredCount && <InfoHint label={t('runs.countingRule')}>{t('runs.grading.earlier')}</InfoHint>}
+        <span className="t-micro c-muted">{t(run.outcome !== 'failed' ? 'runs.failure.exempt' : run.failure?.review ? 'runs.failure.reviewed' : 'runs.failure.pending')}</span>
       </div>
       <p className="t-small c-muted">{run.task.id} {run.task.title} · {t('runs.attemptOf', { attempt: run.attempt, count: run.attemptCount })}</p>
       <RunMetrics run={run} />
@@ -125,6 +128,11 @@ export function ChecksGrading({ run, filePath, check, onCheck }: GradingBlockPro
   const { t } = useTranslation();
   const { grading } = run;
   const chosen = grading.checks.find(item => item.id === check);
+  const [onlyFailed, setOnlyFailed] = useState(false);
+  const visible = onlyFailed && grading.passCount < grading.total ? grading.checks.filter(item => !item.passed) : grading.checks;
+  const detail = (item: RunDetail['grading']['checks'][number]) => (
+    <CheckDetail check={item} reason={run.failure?.failedChecks.find(failed => failed.id === item.id)?.detail} filePath={filePath} />
+  );
   return (
     <>
       <div className={styles.summary}>
@@ -134,18 +142,26 @@ export function ChecksGrading({ run, filePath, check, onCheck }: GradingBlockPro
         </span>
         <span className="t-micro c-ok">{t('runs.grading.passed', { count: grading.passCount })}</span>
         {grading.total > grading.passCount && <span className="t-micro c-bad">{t('runs.grading.failed', { count: grading.total - grading.passCount })}</span>}
+        {grading.total > grading.passCount && (
+          <ToggleChip pressed={onlyFailed} onToggle={() => {
+            if (!onlyFailed && chosen?.passed) {
+              onCheck(undefined);
+            }
+            setOnlyFailed(!onlyFailed);
+          }}>{t('runs.grading.onlyFailed')}</ToggleChip>
+        )}
         <TextLink className="t-micro" href={grading.codeUrl}>{t('runs.grading.downloadCode')}</TextLink>
       </div>
       <DetailSplit
         title={chosen && <><span className="t-mono c-faint">{chosen.id}</span> {chosen.title}</>} onClose={() => onCheck(undefined)}
-        detail={chosen && <CheckDetail check={chosen} filePath={filePath} />}
+        detail={chosen && detail(chosen)}
         list={(
           <div className={clsx(table.table, styles.checks)} role="table" aria-label={t('runs.grading.checks')}>
             <div className={clsx(table.row, table.head, styles.checkRow, 't-micro c-faint')} role="row">
               <span role="columnheader">{t('runs.grading.id')}</span><span role="columnheader">{t('runs.grading.check')}</span>
               <span role="columnheader">{t('runs.grading.method')}</span><span role="columnheader">{t('runs.grading.result')}</span>
             </div>
-            {grading.checks.map(item => {
+            {visible.map(item => {
               const open = check === item.id;
               return (
                 <div key={item.id} role="row">
@@ -155,7 +171,7 @@ export function ChecksGrading({ run, filePath, check, onCheck }: GradingBlockPro
                     <span className="t-micro c-muted">{t(`runs.method.${item.method}`)}{item.samples ? t('runs.grading.samples', { count: item.samples }) : ''}</span>
                     <span className="t-micro"><OutcomeText outcome={item.passed ? 'passed' : 'failed'}>{t(`runs.outcome.${item.passed ? 'passed' : 'failed'}`)}</OutcomeText></span>
                   </button>
-                  <DropdownDetail open={open}><CheckDetail check={item} filePath={filePath} /></DropdownDetail>
+                  <DropdownDetail open={open}>{detail(item)}</DropdownDetail>
                 </div>
               );
             })}
@@ -167,11 +183,14 @@ export function ChecksGrading({ run, filePath, check, onCheck }: GradingBlockPro
 }
 
 /** What a check holds beyond its row: the rubric a model review follows, the code a script runs, and what this run produced. */
-export function CheckDetail({ check, filePath }: { check: RunDetail['grading']['checks'][number]; filePath: TaskFilePath }) {
+export function CheckDetail({ check, filePath, reason }: { check: RunDetail['grading']['checks'][number]; filePath: TaskFilePath; reason?: string }) {
   const { t } = useTranslation();
   return (
     <div className={styles.checkDetail}>
+      <p className="t-small">{check.title}</p>
       {check.rubric && <p className="t-small c-muted">{t('runs.grading.rubric', { rubric: check.rubric })}</p>}
+      {reason && <p className="t-small c-muted">{reason}</p>}
+      {check.observed && <p className={clsx('t-small', check.passed ? 'c-muted' : 'c-bad')}>{t('runs.grading.observed', { observed: check.observed })}</p>}
       {check.code && (
         <>
           <TextLink className="t-mono" to={filePath(check.code.path)}>{check.code.path}</TextLink>
@@ -179,7 +198,6 @@ export function CheckDetail({ check, filePath }: { check: RunDetail['grading']['
         </>
       )}
       {!check.code && !check.rubric && <p className="t-micro c-faint">{t('runs.grading.codeInPackage')}</p>}
-      {check.observed && <p className={clsx('t-micro', check.passed ? 'c-muted' : 'c-bad')}>{t('runs.grading.observed', { observed: check.observed })}</p>}
     </div>
   );
 }

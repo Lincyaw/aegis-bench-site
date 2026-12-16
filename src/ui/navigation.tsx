@@ -72,7 +72,7 @@ export function TabRow({ current, className, children, ...attributes }: { curren
  * A tab of a TabRow, the `current` one marked. A tab that is a link to its own address replaces the current entry of
  * the history; one that is a button belongs to a row with `role="tablist"`. `count` is the size of what it holds.
  */
-export function Tab({ id, current, count, children, ...target }: { id: string; current: string; count?: number; children: ReactNode } & ({ to: string } | { onSelect: () => void })) {
+export function Tab({ id, current, count, children, ...target }: { id: string; current: string; count?: number | string; children: ReactNode } & ({ to: string } | { onSelect: () => void })) {
   const content = <>{children}{count !== undefined && <span className={styles.count}>{count}</span>}</>;
   return 'to' in target
     ? <LocaleLink to={target.to} replace preventScrollReset data-tab={id} className={clsx(styles.tab, 't-small')} aria-current={id === current ? 'true' : undefined}>{content}</LocaleLink>
