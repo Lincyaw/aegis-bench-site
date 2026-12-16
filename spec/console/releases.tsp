@@ -43,12 +43,14 @@ model ReleaseContent {
   exampleRuns: string[];
 }
 
-/** How a release differs from the one that was current when it was drafted, or that it replaced. */
+/** A draft compares with the live release. History compares with the version each release replaced. */
 model ReleaseChanges {
   entrantsAdded: int32;
   entrantsRemoved: int32;
   exampleRunsAdded: int32;
   exampleRunsRemoved: int32;
+  /** The examples present in both versions changed their relative order. */
+  examplesReordered: boolean;
   summaryChanged: boolean;
 }
 
@@ -76,9 +78,29 @@ model ReleaseSummary {
   changes: ReleaseChanges;
 }
 
+/** Enough to identify an example without loading its trajectory. */
+model ReleaseExample {
+  ...EntrantKey;
+  id: string;
+  task: TaskRef;
+  attempt: int32;
+  outcome: RunOutcome;
+  batch: string;
+}
+
 model ReleaseDetail {
   ...ReleaseSummary;
   content: ReleaseContent;
+
+  /** The comparison and replacement target for publishing this saved content now. */
+  currentVersion: int32;
+  currentContent: ReleaseContent;
+  comparison: ReleaseChanges;
+  targetVersion: int32;
+  draftVersion?: int32;
+
+  /** Identifies the runs in either side of the comparison. */
+  examples: ReleaseExample[];
 }
 
 /** One benchmark with the release the public site shows and the draft in progress. */
@@ -95,7 +117,17 @@ model ReleaseOverview {
   recent: ReleaseSummary[];
 }
 
+model DraftUpdate {
+  savedAt: utcDateTime;
+  content: ReleaseContent;
+}
+
 model PublishRequest {
+  /** Use the exact content and replacement the editor confirmed. */
+  savedAt: utcDateTime;
+  currentVersion: int32;
+  targetVersion: int32;
+
   /** What the release changes, in a sentence or two, for the release history */
   @minLength(1)
   note: string;
@@ -127,27 +159,32 @@ interface ConsoleReleases {
   /** Replaces what a draft publishes */
   @put
   @route("/{releaseId}")
-  update(@path releaseId: string, @body content: ReleaseContent): ReleaseDetail | SignInRequiredError | ForbiddenError | NotFoundError | ReleaseConflictError | InvalidReleaseContentError;
+  update(@path releaseId: string, @body draft: DraftUpdate): ReleaseDetail | SignInRequiredError | ForbiddenError | NotFoundError | ReleaseConflictError | InvalidReleaseContentError;
 
   /** Drops a draft; the benchmark keeps its current release. Answers the benchmark's releases that remain. */
   @delete
   @route("/{releaseId}")
-  discard(@path releaseId: string): ReleaseSummary[] | SignInRequiredError | ForbiddenError | NotFoundError | ReleaseConflictError;
+  discard(@path releaseId: string, @query savedAt: utcDateTime): ReleaseSummary[] | SignInRequiredError | ForbiddenError | NotFoundError | ReleaseConflictError;
 
   /** Publishes a draft: the public site shows it from now on, and the release it replaces is superseded */
   @post
   @route("/{releaseId}/publish")
-  publish(@path releaseId: string, @body request: PublishRequest): ReleaseDetail | SignInRequiredError | ForbiddenError | NotFoundError | ReleaseConflictError;
+  publish(@path releaseId: string, @body request: PublishRequest): ReleaseDetail | SignInRequiredError | ForbiddenError | NotFoundError | ReleaseConflictError | InvalidReleaseContentError;
 
   /** Publishes a superseded release again, as a new version that restores it */
   @post
   @route("/{releaseId}/restore")
-  restore(@path releaseId: string, @body request: PublishRequest): ReleaseDetail | SignInRequiredError | ForbiddenError | NotFoundError | ReleaseConflictError;
+  restore(@path releaseId: string, @body request: PublishRequest): ReleaseDetail | SignInRequiredError | ForbiddenError | NotFoundError | ReleaseConflictError | InvalidReleaseContentError;
 }
 
 @route("/console/benchmarks/{benchmarkId}/releases")
 @useAuth(SessionCookie)
 interface ConsoleBenchmarkReleases {
+  /** Resolve an id before adding it. Distinguish a missing run from a run on a different benchmark. */
+  @get
+  @route("/example")
+  example(@path benchmarkId: string, @query run: string): ReleaseExample | SignInRequiredError | NotFoundError | InvalidReleaseContentError;
+
   /** The benchmark's releases: its draft, if any, then every version it published, newest first */
   @get list(@path benchmarkId: string): ReleaseSummary[] | SignInRequiredError | NotFoundError;
 

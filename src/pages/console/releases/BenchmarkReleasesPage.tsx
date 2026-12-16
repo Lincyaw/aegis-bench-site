@@ -49,7 +49,12 @@ export function BenchmarkReleasesPage() {
           const to = releasePath(benchmark.id, release.id);
           return (
             <div key={release.id} className={clsx(table.row, table.link)} role="row">
-              <span role="cell"><LocaleLink className={table.primary} to={to}><ReleaseVersion release={release} /></LocaleLink></span>
+              <span role="cell" className={styles.version}>
+                <LocaleLink className={table.primary} to={to}><ReleaseVersion release={release} /></LocaleLink>
+                {release.status === 'superseded' && (editing
+                  ? <LocaleLink className="t-micro c-muted" to={`${to}#restore`}>{t('console.benchmarkReleases.restore', { version: release.version })}</LocaleLink>
+                  : <span className="t-micro c-muted">{t('console.benchmarkReleases.permitted')}</span>)}
+              </span>
               <span role="cell"><ReleaseStatusTag status={release.status} /></span>
               <span role="cell" className="t-small">{release.note ?? NO_VALUE}</span>
               <span role="cell"><ReleaseChangesText changes={release.changes} /></span>

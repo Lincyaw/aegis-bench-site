@@ -1,4 +1,4 @@
-.page { display: grid; gap: var(--space-6); }
+.page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); overflow-wrap: anywhere; }
 .page > header { margin-bottom: 0; }
 
 .history { --columns: 8rem 6rem minmax(12rem, 1.6fr) minmax(10rem, 1.2fr) 6rem 9rem; }
@@ -6,10 +6,16 @@
 .history a:hover, .log a:hover { text-decoration: underline; text-underline-offset: var(--space-1); }
 
 .facts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+.version { display: grid; gap: var(--space-1); padding-block: var(--space-3); }
+.version > a + a { text-decoration: underline; text-underline-offset: var(--space-1); }
 .changes { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); }
 
 /* The draft's form adds no box: its sections sit in the page's grid like the ones outside it. */
 .form { display: contents; }
+.editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); padding: 0; border: 0; min-width: 0; margin: 0; }
+.lookup { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); }
+.lookup > label { flex: 1 1 16rem; min-width: 0; }
+.candidate { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); padding-bottom: var(--space-3); border-bottom: var(--rule-hairline); }
 .section { display: grid; gap: var(--space-3); }
 .summaries { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
 
@@ -18,7 +24,10 @@
 @media (max-width: 760px) {
   .summaries { grid-template-columns: minmax(0, 1fr); }
   .history { --columns: minmax(0, 1fr) auto; }
-  .history [role="row"] > :is(:nth-child(3), :nth-child(4), :nth-child(5), :nth-child(6)) { display: none; }
+  .history [role="row"] { gap: var(--space-2); }
+  .history [role="row"] > :is(:nth-child(3), :nth-child(4)) { grid-column: 1 / -1; }
+  .history [role="row"] > :nth-child(6) { justify-self: end; }
+  .version { padding-block: 0; }
   .log { --columns: minmax(0, 1fr) auto; }
   .log [role="row"] > :is(:nth-child(3), :nth-child(4)) { display: none; }
 }

@@ -1,9 +1,9 @@
 import { combinationKey } from '../api/constraints';
 import { localeValues } from '../api/schema';
-import type { EntrantKey, PublishedRelease, ReleaseChanges, ReleaseContent, ReleaseDetail, ReleaseStatus, ReleaseSummary } from '../api/types';
-import { benchmarkOf, benchmarkRef } from './benchmarks';
+import type { EntrantKey, PublishedRelease, PublishRequest, ReleaseChanges, ReleaseContent, ReleaseDetail, ReleaseExample, ReleaseStatus, ReleaseSummary } from '../api/types';
+import { benchmarkOf, benchmarkRef, taskRefOf } from './benchmarks';
 import { isSameCombination } from './catalog';
-import { openedIndexes } from './records';
+import { openedIndexes, recordedRunOf } from './records';
 import { rankingOf } from './results';
 
 /*
@@ -17,7 +17,7 @@ export interface ReleaseRecord extends Omit<PublishedRelease, 'status'> {
   benchmarkId: string;
   status: ReleaseStatus;
 
-  /** What the public site showed when the release was drafted or when it was published, which its changes are counted against */
+  /** For history, the content this release replaced. Drafts compare with the live version. */
   baseline: ReleaseContent;
 }
 
@@ -45,7 +45,15 @@ export function storedReleasesOf(benchmarkId: string): ReleaseRecord[] {
 
 /** A benchmark's releases: its draft first, if any, then every version it published, newest first. */
 export function releasesOf(benchmarkId: string): ReleaseRecord[] {
-  return storedReleasesOf(benchmarkId).toSorted((a, b) => b.version - a.version);
+  return storedReleasesOf(benchmarkId).toSorted((a, b) => {
+    if (a.status !== b.status) {
+      if (a.status === 'draft' || b.status === 'draft') {
+        return a.status === 'draft' ? -1 : 1;
+      }
+      return a.status === 'current' ? -1 : 1;
+    }
+    return Date.parse(b.updatedAt) - Date.parse(a.updatedAt) || b.version - a.version;
+  });
 }
 
 export function currentReleaseOf(benchmarkId: string): ReleaseRecord {
@@ -64,16 +72,18 @@ export function releaseById(releaseId: string): ReleaseRecord | undefined {
   return openedIndexes().benchmarks.flatMap(benchmark => releasesOf(benchmark.record.id)).find(release => release.id === releaseId);
 }
 
-export function changesOf(release: ReleaseRecord): ReleaseChanges {
-  const { content, baseline } = release;
+export function changesOf(content: ReleaseContent, baseline: ReleaseContent): ReleaseChanges {
   const keyOf = (entrant: EntrantKey) => combinationKey(entrant.modelId, entrant.harnessId);
   const entrants = new Set(content.entrants.map(keyOf));
   const before = new Set(baseline.entrants.map(keyOf));
+  const kept = content.exampleRuns.filter(id => baseline.exampleRuns.includes(id));
+  const previous = baseline.exampleRuns.filter(id => content.exampleRuns.includes(id));
   return {
     entrantsAdded: [...entrants].filter(key => !before.has(key)).length,
     entrantsRemoved: [...before].filter(key => !entrants.has(key)).length,
     exampleRunsAdded: content.exampleRuns.filter(runId => !baseline.exampleRuns.includes(runId)).length,
     exampleRunsRemoved: baseline.exampleRuns.filter(runId => !content.exampleRuns.includes(runId)).length,
+    examplesReordered: kept.some((id, index) => id !== previous[index]),
     summaryChanged: localeValues.some(locale => content.summary[locale] !== baseline.summary[locale]),
   };
 }
@@ -82,21 +92,58 @@ export function releaseSummaryOf(release: ReleaseRecord): ReleaseSummary {
   return {
     id: release.id, benchmark: benchmarkRef(release.benchmarkId), version: release.version, status: release.status,
     ...(release.note && { note: release.note }), author: release.author, updatedAt: release.updatedAt,
-    ...(release.restoresVersion && { restoresVersion: release.restoresVersion }), changes: changesOf(release),
+    ...(release.restoresVersion && { restoresVersion: release.restoresVersion }),
+    changes: changesOf(release.content, release.status === 'draft' ? currentReleaseOf(release.benchmarkId).content : release.baseline),
   };
 }
 
+export function releaseExampleOf(id: string): ReleaseExample {
+  const { benchmarkId, fact } = recordedRunOf(id);
+  return {
+    id, task: taskRefOf(benchmarkId, fact.taskId), modelId: fact.modelId, harnessId: fact.harnessId,
+    attempt: fact.attempt, outcome: fact.outcome, batch: fact.batch,
+  };
+}
+
+function targetOf(release: ReleaseRecord): number {
+  return release.status === 'superseded' ? nextVersionOf(release.benchmarkId) : release.version;
+}
+
 export function releaseDetailOf(release: ReleaseRecord): ReleaseDetail {
-  return { ...releaseSummaryOf(release), content: release.content };
+  const current = currentReleaseOf(release.benchmarkId);
+  const draft = draftOf(release.benchmarkId);
+  const ids = new Set([...current.content.exampleRuns, ...release.content.exampleRuns]);
+  return {
+    ...releaseSummaryOf(release), content: release.content, examples: [...ids].map(releaseExampleOf),
+    currentContent: current.content, currentVersion: current.version, comparison: changesOf(release.content, current.content),
+    targetVersion: targetOf(release), ...(draft && { draftVersion: draft.version }),
+  };
+}
+
+/** A stale confirmation must never replace a version or publish a revision the reader did not see. */
+export function stillMatches(release: ReleaseRecord, request: PublishRequest): boolean {
+  return request.savedAt === release.updatedAt && currentReleaseOf(release.benchmarkId).version === request.currentVersion && targetOf(release) === request.targetVersion;
 }
 
 /** Why a content cannot be published for a benchmark, or nothing when it can. */
 export function contentProblemOf(benchmarkId: string, content: ReleaseContent): string | undefined {
+  if (!content.entrants.length || localeValues.some(locale => !content.summary[locale].trim())) {
+    return 'A summary in each language and at least one combination are required.';
+  }
   const ranking = rankingOf(benchmarkId);
   const unranked = content.entrants.find(entrant => !ranking.some(ranked => isSameCombination(ranked, entrant)));
-  const foreign = content.exampleRuns.find(runId => openedIndexes().runs.get(runId)?.benchmarkId !== benchmarkId);
-  return unranked ? `${benchmarkId} did not rank ${unranked.modelId} in ${unranked.harnessId}`
-    : foreign ? `${foreign} is not a run of ${benchmarkId}` : undefined;
+  if (unranked) {
+    return `${benchmarkId} did not rank ${unranked.modelId} in ${unranked.harnessId}`;
+  }
+  const seen = new Set<string>();
+  for (const id of content.exampleRuns) {
+    const run = openedIndexes().runs.get(id);
+    if (!run || run.benchmarkId !== benchmarkId || seen.has(id) || !content.entrants.some(key => isSameCombination(key, run.fact))) {
+      return `Invalid example ${id} for ${benchmarkId}`;
+    }
+    seen.add(id);
+  }
+  return undefined;
 }
 
 /** The number a benchmark's next release takes. */

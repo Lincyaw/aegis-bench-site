@@ -4,7 +4,7 @@ import { useLocale } from '../i18n/localeContext';
 import { SITE_QUERY, api, languageHeader, nextPageOffset, responseBody } from './client';
 import { ApiError } from './errors';
 import type {
-  ChangelogQuery, CombinationScope, ConsoleRunQuery, ConsoleTaskQuery, HuntTrialQuery, Invitation, ModelTaskQuery, NewReport, ReleaseContent, ReportDraft,
+  ChangelogQuery, CombinationScope, ConsoleRunQuery, ConsoleTaskQuery, DraftUpdate, HuntTrialQuery, Invitation, ModelTaskQuery, NewReport, PublishRequest, ReportDraft,
   ReportEdit, ReportStatus, ReviewRequest, Role, RunEventQuery, SessionState, SettingsChange, SignInRequest, TableRowQuery, TaskOrder, TaskVersionRef,
 } from './types';
 
@@ -492,7 +492,11 @@ export function useRelease(releaseId: string) {
  * current releases.
  */
 export function refreshAfterRelease(queryClient: QueryClient) {
-  void queryClient.invalidateQueries({ predicate: query => query.queryKey[0] !== CONSOLE_QUERY || [RELEASES_QUERY, RELEASE_QUERY, WORKBENCH_QUERY].includes(String(query.queryKey[1])) });
+  // Returning to history must never paint an obsolete replacement target, even for the first frame.
+  const affected = ({ queryKey }: { queryKey: readonly unknown[] }) => queryKey[0] === SITE_QUERY
+    || (queryKey[0] === CONSOLE_QUERY && [RELEASES_QUERY, RELEASE_QUERY, WORKBENCH_QUERY].includes(String(queryKey[1])));
+  queryClient.removeQueries({ type: 'inactive', predicate: affected });
+  void queryClient.invalidateQueries({ predicate: affected });
 }
 
 export function useCreateDraft(benchmarkId: string) {
@@ -503,27 +507,48 @@ export function useCreateDraft(benchmarkId: string) {
   });
 }
 
+/** An explicit lookup before adding an id, without reading the run's files or trajectory. */
+export function useExampleLookup(benchmarkId: string) {
+  return useMutation({
+    mutationFn: (run: string) => responseBody(api.GET('/console/benchmarks/{benchmarkId}/releases/example', {
+      params: { path: { benchmarkId }, query: { run } },
+    })),
+  });
+}
+
+function refreshConflict(queryClient: QueryClient, error: Error) {
+  if (error instanceof ApiError && error.status === 409) {
+    refreshAfterRelease(queryClient);
+  }
+}
+
 export function useUpdateDraft(releaseId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (content: ReleaseContent) => responseBody(api.PUT('/console/releases/{releaseId}', { params: { path: { releaseId } }, body: content })),
-    onSuccess: () => refreshAfterRelease(queryClient),
+    mutationFn: (body: DraftUpdate) => responseBody(api.PUT('/console/releases/{releaseId}', { params: { path: { releaseId } }, body })),
+    onSuccess: saved => {
+      queryClient.setQueryData([CONSOLE_QUERY, RELEASE_QUERY, releaseId], saved);
+      refreshAfterRelease(queryClient);
+    },
+    onError: error => refreshConflict(queryClient, error),
   });
 }
 
 export function usePublishRelease(releaseId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (note: string) => responseBody(api.POST('/console/releases/{releaseId}/publish', { params: { path: { releaseId } }, body: { note } })),
+    mutationFn: (body: PublishRequest) => responseBody(api.POST('/console/releases/{releaseId}/publish', { params: { path: { releaseId } }, body })),
     onSuccess: () => refreshAfterRelease(queryClient),
+    onError: error => refreshConflict(queryClient, error),
   });
 }
 
 export function useRestoreRelease(releaseId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (note: string) => responseBody(api.POST('/console/releases/{releaseId}/restore', { params: { path: { releaseId } }, body: { note } })),
+    mutationFn: (body: PublishRequest) => responseBody(api.POST('/console/releases/{releaseId}/restore', { params: { path: { releaseId } }, body })),
     onSuccess: () => refreshAfterRelease(queryClient),
+    onError: error => refreshConflict(queryClient, error),
   });
 }
 
@@ -531,7 +556,8 @@ export function useRestoreRelease(releaseId: string) {
 export function useDiscardDraft(releaseId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => responseBody(api.DELETE('/console/releases/{releaseId}', { params: { path: { releaseId } } })),
+    mutationFn: (savedAt: string) => responseBody(api.DELETE('/console/releases/{releaseId}', { params: { path: { releaseId }, query: { savedAt } } })),
+    onError: error => refreshConflict(queryClient, error),
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: [CONSOLE_QUERY, RELEASE_QUERY, releaseId], exact: true });
       refreshAfterRelease(queryClient);

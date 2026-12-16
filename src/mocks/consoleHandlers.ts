@@ -14,7 +14,7 @@ import { filteredTrialsOf, huntById, huntOf, huntTrialOf, runHuntFindingsOf } fr
 import { combinationScopeOf, http, localeOf, pageOf, pageRangeOf, writtenIn } from './protocol';
 import { benchmarksPublishingModel, publishesRun } from './published';
 import { openedIndexes } from './records';
-import { contentProblemOf, createDraft, discardDraft, draftOf, makeCurrent, releaseById, releaseDetailOf, releaseSummaryOf, releasesOf, restoreRelease, updateDraft } from './releases';
+import { contentProblemOf, createDraft, discardDraft, draftOf, makeCurrent, releaseById, releaseDetailOf, releaseExampleOf, releaseSummaryOf, releasesOf, restoreRelease, stillMatches, updateDraft } from './releases';
 import { mayEdit, refusalFor } from './members';
 import { replayOf } from './replays';
 import { releaseOverview } from './workspace';
@@ -407,16 +407,19 @@ export const consoleHandlers = [
     if (release.status !== 'draft') {
       return response(409).json({ message: `release ${release.id} is ${release.status}; only a draft changes` });
     }
-    const content = await request.json();
+    const { content, savedAt } = await request.json();
+    await delay(160);
+    if (release !== draftOf(release.benchmarkId) || savedAt !== release.updatedAt) {
+      return response(409).json({ message: 'The draft has changed.' });
+    }
     const problem = contentProblemOf(release.benchmarkId, content);
     if (problem) {
       return response(422).json({ message: problem });
     }
-    await delay(160);
     return response(200).json(releaseDetailOf(updateDraft(release, content, user.account)));
   }),
 
-  http.delete('/console/releases/{releaseId}', async ({ cookies, params, response }) => {
+  http.delete('/console/releases/{releaseId}', async ({ cookies, params, query, response }) => {
     const user = sessionUserOf(cookies);
     if (!user) {
       return response(401).json(SIGN_IN_REQUIRED);
@@ -428,8 +431,8 @@ export const consoleHandlers = [
     if (!release) {
       return response(404).json({ message: `no release ${params.releaseId}` });
     }
-    if (release.status !== 'draft') {
-      return response(409).json({ message: `release ${release.id} is ${release.status}; only a draft is discarded` });
+    if (release.status !== 'draft' || query.get('savedAt') !== release.updatedAt) {
+      return response(409).json({ message: 'Only the confirmed draft can be discarded.' });
     }
     discardDraft(release);
     await delay(120);
@@ -451,9 +454,16 @@ export const consoleHandlers = [
     if (release.status !== 'draft') {
       return response(409).json({ message: `release ${release.id} is ${release.status}; only a draft is published` });
     }
-    const { note } = await request.json();
+    const input = await request.json();
     await delay(240);
-    return response(200).json(releaseDetailOf(makeCurrent(release, note, user.account)));
+    if (release !== draftOf(release.benchmarkId) || !stillMatches(release, input)) {
+      return response(409).json({ message: 'The draft or live version has changed.' });
+    }
+    const problem = contentProblemOf(release.benchmarkId, release.content);
+    if (problem || !input.note.trim()) {
+      return response(422).json({ message: problem ?? 'Add a release note.' });
+    }
+    return response(200).json(releaseDetailOf(makeCurrent(release, input.note.trim(), user.account)));
   }),
 
   http.post('/console/releases/{releaseId}/restore', async ({ cookies, params, request, response }) => {
@@ -471,9 +481,30 @@ export const consoleHandlers = [
     if (release.status !== 'superseded') {
       return response(409).json({ message: `release ${release.id} is ${release.status}; only a superseded release is restored` });
     }
-    const { note } = await request.json();
+    const input = await request.json();
     await delay(240);
-    return response(200).json(releaseDetailOf(restoreRelease(release, note, user.account)));
+    if (!stillMatches(release, input)) {
+      return response(409).json({ message: 'The publication target has changed.' });
+    }
+    const problem = contentProblemOf(release.benchmarkId, release.content);
+    if (problem || !input.note.trim()) {
+      return response(422).json({ message: problem ?? 'Add a release note.' });
+    }
+    return response(200).json(releaseDetailOf(restoreRelease(release, input.note.trim(), user.account)));
+  }),
+
+  http.get('/console/benchmarks/{benchmarkId}/releases/example', ({ cookies, params, query, response }) => {
+    if (!sessionUserOf(cookies)) {
+      return response(401).json(SIGN_IN_REQUIRED);
+    }
+    const id = query.get('run') ?? '';
+    const run = openedIndexes().runs.get(id);
+    if (!run) {
+      return response(404).json({ message: 'No such run.' });
+    }
+    return run.benchmarkId === params.benchmarkId
+      ? response(200).json(releaseExampleOf(id))
+      : response(422).json({ message: 'This run belongs to another benchmark.' });
   }),
 
   http.get('/console/benchmarks/{benchmarkId}/releases', ({ cookies, params, response }) => {
