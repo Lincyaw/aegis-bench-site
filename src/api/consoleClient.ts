@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient, useSuspenseInfiniteQuery, useSuspenseQueries, useSuspenseQuery, type QueryClient } from '@tanstack/react-query';
 import { useLocale } from '../i18n/localeContext';
 import { SITE_QUERY, api, languageHeader, nextPageOffset, responseBody } from './client';
+import { ApiError } from './errors';
 import type {
   ChangelogQuery, CombinationScope, ConsoleRunQuery, ConsoleTaskQuery, HuntTrialQuery, Invitation, ModelTaskQuery, NewReport, ReleaseContent, ReportDraft,
   ReportEdit, ReportStatus, ReviewRequest, Role, RunEventQuery, SessionState, SettingsChange, SignInRequest, TableRowQuery, TaskOrder, TaskVersionRef,
@@ -551,10 +552,26 @@ export function refreshAfterReport(queryClient: QueryClient, draft: ReportDraft)
   void queryClient.invalidateQueries({ queryKey: [CONSOLE_QUERY, REPORTS_QUERY] });
 }
 
+/** Refresh the saved revision on a conflict. The editor keeps the member's working copy separately. */
+function refreshConflictingReport(queryClient: QueryClient, reportId?: string) {
+  return (error: Error) => {
+    if (error instanceof ApiError && error.status === 409) {
+      void queryClient.invalidateQueries({ queryKey: [CONSOLE_QUERY, REPORTS_QUERY] });
+      if (reportId) {
+        void queryClient.invalidateQueries({ queryKey: [CONSOLE_QUERY, REPORT_QUERY, reportId] });
+      }
+      if (error.code === 'checks') {
+        void queryClient.invalidateQueries({ queryKey: [CONSOLE_QUERY, SETTINGS_QUERY] });
+      }
+    }
+  };
+}
+
 export function useCreateReport() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (report: NewReport) => responseBody(api.POST('/console/reports', { body: report })),
+    onError: refreshConflictingReport(queryClient),
     onSuccess: draft => refreshAfterReport(queryClient, draft),
   });
 }
@@ -563,6 +580,7 @@ export function useUpdateReport(reportId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (edit: ReportEdit) => responseBody(api.PUT('/console/reports/{reportId}', { params: { path: { reportId } }, body: edit })),
+    onError: refreshConflictingReport(queryClient, reportId),
     onSuccess: draft => refreshAfterReport(queryClient, draft),
   });
 }
@@ -570,7 +588,8 @@ export function useUpdateReport(reportId: string) {
 export function useSubmitReport(reportId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => responseBody(api.POST('/console/reports/{reportId}/submit', { params: { path: { reportId } } })),
+    mutationFn: (baseRevision: number) => responseBody(api.POST('/console/reports/{reportId}/submit', { params: { path: { reportId } }, body: { baseRevision } })),
+    onError: refreshConflictingReport(queryClient, reportId),
     onSuccess: draft => refreshAfterReport(queryClient, draft),
   });
 }
@@ -579,6 +598,7 @@ export function useReviewReport(reportId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (request: ReviewRequest) => responseBody(api.POST('/console/reports/{reportId}/reviews', { params: { path: { reportId } }, body: request })),
+    onError: refreshConflictingReport(queryClient, reportId),
     onSuccess: draft => refreshAfterReport(queryClient, draft),
   });
 }
@@ -587,7 +607,8 @@ export function useReviewReport(reportId: string) {
 export function useDiscardReport(reportId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => responseBody(api.DELETE('/console/reports/{reportId}', { params: { path: { reportId } } })),
+    mutationFn: (baseRevision: number) => responseBody(api.DELETE('/console/reports/{reportId}', { params: { path: { reportId }, query: { baseRevision } } })),
+    onError: refreshConflictingReport(queryClient, reportId),
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: [CONSOLE_QUERY, REPORT_QUERY, reportId], exact: true });
       void queryClient.invalidateQueries({ queryKey: [CONSOLE_QUERY, REPORTS_QUERY] });

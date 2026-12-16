@@ -3,11 +3,12 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import { useConsoleBenchmark, useConsoleUser, useCreateReport, useReportDrafts } from '../../../api/consoleClient';
-import { REPORT_SLUG_PATTERN } from '../../../api/constraints';
+import { REPORT_SLUG_LENGTH, REPORT_SLUG_PATTERN } from '../../../api/constraints';
 import { reportSourceOf, reportsIn } from '../../../articles/library';
 import { newReportSources } from '../../../articles/newReport';
 import { DraftTable } from '../../../components/report/DraftTable';
 import { ChangeFailure } from '../../../components/change/ChangeFailure';
+import { ConfirmChange } from '../../../components/change/ConfirmChange';
 import { ConsoleHeader } from '../../../components/shell/ConsoleHeader';
 import { LocaleLink } from '../../../i18n/LocaleRouting';
 import { useLocale, useLocalizedNavigate } from '../../../i18n/localeContext';
@@ -36,6 +37,7 @@ export function ReportListPage() {
       <ConsoleHeader crumbs={[{ label: benchmark.name, to: consoleBenchmarkPath(benchmark.id) }, { label: t('console.reports.title') }]} title={t('console.reports.title')} about={t('console.reports.about')} />
       <section className={styles.section}>
         <h2 className="t-heading">{t('console.reports.drafts')}</h2>
+        <p className="t-small c-muted">{t('console.reports.process')}</p>
         {drafts.length === 0 ? <p className="t-small c-muted">{t('console.reports.noDrafts')}</p> : <DraftTable benchmarkId={benchmark.id} drafts={drafts} />}
       </section>
       <section className={styles.section}>
@@ -83,20 +85,56 @@ export function ReviseButton({ benchmarkId, slug }: { benchmarkId: string; slug:
 /** Starts a new report under a directory name the author chooses, from documents naming the benchmark. */
 export function NewReportForm({ benchmarkId }: { benchmarkId: string }) {
   const { t } = useTranslation();
+  const locale = useLocale();
   const navigate = useLocalizedNavigate();
   const create = useCreateReport();
+  const drafts = useReportDrafts('');
   const [slug, setSlug] = useState('');
+  const [title, setTitle] = useState('');
+  const [confirming, setConfirming] = useState(false);
+  const existing = drafts.find(draft => draft.slug === slug);
+  const published = reportsIn(locale).find(report => report.slug === slug);
+  const valid = Boolean(title.trim()) && slug.length <= REPORT_SLUG_LENGTH && new RegExp(REPORT_SLUG_PATTERN).test(slug);
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const sources = newReportSources(benchmarkId, new Date().toISOString().slice(0, 10));
+    if (valid && !existing && !published && !create.isPending) {
+      create.reset();
+      setConfirming(true);
+    }
+  };
+  const confirm = () => {
+    const sources = newReportSources(benchmarkId, new Date().toISOString().slice(0, 10), { locale, title: title.trim() });
     create.mutate({ slug, sources }, { onSuccess: draft => navigate(consoleReportPath(benchmarkId, draft.id)) });
   };
   return (
     <form className={clsx(content.panel, styles.newReport)} onSubmit={submit}>
       <h2 className="t-heading">{t('console.reports.new.title')}</h2>
+      <TextField label={t('console.reports.new.name')} type="text" autoComplete="off" value={title} onChange={setTitle} />
       <TextField label={t('console.reports.new.slug')} type="text" autoComplete="off" value={slug} onChange={setSlug} pattern={{ regex: REPORT_SLUG_PATTERN, hint: t('console.reports.new.slugHint') }} />
-      <ChangeFailure error={create.error} reasons={{ 409: t('console.reports.slugTaken') }} />
-      <div><SubmitButton variant="solid" pending={create.isPending}>{t('console.reports.new.submit')}</SubmitButton></div>
+      {slug && <p className="t-mono c-muted">content/reports/{slug}/</p>}
+      {slug.length > REPORT_SLUG_LENGTH && <p role="alert" className="t-small c-bad">{t('console.reports.new.limit', { count: REPORT_SLUG_LENGTH })}</p>}
+      {existing ? (
+        <div className={styles.buttons} role="status">
+          <p className="t-small">{t('console.reports.slugTaken')} {existing.title[locale]} · r{existing.revision}</p>
+          <LocaleLink className="t-label" to={consoleReportPath(existing.benchmarkIds[0] ?? benchmarkId, existing.id)}>{t('console.reports.openRevision')}</LocaleLink>
+        </div>
+      ) : published ? (
+        <div className={styles.buttons} role="status">
+          <LocaleLink className="t-label" to={reportPath(slug)}>{t('console.reports.published')} · {published.title}</LocaleLink>
+          {published.kind === 'document' && <ReviseButton benchmarkId={benchmarkId} slug={slug} />}
+        </div>
+      ) : (
+        <div><SubmitButton variant="solid" pending={create.isPending} disabled={slug.length > REPORT_SLUG_LENGTH}>{t('console.reports.new.submit')}</SubmitButton></div>
+      )}
+      {confirming && !existing && !published && (
+        <ConfirmChange title={t('console.reports.new.confirm')} confirm={t('console.reports.new.submit')} pending={create.isPending}
+          onCancel={() => setConfirming(false)} onConfirm={confirm}>
+          <p className="t-label">{title.trim()}</p>
+          <p className="t-mono">content/reports/{slug}/</p>
+          <p className="t-small c-muted">{t('console.reports.new.context')}</p>
+          <ChangeFailure error={create.error} reasons={{ 409: t('console.reports.slugTaken') }} />
+        </ConfirmChange>
+      )}
     </form>
   );
 }

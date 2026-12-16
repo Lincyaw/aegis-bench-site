@@ -6,10 +6,15 @@ export class ApiError extends Error {
 
   /** The API's own account of the failure: its error body's message, else the whole body */
   readonly reason: string;
+  /** A stable cause for errors that share a status, independent of the message language. */
+  readonly code?: string;
 
   constructor(response: Response, body: unknown) {
     super(`${response.status} ${response.url}: ${JSON.stringify(body)}`);
     this.status = response.status;
+    if (typeof body === 'object' && body !== null && 'code' in body && typeof body.code === 'string') {
+      this.code = body.code;
+    }
     this.reason = typeof body === 'object' && body !== null && 'message' in body && typeof body.message === 'string' ? body.message : JSON.stringify(body);
   }
 }

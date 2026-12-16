@@ -538,6 +538,11 @@ model ReportDraftRecord {
   author: AccountName;
   updatedAt: utcDateTime;
 
+  /** Older files begin at revision one, with the author as the last editor */
+  @minValue(1)
+  revision?: int32;
+  updatedBy?: AccountName;
+
   /** When the draft was last submitted; absent for one never submitted */
   submittedAt?: utcDateTime;
 
@@ -545,6 +550,8 @@ model ReportDraftRecord {
   approvalsRequired: int32;
 
   checked: ReportCheck[];
+  /** Before individual checks were recorded the shared list applied to both languages */
+  selections?: ReportSelections;
   reviews: ReportReview[];
 }
 

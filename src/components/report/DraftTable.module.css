@@ -1,5 +1,5 @@
 .drafts { --columns: minmax(14rem, 2fr) 7rem 6rem 7rem 9rem; }
-.stacked { display: grid; gap: var(--space-px); min-width: 0; }
+.stacked { display: grid; gap: var(--space-px); min-width: 0; overflow-wrap: anywhere; padding-block: var(--space-2); }
 .stacked a:hover { text-decoration: underline; text-underline-offset: var(--space-1); }
 
 @media (max-width: 760px) {

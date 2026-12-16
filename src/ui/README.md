@@ -171,7 +171,7 @@
 | `TextLink` | 嵌在文字里的链接，末尾带箭头图标：去站内页面（`to`）、去别处（`href`，`external` 在新标签页打开）或执行一个动作（`onClick`，展开类的用 `expanded` 标出）；`className` 给文字样式 |
 | `SmallPill` | 小号胶囊按钮，代表几件事里的一件，例如任务的某次运行；用 `pressed` 或 `current` 标出选中，也可作 Radix 触发器 |
 | `BackButton` | 回到上一级的安静文字按钮，带向左的箭头图标 |
-| `SubmitButton` | 提交所在表单的按钮，实心或线框与 `Button` 相同；提交进行中变淡且不可点 |
+| `SubmitButton` | 提交所在表单的按钮，与 `Button` 共用实心或线框样式。两者均用 `disabled` 标记条件未满足，用 `pending` 标记请求进行中 |
 | `TextField` | 带标签的胶囊输入框，标签在上；可给出格式，浏览器在格式不符时拦下表单，提示写在框下 |
 | `TextArea` | 带标签的多行输入框；它是输入区而不是控件，所以用卡片的圆角 |
 | `ToggleChip` | 可单独开关的胶囊，用于多选；打开时带对勾 |

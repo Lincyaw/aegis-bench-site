@@ -1,8 +1,4 @@
-import remarkFrontmatter from 'remark-frontmatter';
-import remarkParse from 'remark-parse';
-import { unified } from 'unified';
-import { parseDocument } from 'yaml';
-import { ReportFrontmatter } from '../api/reportFrontmatter';
+import { readReportHeader } from '../api/reportHeader';
 import { localeValues } from '../api/schema';
 import type { ConsoleUser, NewReport, ReportDraft, ReportDraftRecord, ReportDraftSummary, ReportEdit, ReportReview, ReportSources, ReviewRequest } from '../api/types';
 import { hasBenchmark } from './benchmarks';
@@ -23,22 +19,10 @@ export function currentReports(): ReportDraftRecord[] {
   return reports;
 }
 
-/** A document's frontmatter as YAML text, or nothing when the document opens without one. */
-export function frontmatterTextOf(source: string): string | undefined {
-  const head = unified().use(remarkParse).use(remarkFrontmatter).parse(source).children[0];
-  return head?.type === 'yaml' ? head.value : undefined;
-}
-
 /** What is wrong with a document's frontmatter, if anything; a draft is saved only when nothing is. */
 export function frontmatterProblemOf(locale: string, source: string): string | undefined {
-  const text = frontmatterTextOf(source);
-  const document = text === undefined ? undefined : parseDocument(text);
-  const parsed = document && document.errors.length === 0 ? ReportFrontmatter.safeParse(document.toJS()) : undefined;
-  const unknown = parsed?.success ? parsed.data.benchmarks.find(benchmarkId => !hasBenchmark(benchmarkId)) : undefined;
-  return text === undefined ? `the ${locale} document opens without frontmatter`
-    : document?.errors.length ? `the ${locale} frontmatter is not YAML: ${document.errors[0].message}`
-    : !parsed?.success ? `the ${locale} frontmatter needs a title, a date (YYYY-MM-DD) and a summary`
-    : unknown ? `the ${locale} frontmatter names ${unknown}, which is not a benchmark` : undefined;
+  const { issue } = readReportHeader(source, hasBenchmark);
+  return issue ? `${locale} line ${issue.line}: invalid ${issue.field}` : undefined;
 }
 
 export function sourcesProblemOf(sources: ReportSources): string | undefined {
@@ -47,11 +31,11 @@ export function sourcesProblemOf(sources: ReportSources): string | undefined {
 
 /** The frontmatter of a document the store accepted, which is always well formed. */
 export function frontmatterOf(source: string) {
-  const text = frontmatterTextOf(source);
-  if (text === undefined) {
-    throw new Error('a document the store accepted has no frontmatter');
+  const { data } = readReportHeader(source, hasBenchmark);
+  if (!data) {
+    throw new Error('a document the store accepted has invalid frontmatter');
   }
-  return ReportFrontmatter.parse(parseDocument(text).toJS());
+  return data;
 }
 
 /** The reviews of a draft's last submission. */
@@ -76,6 +60,7 @@ export function reportSummaryOf(report: ReportDraftRecord, user: ConsoleUser): R
   return {
     id: report.id, slug: report.slug, ...reportMetadataOf(report),
     status: report.status, author: report.author, updatedAt: report.updatedAt, submittedAt: report.submittedAt,
+    revision: revisionOf(report), updatedBy: report.updatedBy ?? report.author,
     approvals: currentReviewsOf(report).filter(review => review.verdict === 'approve').length,
     approvalsRequired: report.status === 'draft' ? currentSettings().publication.reportReviewers : report.approvalsRequired,
     canReview: user.can.edit && reviewRefusalOf(report, user.account) === undefined,
@@ -87,6 +72,7 @@ export function reportSummaryOf(report: ReportDraftRecord, user: ConsoleUser): R
 export function reportDraftOf(report: ReportDraftRecord, user: ConsoleUser): ReportDraft {
   return {
     ...reportSummaryOf(report, user), sources: report.sources, checked: report.checked, reviews: report.reviews,
+    selections: report.selections ?? { 'zh-CN': report.checked, en: report.checked },
     canEdit: user.can.edit && report.status === 'draft',
   };
 }
@@ -106,9 +92,18 @@ export function reportBySlug(slug: string): ReportDraftRecord | undefined {
   return currentReports().find(report => report.slug === slug);
 }
 
+/** Legacy drafts start at revision one. Every successful write, including a review, advances the revision. */
+export function revisionOf(report: ReportDraftRecord): number {
+  return report.revision ?? 1;
+}
+
+function stamp(report: ReportDraftRecord, account: string) {
+  return { updatedBy: account, updatedAt: new Date().toISOString(), revision: revisionOf(report) + 1 };
+}
+
 /** The checks of the settings a draft has not ticked off. */
 export function uncheckedOf(report: ReportDraftRecord): string[] {
-  return currentSettings().publication.reportChecks.filter(check => !report.checked.includes(check));
+  return currentSettings().publication.reportChecks.filter(check => !localeValues.every(locale => (report.selections?.[locale] ?? report.checked).includes(check)));
 }
 
 export function createReport(report: NewReport, author: string): ReportDraftRecord {
@@ -121,24 +116,32 @@ export function createReport(report: NewReport, author: string): ReportDraftReco
   return record;
 }
 
-export function editReport(report: ReportDraftRecord, edit: ReportEdit): ReportDraftRecord {
+export function editReport(report: ReportDraftRecord, edit: ReportEdit, account: string): ReportDraftRecord {
   const checks = currentSettings().publication.reportChecks;
-  return Object.assign(report, { sources: edit.sources, checked: edit.checked.filter(check => checks.includes(check)), updatedAt: new Date().toISOString() });
+  const selections = {
+    'zh-CN': checks.filter(check => edit.selections['zh-CN'].includes(check)),
+    en: checks.filter(check => edit.selections.en.includes(check)),
+  };
+  const checked = checks.filter(check => localeValues.every(locale => selections[locale].includes(check)));
+  return Object.assign(report, { ...stamp(report, account), sources: edit.sources, checked, selections });
 }
 
-export function submitReport(report: ReportDraftRecord): ReportDraftRecord {
-  const now = new Date().toISOString();
+export function submitReport(report: ReportDraftRecord, account: string): ReportDraftRecord {
+  const saved = stamp(report, account);
   const { reportChecks, reportReviewers } = currentSettings().publication;
-  return Object.assign(report, { status: 'inReview', submittedAt: now, updatedAt: now, checked: [...reportChecks], approvalsRequired: reportReviewers });
+  return Object.assign(report, {
+    ...saved, status: 'inReview', submittedAt: saved.updatedAt, checked: [...reportChecks], approvalsRequired: reportReviewers,
+    selections: { 'zh-CN': [...reportChecks], en: [...reportChecks] },
+  });
 }
 
 /** Records a review: a request for changes returns the draft to its author, and enough approvals approve it. */
 export function reviewReport(report: ReportDraftRecord, request: ReviewRequest, reviewer: string): ReportDraftRecord {
-  const now = new Date().toISOString();
-  report.reviews.push({ reviewer, verdict: request.verdict, comment: request.comment, at: now });
+  const saved = stamp(report, reviewer);
+  report.reviews.push({ reviewer, verdict: request.verdict, comment: request.comment, at: saved.updatedAt });
   const approvals = currentReviewsOf(report).filter(review => review.verdict === 'approve').length;
   const status = request.verdict === 'requestChanges' ? 'draft' : approvals >= report.approvalsRequired ? 'approved' : 'inReview';
-  return Object.assign(report, { status, updatedAt: now });
+  return Object.assign(report, { status, ...saved });
 }
 
 export function discardReport(report: ReportDraftRecord) {

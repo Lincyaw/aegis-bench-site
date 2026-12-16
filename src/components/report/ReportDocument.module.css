@@ -1,10 +1,18 @@
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); }
 .inserts { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-left: auto; }
+.tools, .issue { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); overflow-wrap: anywhere; }
+.screen { height: min(62dvh, 50rem); overflow: auto; overscroll-behavior: contain; border: var(--rule-hairline); border-radius: var(--radius-md); background: var(--bg-muted); }
+.screen[data-fit="true"] { overflow: clip; }
+.frame { display: block; max-width: none; margin-inline: auto; border: 0; background: var(--bg-page); transform-origin: top left; }
+.frameContent { max-width: var(--measure-intro); margin: auto; }
+.diff { max-height: 35dvh; overflow: auto; padding: var(--space-3); border-radius: var(--radius-md); background: var(--bg-muted); font: var(--type-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.diff del { color: var(--accent-warning); }
+.diff ins { color: var(--accent-success); }
 
 /* The source and its preview side by side; either alone takes the row. */
 .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--space-4); }
 .columns:not([data-view="split"]) { grid-template-columns: minmax(0, 1fr); }
-.sourceColumn { display: grid; gap: var(--space-2); }
+.sourceColumn { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); overflow-wrap: anywhere; }
 .source {
   width: 100%;
   min-height: 36rem;

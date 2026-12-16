@@ -44,8 +44,14 @@ export function ButtonLink({ variant, size = 'large', className, children, ...ta
     : <a {...target} className={buttonClass(variant, size, className)}><ButtonContent variant={variant}>{children}</ButtonContent></a>;
 }
 
-export function Button({ variant, size = 'large', onClick, children }: { variant: ButtonVariant; size?: ButtonSize; onClick: () => void; children: ReactNode }) {
-  return <button type="button" className={buttonClass(variant, size)} onClick={onClick}><ButtonContent variant={variant}>{children}</ButtonContent></button>;
+export function Button({ variant, size = 'large', disabled, pending, onClick, children }: {
+  variant: ButtonVariant; size?: ButtonSize; disabled?: boolean; pending?: boolean; onClick: () => void; children: ReactNode;
+}) {
+  return (
+    <button type="button" className={buttonClass(variant, size)} onClick={onClick} disabled={disabled || pending} aria-busy={pending}>
+      <ButtonContent variant={variant}>{children}</ButtonContent>
+    </button>
+  );
 }
 
 /**

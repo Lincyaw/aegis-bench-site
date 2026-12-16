@@ -14,6 +14,13 @@ scalar EmailAddress extends string;
 @maxLength(120)
 scalar ReportCheck extends string;
 
+/** The part of the report a check attests to. A custom check applies to the whole document by default. */
+enum ReportCheckScope {
+  document,
+  citations,
+  numbers,
+}
+
 /** The workspace's name in the console, and what the public site gives as its contact. */
 model WorkspaceInfo {
   @minLength(1)
@@ -33,6 +40,9 @@ model PublicationRules {
   /** The checks every report's author ticks off before submitting it for review, in order */
   @maxItems(10)
   reportChecks: ReportCheck[];
+
+  /** Optional narrower scopes, keyed by the exact wording of a check */
+  checkScopes?: Record<ReportCheckScope>;
 }
 
 /** What an administrator sets. */

@@ -28,6 +28,18 @@ model ReportSources {
   en: string;
 }
 
+/** Checks that still apply to each language of a saved revision */
+model ReportSelections {
+  `zh-CN`: ReportCheck[];
+  en: ReportCheck[];
+}
+
+/** The revision the member read before saving, submitting or reviewing */
+model ReportVersion {
+  @minValue(1)
+  baseRevision: int32;
+}
+
 /** Where a draft stands: being written, waiting for reviewers, or approved and ready to commit. */
 enum ReportStatus {
   draft,
@@ -60,6 +72,8 @@ model ReportDraftSummary {
   status: ReportStatus;
   author: AccountName;
   updatedAt: utcDateTime;
+  updatedBy: AccountName;
+  revision: int32;
 
   /** When the draft was last submitted for review; absent for one never submitted */
   submittedAt?: utcDateTime;
@@ -85,8 +99,9 @@ model ReportDraft {
   /** Whether the member may change the draft now: they are an editor and it has not been submitted for review */
   canEdit: boolean;
 
-  /** The settings' checks the author has ticked off */
+  /** Checks complete in both languages, in the order used at submission */
   checked: ReportCheck[];
+  selections: ReportSelections;
 
   /** Every review, oldest first, across every submission */
   reviews: ReportReview[];
@@ -98,11 +113,13 @@ model NewReport {
 }
 
 model ReportEdit {
+  ...ReportVersion;
   sources: ReportSources;
-  checked: ReportCheck[];
+  selections: ReportSelections;
 }
 
 model ReviewRequest {
+  ...ReportVersion;
   verdict: ReviewVerdict;
 
   @maxLength(2000)
@@ -116,6 +133,7 @@ model ReviewRequest {
 @error
 model ReportConflictError {
   @statusCode _: 409;
+  code: "duplicate" | "revision" | "status" | "checks" | "review";
   message: string;
 }
 
@@ -150,7 +168,7 @@ interface ConsoleReports {
   /** Sends a draft to its reviewers once every check is ticked */
   @post
   @route("/{reportId}/submit")
-  submit(@path reportId: string): ReportDraft | SignInRequiredError | ForbiddenError | NotFoundError | ReportConflictError;
+  submit(@path reportId: string, @body version: ReportVersion): ReportDraft | SignInRequiredError | ForbiddenError | NotFoundError | ReportConflictError;
 
   /** One member's review: approvals up to the required number approve the draft, and a request for changes returns it to its author */
   @post
@@ -160,5 +178,5 @@ interface ConsoleReports {
   /** Drops a draft, such as one whose files are committed; answers the drafts that remain */
   @delete
   @route("/{reportId}")
-  discard(@path reportId: string): ReportDraftSummary[] | SignInRequiredError | ForbiddenError | NotFoundError;
+  discard(@path reportId: string, @query baseRevision: int32): ReportDraftSummary[] | SignInRequiredError | ForbiddenError | NotFoundError | ReportConflictError;
 }

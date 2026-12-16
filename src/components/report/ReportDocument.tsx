@@ -1,13 +1,16 @@
 import { clsx } from 'clsx';
 import { useRef, useState, type ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
+import { I18nextProvider, useTranslation } from 'react-i18next';
+import type { HeaderIssue } from '../../api/reportHeader';
 import { localeValues } from '../../api/schema';
 import type { Locale, ReportDraft, ReportSources } from '../../api/types';
-import { useLocale } from '../../i18n/localeContext';
+import { I18N } from '../../i18n/i18n';
+import { LocaleContext, useLocale } from '../../i18n/localeContext';
 import { dateTimeOf } from '../../i18n/locales';
 import { HintedHeading, Tag } from '../../ui/content';
 import content from '../../ui/content.module.css';
-import { Button, ButtonLink, SegmentedControl } from '../../ui/controls';
+import { ButtonLink, SegmentedControl, SmallPill, TextLink } from '../../ui/controls';
+import { ReportViewport, type ReportDevice } from './ReportViewport';
 import styles from './ReportDocument.module.css';
 
 /** How the editor lays out a document: its source beside its preview, or either alone. */
@@ -26,42 +29,90 @@ const INSERTS = [
  * A document in one language at a time, its source beside its preview or either alone, with blocks to insert while it
  * is editable. The page renders the preview of the language and format shown.
  */
-export function DocumentEditor({ fileOf, sources, editing, onChange, preview }: {
-  fileOf: (locale: Locale) => string; sources: ReportSources; editing: boolean; onChange: (sources: ReportSources) => void; preview: (source: string, format: 'md' | 'mdx') => ReactNode;
+export function DocumentEditor({ fileOf, sources, editing, onChange, preview, language, setLanguage, revision, issues }: {
+  fileOf: (locale: Locale) => string; sources: ReportSources; editing: boolean; onChange: (source: string) => void;
+  preview: (source: string, format: 'md' | 'mdx') => ReactNode;
+  language: Locale; setLanguage: (language: Locale) => void; revision: string; issues: Record<Locale, HeaderIssue | undefined>;
 }) {
   const { t } = useTranslation();
-  const [language, setLanguage] = useState<Locale>(useLocale());
   const [view, setView] = useState<EditorView>('split');
+  const [device, setDevice] = useState<ReportDevice>();
   const source = useRef<HTMLTextAreaElement>(null);
   const file = fileOf(language);
+  const focus = (start: number, end = start) => requestAnimationFrame(() => {
+    const area = source.current;
+    area?.focus();
+    area?.setSelectionRange(start, end);
+  });
+  const locate = (locale: Locale, line: number) => {
+    setLanguage(locale);
+    if (view === 'preview') {
+      setView('source');
+    }
+    const lines = sources[locale].split('\n');
+    const start = lines.slice(0, line - 1).reduce((count, text) => count + text.length + 1, 0);
+    focus(start, start + (lines[line - 1]?.length ?? 0));
+  };
   const insert = (snippet: string) => {
     const area = source.current;
     if (!area) {
       throw new Error('the toolbar shows only beside the source');
     }
     const text = sources[language];
-    onChange({ ...sources, [language]: `${text.slice(0, area.selectionStart)}${snippet}${text.slice(area.selectionEnd)}` });
+    const start = area.selectionStart;
+    onChange(`${text.slice(0, start)}${snippet}${text.slice(area.selectionEnd)}`);
+    const field = snippet.indexOf('""');
+    focus(start + (field < 0 ? snippet.indexOf('\n') + 1 : field + 1));
   };
+  const rendered = (
+    <LocaleContext.Provider value={language}>
+      <I18nextProvider i18n={I18N[language]}>
+        {preview(sources[language], file.endsWith('.md') ? 'md' : 'mdx')}
+      </I18nextProvider>
+    </LocaleContext.Provider>
+  );
   return (
     <>
       <div className={styles.toolbar}>
         <SegmentedControl label={t('console.report.language')} value={language} onChange={setLanguage} choices={localeValues.map(value => ({ value, label: t(`console.report.languages.${value}`) }))} />
         <SegmentedControl label={t('console.report.view')} value={view} onChange={setView} choices={EDITOR_VIEWS.map(value => ({ value, label: t(`console.report.views.${value}`) }))} />
-        {editing && view !== 'preview' && (
-          <div className={styles.inserts} role="group" aria-label={t('console.report.insert.label')}>
-            {INSERTS.map(entry => <Button key={entry.label} variant="quiet" onClick={() => insert(entry.snippet)}>{t(entry.label)}</Button>)}
+        <div className={styles.inserts}>
+          <SmallPill onClick={() => setDevice('desktop')}>{t('console.report.desktop')}</SmallPill>
+          <SmallPill onClick={() => setDevice('phone')}>{t('console.report.phone')}</SmallPill>
+        </div>
+      </div>
+      {localeValues.map(locale => {
+        const issue = issues[locale];
+        return issue && (
+          <div key={locale} role="alert" className={clsx(styles.issue, 't-small c-bad')}>
+            <span>{t(`console.report.languages.${locale}`)} · {t(`console.report.issue.${issue.field}`)} {issue.value}</span>
+            <TextLink onClick={() => locate(locale, issue.line)}>{t('console.report.locate', { line: issue.line })}</TextLink>
+          </div>
+        );
+      })}
+      <div className={styles.columns} data-view={view}>
+        {view !== 'preview' && (
+          <div className={styles.sourceColumn}>
+            {editing && (
+              <div className={styles.tools} role="group" aria-label={t('console.report.insert.label')}>
+                <span className="t-micro c-muted">{t('console.report.insert.label')}</span>
+                {INSERTS.map(entry => <SmallPill key={entry.label} onClick={() => insert(entry.snippet)}>{t(entry.label)}</SmallPill>)}
+              </div>
+            )}
+            <label className={styles.sourceColumn}>
+              <span className="t-mono c-faint">{file.slice(1)} · {revision}</span>
+              <textarea ref={source} className={styles.source} spellCheck={false} readOnly={!editing} value={sources[language]} onChange={event => onChange(event.target.value)} />
+            </label>
+          </div>
+        )}
+        {view !== 'source' && (
+          <div className={styles.sourceColumn}>
+            <span className="t-micro c-muted">{t('console.report.previewTitle', { language: t(`console.report.languages.${language}`), revision })}</span>
+            {rendered}
           </div>
         )}
       </div>
-      <div className={styles.columns} data-view={view}>
-        {view !== 'preview' && (
-          <label className={styles.sourceColumn}>
-            <span className="t-mono c-faint">{file.slice(1)}</span>
-            <textarea ref={source} className={styles.source} spellCheck={false} readOnly={!editing} value={sources[language]} onChange={event => onChange({ ...sources, [language]: event.target.value })} />
-          </label>
-        )}
-        {view !== 'source' && preview(sources[language], file.endsWith('.md') ? 'md' : 'mdx')}
-      </div>
+      {device && <ReportViewport device={device} setDevice={setDevice} language={language} revision={revision} close={() => setDevice(undefined)}>{rendered}</ReportViewport>}
     </>
   );
 }

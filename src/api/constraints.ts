@@ -62,6 +62,7 @@ export const EMAIL_PATTERN = openapi.components.schemas['Console.EmailAddress'].
 
 /** The form a report's directory name takes; the new-report form checks it. */
 export const REPORT_SLUG_PATTERN = openapi.components.schemas['Console.ReportSlug'].pattern;
+export const REPORT_SLUG_LENGTH = openapi.components.schemas['Console.ReportSlug'].maxLength;
 
 const PUBLICATION_RULES = openapi.components.schemas['Console.PublicationRules'].properties;
 
