@@ -41,7 +41,7 @@ export function stagePath(stageId: string): string {
   return `${BENCHMARKS_PATH}#${stageAnchor(stageId)}`;
 }
 
-/** What a leaderboard address names: the benchmark it opens on, its view, and the model whose rows it marks. */
+/** The benchmark, ranking and optional model filter. */
 export interface LeaderboardQuery {
   bench?: string;
   view: LeaderboardView;
@@ -51,7 +51,7 @@ export interface LeaderboardQuery {
 /** Every parameter the leaderboard keeps in its address, with the value the address leaves unsaid. */
 export const LEADERBOARD_PARAMS: AddressTable<LeaderboardQuery> = { bench: undefined, view: 'combination', model: undefined };
 
-/** The leaderboard, opened on one benchmark and marking one model's rows when given. */
+/** A model filter keeps the ranks from the selected full leaderboard. */
 export function leaderboardPath(query: Partial<LeaderboardQuery> = {}): string {
   return pathWithSearch(LEADERBOARD_PATH, searchOf(LEADERBOARD_PARAMS, query));
 }

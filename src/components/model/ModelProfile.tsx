@@ -11,7 +11,7 @@ import { formatScore, stageName } from '../result/presentation';
 import { ScoreBar } from '../result/ScoreBar';
 import styles from './ModelProfile.module.css';
 
-/** The model's best combination and rank on each benchmark; each row opens that benchmark's leaderboard with the model's rows marked. */
+/** Each benchmark uses its own metric. Open the original ranking scoped to this model. */
 export function Standings({ profile }: { profile: ModelProfile }) {
   const { t } = useTranslation();
   return (
@@ -29,7 +29,10 @@ export function Standings({ profile }: { profile: ModelProfile }) {
             <span role="cell" className="t-bench">{standing.benchmark.name}</span>
             <span role="cell" className="t-micro c-muted">{standing.bestHarness.name}</span>
             <span role="cell" className="t-small">{t('models.rank', { rank: standing.rank })} <span className="c-faint t-micro">/ {standing.entrants}</span></span>
-            <span role="cell" className={styles.score}><ScoreBar score={standing.score} /><span className="t-numeric">{formatScore(standing.score, standing.metric)}</span></span>
+            <span role="cell" className={styles.score}>
+              <span className="t-micro c-muted">{standing.metric.name}</span>
+              <span className="t-numeric">{formatScore(standing.score, standing.metric)}</span>
+            </span>
             <span role="cell" className={clsx(table.arrow, 't-micro')}>{t('models.standings.open')}<GoArrowIcon /></span>
           </LocaleLink>
         ))}
@@ -47,7 +50,7 @@ export function HarnessComparison({ profile }: { profile: ModelProfile }) {
       <div className={styles.harnesses}>
         {profile.harnessComparison.map(comparison => (
           <div key={comparison.benchmark.id} className={styles.harness} data-half={comparison.half}>
-            <p className="t-label">{comparison.benchmark.name}</p>
+            <p className="t-label">{comparison.benchmark.name} <span className="t-micro c-muted">{comparison.metric.name}</span></p>
             {comparison.scores.map(score => (
               <div key={score.harness.id} className={styles.harnessRow}>
                 <span className="t-micro c-muted">{score.harness.name}</span>

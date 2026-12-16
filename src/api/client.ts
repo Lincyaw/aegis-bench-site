@@ -77,11 +77,11 @@ export function nextPageOffset<Page extends { items: unknown[]; total: number }>
 }
 
 /** The ranking a page at a time: each further page asks only for the entries after those already loaded. */
-export function useLeaderboardPages(benchmarkId: string, view: LeaderboardView, pageSize: number) {
+export function useLeaderboardPages(benchmarkId: string, view: LeaderboardView, model: string | undefined, pageSize: number) {
   const locale = useLocale();
   return useSuspenseInfiniteQuery({
-    queryKey: ['leaderboard', benchmarkId, view, pageSize, locale],
-    queryFn: ({ pageParam }) => responseBody(api.GET('/benchmarks/{benchmarkId}/leaderboard', { params: { path: { benchmarkId }, query: { view, offset: pageParam, limit: pageSize }, header: languageHeader(locale) } })),
+    queryKey: ['leaderboard', benchmarkId, view, model, pageSize, locale],
+    queryFn: ({ pageParam, signal }) => responseBody(api.GET('/benchmarks/{benchmarkId}/leaderboard', { signal, params: { path: { benchmarkId }, query: { view, model, offset: pageParam, limit: pageSize }, header: languageHeader(locale) } })),
     initialPageParam: 0,
     getNextPageParam: nextPageOffset,
   });
