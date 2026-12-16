@@ -6,7 +6,7 @@
 .controls > :nth-child(3) { flex: 1; overflow-x: auto; scrollbar-width: none; }
 .position { flex: none; }
 
-.steps { display: grid; border-top: var(--rule-hairline); }
+.steps { display: grid; grid-template-columns: minmax(0, 1fr); border-top: var(--rule-hairline); }
 /* Clears the run detail tabs that stay at the top of the pane. */
 .step { border-bottom: var(--rule-hairline); scroll-margin-top: var(--anchor-gap); }
 .step:has(> .stepHead[aria-pressed="true"]) { background: var(--bg-tint); }

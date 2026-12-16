@@ -1,8 +1,10 @@
 /* A step's row: its fields side by side, the message taking the width that is left. */
 .summary { display: flex; flex: 1; align-items: baseline; gap: var(--space-2); min-width: 0; }
-.id { flex: none; min-width: var(--space-6); text-align: right; }
+.id { flex: none; min-width: 5ch; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.source { flex: none; max-width: 26%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.calls { display: inline-flex; align-items: baseline; gap: var(--space-1); max-width: 44%; min-width: 0; }
 /* The chip is outlined, so it stays clear on every surface its row takes: plain, hovered or opened. */
-.call { flex: none; padding: 0 var(--space-1); border: var(--rule-emphasis); border-radius: var(--radius-sm); color: var(--text-main); }
+.call { min-width: 0; overflow: hidden; padding: 0 var(--space-1); border: var(--rule-emphasis); border-radius: var(--radius-sm); color: var(--text-main); text-overflow: ellipsis; white-space: nowrap; }
 .passed { color: var(--accent-success); }
 .failed { color: var(--accent-warning); }
 /* The message is cut to the width the row leaves it, so its length never widens the row. */

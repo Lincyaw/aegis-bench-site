@@ -33,10 +33,14 @@ export function AtifStepSummary({ step, mark }: { step: TrajectoryStep; mark?: T
   return (
     <span className={styles.summary}>
       <span className={clsx(styles.id, 't-mono c-faint')}>{step.step_id}</span>
-      <span className="t-mono c-muted">{step.source}</span>
-      {step.tool_calls?.map(call => (
-        <span key={call.tool_call_id} className={clsx(styles.call, mark === 'submitPassed' && styles.passed, mark === 'submitFailed' && styles.failed, 't-mono')}>{call.function_name}</span>
-      ))}
+      <span className={clsx(styles.source, 't-mono c-muted')}>{step.source}</span>
+      {step.tool_calls?.length ? (
+        <span className={styles.calls}>
+          {step.tool_calls.map(call => (
+            <span key={call.tool_call_id} className={clsx(styles.call, mark === 'submitPassed' && styles.passed, mark === 'submitFailed' && styles.failed, 't-mono')}>{call.function_name}</span>
+          ))}
+        </span>
+      ) : null}
       <span className={clsx(styles.message, 't-small')}>{textOf(step.message).split('\n')[0]}</span>
     </span>
   );
