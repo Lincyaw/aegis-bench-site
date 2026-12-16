@@ -64,10 +64,16 @@ export function TaskTable({ benchmarkId, rows }: { benchmarkId: string; rows: Co
           <div key={row.id} className={clsx(table.row, table.link)} role="row">
             <span role="cell" className={styles.task}><LocaleLink to={to} className={clsx(table.primary, 't-label')}>{row.title}</LocaleLink><span className="t-mono c-faint">{row.id}</span></span>
             <span role="cell" className={styles.tags}>{row.tags.map(tag => <Tag key={tag}>{tag}</Tag>)}</span>
-            <span role="cell"><EntrantDots entrants={row.entrants} /></span>
+            <span role="cell" className={styles.task}>
+              <span className="t-micro c-muted">{t('console.tasks.combinations', { solved: row.entrants.filter(entrant => entrant.solved).length, total: row.entrants.length })}</span>
+              <EntrantDots entrants={row.entrants} />
+            </span>
             <span role="cell"><PassRate rate={row.result.passRate} /></span>
-            <span role="cell" className="t-numeric c-muted">{groupedNumber(locale, row.result.passed + row.result.failed)}</span>
-            <span role="cell" className="t-mono c-faint">{row.version}</span>
+            <span role="cell" className="t-numeric c-muted">
+              <span className={clsx(styles.mobile, 't-micro c-faint')}>{t('console.tasks.column.counted')}</span>
+              {groupedNumber(locale, row.result.passed)} / {groupedNumber(locale, row.result.passed + row.result.failed)}
+            </span>
+            <span role="cell" className="t-mono c-faint"><span className={styles.mobile}>{t('console.tasks.column.version')}</span>{row.version}</span>
           </div>
         );
       })}

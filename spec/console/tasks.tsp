@@ -14,9 +14,12 @@ enum TaskSpread {
   discriminating,
 }
 
-/** Whether a combination passed a task at least once. */
+/** A combination's attempts on this task. Only counted passes solve a task. */
 model EntrantMark {
   ...Combination;
+  runs: int32;
+  counted: int32;
+  passed: int32;
   solved: boolean;
 }
 

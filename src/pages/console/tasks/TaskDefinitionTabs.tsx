@@ -11,7 +11,7 @@ export function TaskGradingTab({ task, view }: { task: ConsoleTaskDetail; view: 
   const grading = useTaskGrading(task.benchmark.id, task.id);
   return (
     <TaskGradingDetail
-      grading={grading} open={view.check}
+      grading={grading} points={task.acceptance} open={view.check}
       onOpen={check => setParams(searchOf(TASK_PAGE_PARAMS, { ...view, tab: 'grading', check }), { replace: true, preventScrollReset: true })}
     />
   );

@@ -2,15 +2,19 @@
 .main, .aside, .section { display: grid; gap: var(--space-4); align-content: start; }
 .panel { gap: var(--space-3); padding: var(--space-5); }
 .prose { white-space: pre-wrap; }
-.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.chip { padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); background: var(--bg-muted); }
-.points > li { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); padding: var(--space-2) 0; border-top: var(--rule-hairline); }
+.tools > div, .points a { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: baseline; gap: var(--space-3); padding: var(--space-2) 0; border-top: var(--rule-hairline); overflow-wrap: anywhere; }
+.points a { grid-template-columns: minmax(2.5rem, auto) minmax(0, 1fr) auto; }
+.points a:hover { background: var(--bg-muted); }
+.points svg { width: var(--icon-small); height: var(--icon-small); color: var(--text-faint); }
+.find { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+.find label { flex: 1 1 12rem; min-width: 0; }
 
 .checks { border-top: var(--rule-hairline); }
 .checks > li { border-bottom: var(--rule-hairline); }
-.check { display: grid; grid-template-columns: 3rem minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); width: 100%; padding: var(--space-3) var(--space-4); text-align: left; }
+.check { display: grid; grid-template-columns: minmax(2.5rem, auto) minmax(0, 1fr); align-items: baseline; gap: var(--space-1) var(--space-3); width: 100%; padding: var(--space-3) var(--space-4); text-align: left; overflow-wrap: anywhere; }
+.check > :first-child, .points a > :first-child { max-width: 7rem; }
 .check[aria-expanded="true"] { background: var(--row-chosen); }
-.checkMeta { display: inline-flex; align-items: center; gap: var(--space-3); }
+.checkMeta { grid-column: 2; display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .references { border-top: var(--rule-hairline); }
 .references > li { border-bottom: var(--rule-hairline); }
 .reference { display: flex; align-items: center; gap: var(--space-3); }

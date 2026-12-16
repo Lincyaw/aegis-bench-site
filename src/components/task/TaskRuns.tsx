@@ -41,8 +41,9 @@ export function EntrantRunsRow({ benchmarkId, entrant }: { benchmarkId: string; 
       <span role="cell" className={styles.entrant}><ModelLabel model={entrant.model} /><span className="t-small c-muted">{entrant.harness.name}</span></span>
       <span role="cell" className={styles.runDots}>
         {entrant.runs.map(run => {
-          const label = t('console.task.runs.runOf', { attempt: run.attempt, outcome: t(`runs.outcome.${run.outcome}`) });
-          return <LocaleLink key={run.id} className={styles.runDot} to={consoleRunPath(benchmarkId, run.id)} title={label} aria-label={label}><OutcomeDot outcome={run.outcome} /></LocaleLink>;
+          const outcome = t(`runs.outcome.${run.outcome}`);
+          const label = t('console.task.runs.runOf', { attempt: run.attempt, outcome: run.counted ? outcome : t('console.task.runs.excluded', { outcome }) });
+          return <LocaleLink key={run.id} className={styles.runDot} data-counted={run.counted} to={consoleRunPath(benchmarkId, run.id)} title={label} aria-label={label}><OutcomeDot outcome={run.outcome} /></LocaleLink>;
         })}
       </span>
       <span role="cell" className="t-numeric">{result.passed}</span>
@@ -63,7 +64,14 @@ export function ValidationRow({ run }: { run: ValidationRun }) {
         <span className="t-label">{agent}</span>
         <InfoHint label={t('ui.about', { subject: agent })}>{t(`console.task.runs.agentNote.${run.agent}`)}</InfoHint>
       </span>
-      <OutcomeBadge outcome={run.outcome} />
+      <span className={styles.result}>
+        <span className="t-micro c-faint">{t('console.task.runs.expectation')}</span>
+        <span className="t-small">{t(run.agent === 'oracle' ? 'runs.outcome.passed' : 'runs.outcome.failed')}</span>
+      </span>
+      <span className={styles.result}>
+        <span className="t-micro c-faint">{t('console.task.runs.actual')}</span>
+        <OutcomeBadge outcome={run.outcome} />
+      </span>
       <Tag dashed={!run.expected}>{run.expected ? t('console.task.runs.expected') : t('console.task.runs.unexpected')}</Tag>
       <span className="t-mono c-faint">{run.version} · {dateTimeOf(locale, run.finishedAt)}</span>
     </li>

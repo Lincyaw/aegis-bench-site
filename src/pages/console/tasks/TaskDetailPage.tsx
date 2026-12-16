@@ -53,6 +53,7 @@ export function TaskDetailPage() {
         {task.spread && <Tag dashed>{t(`console.tasks.spread.${task.spread}`)}</Tag>}
         <EntrantDots entrants={task.entrants} />
         <span className="t-micro c-muted">{t('console.task.solvedBy', { solved: task.solvedEntrants, entrants: task.entrants.length })}</span>
+        <span className="t-micro c-muted">{t('console.task.passedOf', { passed: task.result.passed, counted: task.result.passed + task.result.failed })}</span>
         {view.model && (
           <CombinationScopeChip entrants={benchmark.entrants} scope={view} to={consoleTaskPath(benchmark.id, task.id, { ...view, model: undefined, harness: undefined })} />
         )}
@@ -73,7 +74,7 @@ export function TaskDetailPage() {
 
 export function TaskTabContent({ task, view }: { task: ConsoleTaskDetail; view: TaskPageView }) {
   switch (view.tab) {
-    case 'content': return <TaskContentTab task={task} />;
+    case 'content': return <TaskContentTab task={task} checkPath={check => consoleTaskPath(task.benchmark.id, task.id, { ...view, tab: 'grading', check })} />;
     case 'grading': return <TaskGradingTab task={task} view={view} />;
     case 'reference': return <TaskReferenceTab task={task} view={view} />;
     case 'runs': return <TaskRunsTab task={task} view={view} />;

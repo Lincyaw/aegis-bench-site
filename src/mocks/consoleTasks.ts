@@ -58,10 +58,15 @@ export function spreadOf(result: ResultCounts): TaskSpread | undefined {
 /** Whether each combination a scope keeps to, in ranking order, passed the task at least once. */
 export function entrantMarksOf(benchmarkId: string, taskId: string, scope: CombinationScope, locale: Locale): EntrantMark[] {
   const facts = taskFactsIn(benchmarkId, taskId, scope);
-  return rankingIn(benchmarkId, scope).map(({ modelId, harnessId }) => ({
-    model: modelRef(modelId, locale), harness: harnessRef(harnessId, locale),
-    solved: facts.some(fact => isSameCombination(fact, { modelId, harnessId }) && fact.outcome === 'passed'),
-  }));
+  return rankingIn(benchmarkId, scope).map(({ modelId, harnessId }) => {
+    const attempts = facts.filter(fact => isSameCombination(fact, { modelId, harnessId }));
+    const counted = attempts.filter(isCounted);
+    const passed = counted.filter(fact => fact.outcome === 'passed').length;
+    return {
+      model: modelRef(modelId, locale), harness: harnessRef(harnessId, locale),
+      runs: attempts.length, counted: counted.length, passed, solved: passed > 0,
+    };
+  });
 }
 
 export function taskRowOf(benchmarkId: string, task: TaskRecord, locale: Locale): ConsoleTaskRow {

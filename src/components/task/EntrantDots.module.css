@@ -1,2 +1,5 @@
+.group { display: inline-flex; align-items: center; gap: var(--space-2); }
 .dots { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .dot { display: inline-grid; }
+.empty { width: var(--size-dot); height: var(--size-dot); border: var(--size-stroke) dashed var(--text-faint); }
+.empty[data-excluded="true"] { border-radius: var(--radius-full); }
