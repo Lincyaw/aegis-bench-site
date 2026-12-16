@@ -3,9 +3,35 @@ import type { ConstructionList, ConstructionRecord, ConstructionSummary, Constru
 
 /** How many of a construction's versions and traffic classes are qualified and how many are not. */
 export function constructionTallyOf({ versions, trafficClasses }: ConstructionRecord): ConstructionTally {
-  const verdicts = [...versions, ...trafficClasses].map(item => item.qualified);
-  const qualified = verdicts.filter(Boolean).length;
-  return { qualified, unqualified: verdicts.length - qualified };
+  const versionsQualified = versions.filter(item => item.qualified).length;
+  const classesQualified = trafficClasses.filter(item => item.qualified).length;
+  const qualified = versionsQualified + classesQualified;
+  return { qualified, unqualified: versions.length + trafficClasses.length - qualified, versionsQualified, classesQualified };
+}
+
+/** Resolve the test's expectation independently of its recorded outcome and the two verdicts. */
+export function withExpectations(record: ConstructionRecord): ConstructionRecord {
+  const versions = new Map(record.versions.map(version => [version.id, version]));
+  const classes = new Map(record.trafficClasses.map(item => [item.id, item]));
+  const cells = record.cells.map((cell): ConstructionRecord['cells'][number] => {
+    if (cell.expected !== undefined) {
+      return cell;
+    }
+    const version = versions.get(cell.version);
+    const traffic = classes.get(cell.trafficClass);
+    if (!version || !traffic) {
+      throw new Error(`Unknown version or traffic class in ${cell.version}/${cell.trafficClass}`);
+    }
+    if (version.kind === 'fix' || traffic.kind === 'passToPass') {
+      return { ...cell, expected: 'allPass' };
+    }
+    if (traffic.visibleToAgent) {
+      return { ...cell, expected: version.kind === 'release' ? 'someFail' : 'observe' };
+    }
+    const target = version.kind === 'release' || (traffic.block !== undefined && version.block === traffic.block);
+    return { ...cell, expected: target ? 'allFail' : 'allPass' };
+  });
+  return { ...record, cells };
 }
 
 /** Where a task's construction stands: its first stage not yet passed, and each version's verdict. */

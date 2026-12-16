@@ -204,11 +204,21 @@ model ConstructionTrafficClass {
   samples: TrafficInput[];
 }
 
+/** Expected response for the intersection. A symptom on an isolated block has no detection requirement. */
+enum ConstructionExpectation {
+  allPass,
+  allFail,
+  someFail,
+  observe,
+}
+
 /** One traffic class on one version. */
 model ConstructionCell {
   version: string;
   trafficClass: string;
   result: TrafficCellResult;
+  /** Supplied on read for records predating explicit expectations. */
+  expected?: ConstructionExpectation;
   failed: int32;
   total: int32;
 
@@ -238,6 +248,8 @@ model ConstructionRecord {
 model ConstructionTally {
   qualified: int32;
   unqualified: int32;
+  versionsQualified: int32;
+  classesQualified: int32;
 }
 
 model TaskConstruction {
