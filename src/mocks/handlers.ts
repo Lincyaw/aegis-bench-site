@@ -12,6 +12,7 @@ import {
   benchmarksPublishingModel, publishedEntrantOf, publishedEntriesOf, publishedRecentRunsOf, publishedRunRefsOf, publishedShowingOf, publishedTaskComparisonOf, publishedTaskRuns, publishedTaskSummariesOf, publishesRun,
 } from './published';
 import { openedIndexes } from './records';
+import { currentReleaseOf } from './releases';
 import { reportHandlers } from './reportHandlers';
 import { runDetailOf } from './runs';
 import { currentSettings } from './settings';
@@ -33,7 +34,7 @@ export const publicHandlers = [
 
   http.get('/stages',({ request, response }) => {
     const locale = localeOf(request);
-    return response(200).json(stagesWithBenchmarks(locale), writtenIn(locale));
+    return response(200).json(stagesWithBenchmarks(locale, id => currentReleaseOf(id).content.summary[locale]), writtenIn(locale));
   }),
 
   http.get('/benchmarks', ({ request, response }) => {

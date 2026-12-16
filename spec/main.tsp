@@ -53,7 +53,7 @@ model Stage {
   summary: string;
 
   /** Benchmarks published at this stage; empty while the stage is under construction */
-  benchmarks: BenchmarkRef[];
+  benchmarks: BenchmarkIntroduction[];
 }
 
 enum MetricUnit {
@@ -132,11 +132,15 @@ model BenchmarkRef {
   shortName: string;
 }
 
-model BenchmarkSummary {
+model BenchmarkIntroduction {
   ...BenchmarkRef;
+  summary: string;
+}
+
+model BenchmarkSummary {
+  ...BenchmarkIntroduction;
   version: string;
   stage: StageRef;
-  summary: string;
   taskCount: int32;
   combinationCount: int32;
   runsPerTask: int32;
@@ -216,12 +220,20 @@ model RecentRun {
   timeline: TimelineStep[];
 }
 
+/** One observation in the example that introduces a benchmark, independent of any run. */
+model ChainObservation {
+  system: string;
+  symptom: string;
+  time: string;
+}
+
 /**
  * The data of a benchmark's page. Its prose (setting, evaluation, versions, citation, questions) is editorial
  * content the site keeps in its own documents, not data the API serves.
  */
 model BenchmarkDetail {
   ...BenchmarkSummary;
+  observationChain?: ChainObservation[];
   topFive: LeaderboardEntry[];
   timelineLegend: TimelineLegend;
 }

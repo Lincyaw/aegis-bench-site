@@ -50,12 +50,13 @@ export function matchesTaskSearch(task: TaskRef, q: string): boolean {
 }
 
 /** The eight stages, each with the benchmarks published at it. */
-export function stagesWithBenchmarks(locale: Locale): Stage[] {
+export function stagesWithBenchmarks(locale: Locale, summaryOf: (id: string) => string): Stage[] {
   const { catalog, benchmarks } = openedIndexes();
   return catalog.stages.map(stage => ({
     ...stageRef(stage.id, locale),
     summary: stage.summary[locale],
-    benchmarks: benchmarks.filter(benchmark => benchmark.record.stageId === stage.id).map(benchmark => benchmarkRef(benchmark.record.id)),
+    benchmarks: benchmarks.filter(benchmark => benchmark.record.stageId === stage.id)
+      .map(({ record }) => ({ ...benchmarkRef(record.id), summary: summaryOf(record.id) })),
   }));
 }
 
@@ -86,9 +87,11 @@ export function benchmarkSummary(benchmarkId: string, showing: BenchmarkShowing,
 }
 
 export function benchmarkDetail(benchmarkId: string, showing: BenchmarkShowing, locale: Locale): BenchmarkDetail {
-  const { action, change, submitPassed, submitFailed } = benchmarkOf(benchmarkId).record.timelineLegend;
+  const { timelineLegend, blocks } = benchmarkOf(benchmarkId).record;
+  const { action, change, submitPassed, submitFailed } = timelineLegend;
   return {
     ...benchmarkSummary(benchmarkId, showing, locale), topFive: showing.entries.slice(0, 5),
+    observationChain: blocks.observationChain?.map(({ system, symptom, time }) => ({ system: system[locale], symptom: symptom[locale], time })),
     timelineLegend: { action: action[locale], change: change[locale], submitPassed: submitPassed[locale], submitFailed: submitFailed[locale] },
   };
 }

@@ -7,8 +7,8 @@
     "updatedAt": "2026-09-30T08:00:00Z",
     "content": {
       "summary": {
-        "zh-CN": "依据监控指标与日志还原故障的传播链路，以链路节点的召回衡量定位的完整程度。",
-        "en": "Reconstruct how a fault spread from metrics and logs; node recall along the chain measures how complete the diagnosis is."
+        "zh-CN": "只读查询监控指标和日志，按从源头到下游的顺序提交故障传播链。",
+        "en": "Use read-only queries on metrics and logs, then report the fault propagation chain from its source downstream."
       },
       "entrants": [
         {

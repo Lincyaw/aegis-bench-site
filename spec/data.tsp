@@ -159,6 +159,14 @@ model FileViewRecord {
 
 /** The pages whose parts differ by benchmark, each with the blocks it is made of for this benchmark. */
 model BenchmarkBlocks {
+  /** An ordered, read-only example for a benchmark asking for a propagation chain */
+  @minItems(1)
+  observationChain?: {
+    system: TextByLocale;
+    symptom: TextByLocale;
+    time: string;
+  }[];
+
   /** The comparison of a task's runs, on the console's task page and the public run records alike */
   @minItems(1)
   @uniqueItems

@@ -45,6 +45,11 @@
   ],
   "passRule": "参考链路的节点全部召回且顺序一致，才判为通过；节点召回率另行计分。",
   "blocks": {
+    "observationChain": [
+      { "system": { "zh-CN": "订单数据库", "en": "Order database" }, "symptom": { "zh-CN": "连接耗尽", "en": "No connections left" }, "time": "14:03:12" },
+      { "system": { "zh-CN": "订单服务", "en": "Order service" }, "symptom": { "zh-CN": "请求超时", "en": "Request timeout" }, "time": "14:03:17" },
+      { "system": { "zh-CN": "查询网关", "en": "Query gateway" }, "symptom": { "zh-CN": "响应延迟", "en": "Slow response" }, "time": "14:03:21" }
+    ],
     "comparison": ["reply", "checks", "fileChanges", "trajectory"],
     "runOutput": ["reply", "fileChanges"]
   }
