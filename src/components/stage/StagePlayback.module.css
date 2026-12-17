@@ -9,8 +9,8 @@
 .track { position: relative; flex: 1; min-width: 4rem; }
 .rail { position: relative; height: var(--space-3); }
 .rail::before { content: ""; position: absolute; inset: 50% 0; height: var(--size-hairline); background: var(--bg-muted); }
-.done { position: absolute; top: 50%; left: 0; width: calc(var(--share, 0) * 100%); height: var(--size-stroke); margin-top: calc(-0.5 * var(--size-stroke)); background: var(--text-muted); }
-.thumb { position: absolute; top: 50%; left: calc(var(--share, 0) * 100%); width: var(--size-dot); height: var(--size-dot); margin: calc(-0.5 * var(--size-dot)) 0 0 calc(-0.5 * var(--size-dot)); border-radius: var(--radius-full); background: var(--text-main); }
+.done { position: absolute; top: 50%; left: 0; width: calc(var(--share, 0) * 100%); height: var(--size-stroke); margin-top: calc(-0.5 * var(--size-stroke)); background: var(--text-muted); transition: width var(--duration-base) var(--ease-out); }
+.thumb { position: absolute; top: 50%; left: calc(var(--share, 0) * 100%); width: var(--size-dot); height: var(--size-dot); margin: calc(-0.5 * var(--size-dot)) 0 0 calc(-0.5 * var(--size-dot)); border-radius: var(--radius-full); background: var(--text-main); transition: left var(--duration-base) var(--ease-out); }
 .milestone { position: absolute; top: 50%; left: calc(var(--at, 0) * 100%); display: grid; place-items: center; width: var(--space-3); height: var(--space-3); margin: calc(-0.5 * var(--space-3)) 0 0 calc(-0.5 * var(--space-3)); color: var(--accent-success); }
 .milestone svg { width: var(--icon-small); height: var(--icon-small); }
 .position { flex: none; font-size: var(--font-size-2xs); }

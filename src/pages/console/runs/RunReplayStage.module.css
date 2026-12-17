@@ -5,16 +5,41 @@
  */
 .stage { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; min-width: 0; }
 .hud { display: flex; align-items: center; gap: var(--space-4); min-width: 0; height: var(--space-10); overflow-x: auto; border-bottom: var(--rule-hairline); scrollbar-width: none; }
-.body { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); min-height: 0; }
-.body:has(> aside) { grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) minmax(0, 22rem); }
-.main { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; min-width: 0; min-height: 0; }
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) 0;
+  min-height: 0;
+  transition: grid-template-columns var(--duration-base) var(--ease-out);
+}
+.body[data-side] { grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) 22rem; }
+.side { display: grid; min-height: 0; overflow: clip; animation: slide-in var(--duration-base) var(--ease-out); }
+.side > aside { width: 22rem; }
+.side[inert] { animation: slide-out var(--duration-base) var(--ease-out) forwards; }
+@keyframes slide-in {
+  from { opacity: 0; transform: translateX(var(--space-1)); }
+}
+@keyframes slide-out {
+  to { opacity: 0; transform: translateX(var(--space-1)); }
+}
+.main { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; min-height: 0; }
+.terminal { display: grid; grid-template-rows: 1fr; animation: unfold var(--duration-base) var(--ease-out); }
+.terminalBody { min-height: 0; display: grid; grid-template-rows: auto auto; align-content: start; overflow: clip; }
+.terminal[inert] { animation: fold var(--duration-base) var(--ease-out) forwards; }
+@keyframes unfold {
+  from { grid-template-rows: 0fr; opacity: 0; }
+}
+@keyframes fold {
+  to { grid-template-rows: 0fr; opacity: 0; }
+}
 .scenes { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-height: 0; overflow: hidden; }
 .recorded { padding: var(--space-2) var(--space-4); overflow: auto; overscroll-behavior: contain; }
 /* A narrow window stacks the world over the stage and lets the window scroll; the terminal keeps its own height. */
 @media (max-width: 960px) {
   .stage { height: auto; }
-  .body, .body:has(> aside) { grid-template-columns: minmax(0, 1fr); }
+  .body, .body[data-side] { grid-template-columns: minmax(0, 1fr); }
   .body > :first-child { max-height: 14rem; border-right: 0; border-bottom: var(--rule-hairline); }
-  .body:has(> aside) > aside { max-height: 24rem; border-left: 0; border-top: var(--rule-hairline); }
-  .main { grid-template-rows: auto minmax(18rem, 50dvh) auto auto; }
+  .side { grid-template-rows: 1fr; animation-name: unfold; }
+  .side[inert] { animation-name: fold; }
+  .side > aside { width: auto; max-height: 24rem; border-left: 0; border-top: var(--rule-hairline); }
+  .main { grid-template-rows: auto minmax(18rem, 50dvh) auto; }
 }

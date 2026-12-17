@@ -1,3 +1,4 @@
+import { Presence } from '@radix-ui/react-presence';
 import { useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Footprint, RunSignals, StageCall, StepTotal, TimelineStep, Trajectory, World, WorldLayer } from '../../../api/types';
@@ -159,7 +160,7 @@ export function RunReplayStage(props: RunReplayStageProps) {
   return (
     <div className={styles.stage}>
       <div className={styles.hud}><StageHud now={now} before={before} layers={layers} /></div>
-      <div className={styles.body}>
+      <div className={styles.body} data-side={side}>
         <WorldBrowser
           layers={layers} layer={shownLayer?.id ?? ''} nodes={nodes} frame={frame} current={treeSelection}
           onLayer={value => props.onView({ layer: value })} onBrowse={onBrowse}
@@ -181,30 +182,34 @@ export function RunReplayStage(props: RunReplayStageProps) {
                   ? <StagePanes panes={panes} current={picked} />
                   : <div className={styles.recorded}><span className="t-small c-faint">{t('console.replay.stage.noFile')}</span></div>}
           </div>
-          {props.terminal && (
-            <>
-              <ResizeHandle
-                label={t('console.replay.stage.resizeTerminal')} orientation="horizontal" size={terminalHeight} min={TERMINAL_MIN} max={TERMINAL_MAX} grows="start"
-                onResize={setTerminalHeight} onReset={() => setTerminalHeight(TERMINAL_HEIGHT)}
-              />
-              <TerminalPanel calls={terminals} step={step} target={target?.call.step === step ? target : undefined}
-                height={terminalHeight} onClose={() => props.onTerminal(false)} />
-            </>
-          )}
+          <Presence present={props.terminal}>
+            <div className={styles.terminal} inert={!props.terminal}>
+              <div className={styles.terminalBody}>
+                <ResizeHandle
+                  label={t('console.replay.stage.resizeTerminal')} orientation="horizontal" size={terminalHeight} min={TERMINAL_MIN} max={TERMINAL_MAX} grows="start"
+                  onResize={setTerminalHeight} onReset={() => setTerminalHeight(TERMINAL_HEIGHT)}
+                />
+                <TerminalPanel calls={terminals} step={step} target={target?.call.step === step ? target : undefined}
+                  height={terminalHeight} onClose={() => props.onTerminal(false)} />
+              </div>
+            </div>
+          </Presence>
           {entry && (
             <AgentBadge mark={props.agentMark} toolCalls={now?.toolCalls ?? 0} entry={entry} calls={calls}
               changed={changedCalls} onScene={showScene} onTrajectory={showTrajectory}
               onCommand={(call, index) => { setTarget({ call, index }); props.onTerminal(true); }} />
           )}
         </section>
-        {side !== undefined && open.length > 0 && (
-          <SidePanel
-            tab={side} steps={trajectory.steps} current={step} plan={plan} node={camera} open={open}
-            onTab={value => props.onView({ side: value, raw: false })}
-            onClose={value => props.onView({ side: open.filter(tab => tab !== value).at(-1), raw: false })}
-            onStep={next => props.onView({ step: next })}
-          />
-        )}
+        <Presence present={side !== undefined}>
+          <div className={styles.side} inert={side === undefined}>
+            <SidePanel
+              tab={side ?? 'trajectory'} steps={trajectory.steps} current={step} plan={plan} node={camera} open={open}
+              onTab={value => props.onView({ side: value, raw: false })}
+              onClose={value => props.onView({ side: open.filter(tab => tab !== value).at(-1), raw: false })}
+              onStep={next => props.onView({ step: next })}
+            />
+          </div>
+        </Presence>
       </div>
       <StagePlayback
         timeline={props.timeline} steps={steps} current={step} playing={props.playing} speed={props.speed} times={clock.times}

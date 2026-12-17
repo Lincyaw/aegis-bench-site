@@ -12,6 +12,10 @@
 .command { transition: opacity var(--duration-base) var(--ease-out); }
 .command + .command { margin-top: var(--space-2); }
 .command:not([data-current]) { opacity: .5; }
+.command[data-current] .prompt { animation: arrive var(--duration-base) var(--ease-out); }
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(var(--space-1)); }
+}
 .line { white-space: pre-wrap; overflow-wrap: anywhere; font: var(--type-code); }
 .prompt { display: flex; gap: var(--space-2); color: var(--text-main); }
 .text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

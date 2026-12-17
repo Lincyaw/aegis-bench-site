@@ -7,7 +7,10 @@
 .path { border: 0; background: none; color: var(--text-muted); font: var(--type-mono); cursor: pointer; }
 .path:hover { color: var(--text-main); }
 .badge { padding: 0 var(--space-2); border: var(--rule-hairline); border-radius: var(--radius-full); }
-.body { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: var(--space-2) 0; }
+.body { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: var(--space-2) 0; animation: reveal var(--duration-fast) var(--ease-out); }
+@keyframes reveal {
+  from { opacity: 0; }
+}
 .file[data-unseen] .body { opacity: .55; }
 .note { margin: 0; padding: var(--space-3) var(--space-4); }
 .strip { display: flex; gap: var(--space-1); padding: var(--space-2) var(--space-4); overflow-x: auto; border-bottom: var(--rule-hairline); scrollbar-width: none; }
