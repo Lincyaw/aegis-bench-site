@@ -2,6 +2,7 @@ import type { Footprint, RecordedFileChange, World, WorldNode } from '../../api/
 import { linesOf } from '../../ui/highlight';
 import { aroundRows, type ContentRow } from '../replay/panel';
 import { enclosingFile } from './stage';
+import { isDrawn } from './scene';
 
 /** Keep a patch in the editor until the run opens a different file or another scene. */
 export function changesAtCamera(footprint: Footprint, step: number, nodes: ReadonlyMap<string, WorldNode>) {
@@ -11,7 +12,7 @@ export function changesAtCamera(footprint: Footprint, step: number, nodes: Reado
     return [];
   }
   if (latest.step < step && (
-    footprint.calls?.some(call => call.step > latest.step && call.step <= step && call.scene.type !== 'terminal')
+    footprint.calls?.some(call => call.step > latest.step && call.step <= step && isDrawn(call))
     || footprint.touches.some(touch => touch.step > latest.step && touch.step <= step && touch.kind !== 'seen'
       && enclosingFile(nodes, touch.node)?.content !== undefined)
   )) {

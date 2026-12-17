@@ -21,7 +21,8 @@ export interface TerminalPanelProps {
   calls: StageCall[];
 
   /** The calls of the step, drawn as current */
-  current: ReadonlySet<string>;
+  step: number;
+  target?: { call: StageCall; index: number };
   height: number;
   onClose: () => void;
 }
@@ -52,21 +53,26 @@ const Command = memo(function Command({ scene, current }: { scene: TerminalComma
   );
 });
 
-export function TerminalPanel({ calls, current, height, onClose }: TerminalPanelProps) {
+export function TerminalPanel({ calls, step, target, height, onClose }: TerminalPanelProps) {
   const { t } = useTranslation();
   const output = useRef<HTMLDivElement>(null);
   const entries = calls.flatMap(call => commandsOf(call).map((scene, index) => ({
-    scene, key: `${call.step} ${call.toolCallId} ${index}`, current: current.has(call.toolCallId),
+    scene, key: `${call.step} ${call.toolCallId} ${index}`, current: call.step === step,
+    selected: call === target?.call && index === target.index,
   })));
-  const session = entries.at(-1)?.scene.session;
+  const selected = entries.findIndex(entry => entry.selected);
+  const session = (entries[selected] ?? entries.at(-1))?.scene.session;
   const last = entries.at(-1)?.key;
   useEffect(() => {
     const panel = output.current;
-    const start = panel?.querySelector('[data-current]') ?? panel?.lastElementChild;
+    const start = panel?.children[selected] ?? panel?.querySelector('[data-current]') ?? panel?.lastElementChild;
     if (panel && start) {
       panel.scrollTop += start.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+      if (selected >= 0) {
+        panel.scrollIntoView({ block: 'nearest' });
+      }
     }
-  }, [last]);
+  }, [last, selected, target]);
   return (
     <section className={styles.panel} style={{ height }} aria-label={t('console.replay.stage.terminal')}>
       <div className={styles.head}>

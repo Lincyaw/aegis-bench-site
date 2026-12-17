@@ -11,7 +11,6 @@ import styles from './StagePanes.module.css';
 export interface StagePane {
   key: string;
   intent: string;
-  toolCallId: string;
   kind?: 'seen' | 'read' | 'write';
   scene: ReactNode;
 }
@@ -46,13 +45,12 @@ export function StagePanes({ panes, current }: { panes: StagePane[]; current?: n
   );
 }
 
-/** What a second or third pane leads with: what the call was for, and the call's id, which the first pane's caption carries. */
+/** Identify each additional pane without repeating raw call identifiers. */
 function PaneHead({ pane }: { pane: StagePane }) {
   return (
     <header className={styles.head}>
       <span className={styles.kind} data-kind={pane.kind} aria-hidden="true" />
       <span className={clsx(styles.intent, 't-small')}>{pane.intent}</span>
-      <span className={clsx(styles.call, 't-mono c-faint')}>{pane.toolCallId}</span>
     </header>
   );
 }

@@ -7,16 +7,14 @@
 .hud { display: flex; align-items: center; gap: var(--space-4); min-width: 0; height: var(--space-10); overflow-x: auto; border-bottom: var(--rule-hairline); scrollbar-width: none; }
 .body { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); min-height: 0; }
 .body:has(> aside) { grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) minmax(0, 22rem); }
-.main { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto; min-width: 0; min-height: 0; }
+.main { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; min-width: 0; min-height: 0; }
 .scenes { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-height: 0; overflow: hidden; }
 .recorded { padding: var(--space-2) var(--space-4); overflow: auto; overscroll-behavior: contain; }
-.badge { position: absolute; right: var(--space-4); bottom: calc(var(--space-10) + var(--space-3)); z-index: 2; }
 /* A narrow window stacks the world over the stage and lets the window scroll; the terminal keeps its own height. */
 @media (max-width: 960px) {
   .stage { height: auto; }
   .body, .body:has(> aside) { grid-template-columns: minmax(0, 1fr); }
   .body > :first-child { max-height: 14rem; border-right: 0; border-bottom: var(--rule-hairline); }
   .body:has(> aside) > aside { max-height: 24rem; border-left: 0; border-top: var(--rule-hairline); }
-  .main { grid-template-rows: auto minmax(18rem, 50dvh) auto auto auto; }
-  .badge { display: none; }
+  .main { grid-template-rows: auto minmax(18rem, 50dvh) auto auto; }
 }

@@ -1,22 +1,56 @@
-/* The badge floats over the stage's foot, in the glass the site gives what floats: a mark, a wrench, a count and a dot. */
-.badge {
-  display: inline-flex;
-  align-items: center;
+/* Anchor the assistant to the editor so that the trajectory and playback controls stay accessible. */
+.assistant {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  z-index: 2;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: end;
   gap: var(--space-2);
-  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+  max-width: calc(100% - 2 * var(--space-3));
+  max-height: calc(100% - 2 * var(--space-3));
+}
+.badge, .card {
   border: var(--rule-hairline);
-  border-radius: var(--radius-full);
   background: var(--bg-glass-strong);
   color: var(--text-main);
   box-shadow: var(--effect-shadow);
-  cursor: pointer;
   backdrop-filter: blur(var(--blur-glass));
-  transition: background-color var(--duration-fast) var(--ease-out), transform var(--duration-base) var(--ease-out);
+}
+.badge, .header, .row, .command { display: flex; align-items: center; gap: var(--space-2); }
+.badge {
+  flex: none;
+  min-height: var(--space-10);
+  max-width: min(24rem, 100%);
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+  border-radius: var(--radius-full);
+  font: var(--type-small);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
 }
 .badge:hover { background: var(--bg-muted); }
-.badge:active { transform: scale(.98); }
-.badge svg { width: var(--icon-small); height: var(--icon-small); color: var(--text-muted); }
-.count { font-size: var(--font-size-2xs); }
-.kind { width: var(--size-dot-sm); height: var(--size-dot-sm); border-radius: var(--radius-full); background: var(--text-faint); }
-.kind[data-kind="read"] { background: var(--replay-tool); }
-.kind[data-kind="write"] { background: var(--replay-edit); }
+.badge svg, .row svg { flex: none; width: var(--icon-small); height: var(--icon-small); color: var(--text-muted); }
+.badge > svg:last-child { transform: rotate(180deg); }
+.badge[aria-expanded="true"] > svg:last-child { transform: none; }
+.preview { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card {
+  width: 25rem;
+  max-width: 100%;
+  padding: var(--space-4);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--radius-lg);
+  background: var(--bg-panel);
+  overflow-wrap: anywhere;
+}
+.header > :last-child, .row .link, .command .link { flex: none; margin-left: auto; }
+.message { margin: var(--space-3) 0 0; font: var(--type-small); white-space: pre-wrap; }
+.call { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); margin-top: var(--space-3); }
+.link, .command { padding: 0; border: 0; background: none; cursor: pointer; text-align: left; }
+.link { color: var(--accent-success); font: var(--type-micro); }
+.card > .link { margin-top: var(--space-3); }
+.command { width: 100%; color: var(--text-muted); font: var(--type-mono); }
+.details { color: var(--text-muted); font: var(--type-micro); }
+.details summary { cursor: pointer; }
+.link:hover, .command:hover, .details summary:hover { color: var(--text-main); }

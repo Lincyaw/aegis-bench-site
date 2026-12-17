@@ -5,7 +5,7 @@ import { SceneFile, SceneFiles } from './FileScenes';
 import { ScenePlan, SceneSubagent } from './AgentScenes';
 import { SceneSearch } from './SearchScene';
 import { SceneSignals } from './SignalScenes';
-import { SceneRecord, SceneTopology } from './WorldScenes';
+import { SceneTopology } from './WorldScenes';
 
 /*
  * The scene each kind of call shows as. A call whose scene the mapper left out shows as recorded, and a shell's call
@@ -23,5 +23,4 @@ export const SCENES: { [T in DrawnScene]: ComponentType<SceneProps<SceneOf<T>>> 
   subagent: SceneSubagent,
   signals: SceneSignals,
   topology: SceneTopology,
-  record: SceneRecord,
 };

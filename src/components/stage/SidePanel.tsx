@@ -2,7 +2,7 @@ import { clsx } from 'clsx';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ReactNode } from 'react';
-import type { PlanScene, StageCall, TrajectoryStep } from '../../api/types';
+import type { PlanScene, TrajectoryStep } from '../../api/types';
 import { IconButton } from '../../ui/controls';
 import { NodeId } from '../../ui/name';
 import { CloseIcon, FileIcon, PlanIcon, StepListIcon } from '../../ui/icons';
@@ -13,8 +13,8 @@ import styles from './SidePanel.module.css';
 
 /*
  * The stage's side panel: the trajectory, the plan the agent kept, and the node the stage shows, each a tab that
- * opens and closes as an editor's do, the panel itself disappearing when the last one goes. A step's row says what its
- * calls were for, or what the agent wrote when they say nothing; the current step opens to every field as recorded.
+ * opens and closes as an editor's do. A step's row names its calls or previews its message. The current step opens
+ * to every field as recorded.
  */
 
 export interface SidePanelProps {
@@ -22,8 +22,6 @@ export interface SidePanelProps {
   steps: TrajectoryStep[];
   current: number;
 
-  /** The step's calls, by the steps they belong to */
-  callsOf: (step: number) => StageCall[];
   plan: PlanScene | undefined;
 
   /** The node the stage shows, which the node tab names */
@@ -40,38 +38,29 @@ const TAB_ICONS: Record<StageSideTab, ReactNode> = {
   node: <FileIcon />,
 };
 
-function StepRow({ step, calls, current, onStep }: { step: TrajectoryStep; calls: StageCall[]; current: boolean; onStep: (step: number) => void }) {
-  const intent = calls.find(call => call.intent)?.intent;
-  const message = textOf(step.message);
-  const text = intent ?? message.split('\n')[0];
+function StepRow({ step, current, onStep }: { step: TrajectoryStep; current: boolean; onStep: (step: number) => void }) {
+  const text = step.tool_calls?.map(call => call.function_name).join(', ') || textOf(step.message).trim().split('\n')[0] || step.source;
   return (
     <li className={styles.step} data-current={current || undefined}>
       <button type="button" className={styles.row} aria-current={current ? 'step' : undefined} onClick={() => onStep(step.step_id)}>
         <span className={clsx(styles.stepId, 't-mono c-faint')}>{step.step_id}</span>
-        <span className={clsx(styles.intent, 't-small')} data-message={intent ? undefined : ''}>{text}</span>
+        <span className={clsx(styles.intent, 't-small')} data-message={step.tool_calls?.length ? undefined : ''}>{text}</span>
       </button>
       {current && (
         <div className={styles.detail}>
-          {step.tool_calls?.map(call => (
-            <div key={call.tool_call_id} className={styles.call}>
-              <AtifFields record={call.arguments} agent={undefined} call={call} />
-            </div>
-          ))}
-          {step.observation?.results.map((result, index) => (
-            <pre key={index} className={clsx(styles.observation, 't-code')}>{textOf(result.content)}</pre>
-          ))}
+          <AtifFields record={step} />
         </div>
       )}
     </li>
   );
 }
 
-export function SidePanel({ tab, steps, current, callsOf, plan, node, open, onTab, onClose, onStep }: SidePanelProps) {
+export function SidePanel({ tab, steps, current, plan, node, open, onTab, onClose, onStep }: SidePanelProps) {
   const { t } = useTranslation();
   const rows = useRef<HTMLOListElement>(null);
   useEffect(() => {
     rows.current?.querySelector('[aria-current="step"]')?.scrollIntoView({ block: 'nearest' });
-  }, [current]);
+  }, [current, tab]);
   return (
     <aside className={styles.panel} aria-label={t('console.replay.stage.side.open')}>
       <div className={styles.tabs} role="tablist">
@@ -89,7 +78,7 @@ export function SidePanel({ tab, steps, current, callsOf, plan, node, open, onTa
       </div>
       {tab === 'trajectory' && (
         <ol ref={rows} className={styles.rows}>
-          {steps.map(step => <StepRow key={step.step_id} step={step} calls={callsOf(step.step_id)} current={step.step_id === current} onStep={onStep} />)}
+          {steps.map(step => <StepRow key={step.step_id} step={step} current={step.step_id === current} onStep={onStep} />)}
         </ol>
       )}
       {tab === 'plan' && (

@@ -13,7 +13,6 @@
 .kind[data-kind="read"] { background: var(--replay-tool); }
 .kind[data-kind="write"] { background: var(--replay-edit); }
 .intent { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.call { flex: none; font-size: var(--font-size-2xs); }
 
 /* A narrow stage stacks its panes rather than squeezing them side by side. */
 @media (max-width: 960px) {

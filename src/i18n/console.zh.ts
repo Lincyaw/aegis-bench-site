@@ -1070,7 +1070,12 @@ export const consoleZh = {
       closeTerminal: '收起终端',
       openTerminal: '展开终端',
       noTerminal: '到这一步还没有在终端里运行的命令。',
+      noFile: '尚未打开文件。',
       commandStatus: { pending: '仍在运行', missing: '未记录返回结果' },
+      assistant: {
+        name: '回放助手', collapse: '收起', total_one: '已调用工具 {{count}} 次', total_other: '已调用工具 {{count}} 次',
+        changes: '查看变更', scene: '查看场景', file: '查看文件', command: '定位到终端', details: '调用详情',
+      },
       exitCode: '退出码 {{code}}',
       duration: '{{seconds}} 秒',
       untitled: '这一步没有可以展示的调用。',

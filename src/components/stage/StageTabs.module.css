@@ -1,5 +1,5 @@
 /*
- * The line of tabs over the stage: the step's scenes, then the switch between the scene and the step as recorded. A tab
+ * The line of tabs over the stage: the step's scenes, then the trajectory and terminal controls. A tab
  * carries the way its call touched a node: a dot in the read colour or the write colour, or a dashed ring for what the
  * step only showed.
  */

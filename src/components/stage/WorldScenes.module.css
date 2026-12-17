@@ -24,8 +24,3 @@
 .edges { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0; padding: var(--space-2) var(--space-4); border-top: var(--rule-hairline); list-style: none; }
 .edge { font-size: var(--font-size-2xs); }
 .edge span { margin: 0 var(--space-1); }
-/* A call shown as recorded: its own fields under their own names. */
-.record { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
-.recordName { color: var(--text-main); }
-.recordIntent { margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.recordBody { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: var(--space-3) var(--space-4); }

@@ -11,15 +11,12 @@ import { changesAtCamera } from '../../../components/stage/revision';
 import { SCENES } from '../../../components/stage/scenes';
 import { isDrawn, type SceneProps } from '../../../components/stage/scene';
 import { SidePanel } from '../../../components/stage/SidePanel';
-import { StageCaption } from '../../../components/stage/StageCaption';
 import { StageHud } from '../../../components/stage/StageHud';
 import { StagePanes, type StagePane } from '../../../components/stage/StagePanes';
 import { StagePlayback } from '../../../components/stage/StagePlayback';
 import { StageTabs } from '../../../components/stage/StageTabs';
 import { tabName } from '../../../components/stage/tabName';
 import { TerminalPanel } from '../../../components/stage/TerminalPanel';
-import { textOf } from '../../../components/trajectory/steps';
-import { AtifFields } from '../../../components/trajectory/AtifStep';
 import { callsAt, cameraFiles, enclosingFile, kindOfCall, nodesOfScene, planUpTo, terminalsUpTo, totalsAt } from '../../../components/stage/stage';
 import { WorldBrowser } from '../../../components/stage/WorldBrowser';
 import type { StageSideTab } from '../../../routes/consoleReplay';
@@ -30,7 +27,7 @@ import styles from './RunReplayStage.module.css';
 /*
  * A run played as a developer would work through it: one layer of the world down the left for browsing, the step's
  * calls in the middle as files, searches and charts, the commands it ran in a terminal below, and the trajectory, the
- * plan and the open node in a side panel the reader opens from the badge. Every scene comes from the benchmark's
+ * plan and the open node in a separate side panel. Every scene comes from the benchmark's
  * mapper; the stage lays them out as the data says, and works out no scene of its own from a call's name.
  */
 
@@ -68,7 +65,7 @@ export interface RunReplayStageProps {
   playing: boolean;
   speed: ReplaySpeed;
   terminal: boolean;
-  onView: (change: { browse?: string; layer?: string; side?: StageSideTab; raw?: boolean; step?: number }) => void;
+  onView: (change: { browse?: string; layer?: string; side?: StageSideTab; tabs?: StageSideTab[]; raw?: boolean; step?: number }) => void;
   onPlay: (playing: boolean) => void;
   onSpeed: (speed: ReplaySpeed) => void;
   onTerminal: (open: boolean) => void;
@@ -76,7 +73,12 @@ export interface RunReplayStageProps {
 
 export function RunReplayStage(props: RunReplayStageProps) {
   const { t } = useTranslation();
-  const { layers, world, footprint, signals, totals, trajectory, frame, step, steps, browse, layer, side, open, raw } = props;
+  const { layers, world, footprint, signals, totals, trajectory, frame, step, steps, browse, layer } = props;
+  // Older links requested a raw record in the editor. Open that record in the trajectory.
+  const side = props.raw ? 'trajectory' : props.side;
+  const open = props.open.includes('trajectory') ? props.open : ['trajectory' as const, ...props.open];
+  const showTrajectory = () => props.onView({ side: 'trajectory', tabs: open, raw: false });
+  const [target, setTarget] = useState<{ call: StageCall; index: number }>();
   // Which of the step's scenes the reader picked, when the step makes more than one.
   const [selection, setSelection] = useState<{ step: number; index: number }>();
   const [revision, setRevision] = useState<number>();
@@ -97,7 +99,6 @@ export function RunReplayStage(props: RunReplayStageProps) {
   const shownLayer = layers.find(candidate => candidate.id === layerId) ?? layers[0];
   const nodes = useMemo(() => new Map(frame.nodes.map(node => [node.id, node])), [frame.nodes]);
   const terminals = useMemo(() => terminalsUpTo(footprint, step), [footprint, step]);
-  const currentCalls = useMemo(() => new Set(calls.map(call => call.toolCallId)), [calls]);
   const { now, before } = totalsAt(totals, step);
   const plan = planUpTo(footprint, step);
   const browsed = browse === undefined ? undefined : nodes.get(browse);
@@ -111,8 +112,10 @@ export function RunReplayStage(props: RunReplayStageProps) {
   const hasPatch = revisions.length > 0;
   const patch = hasPatch && (tab ?? 0) === 0 ? revisions[fileIndex] : undefined;
   // Keep terminal output and the original call in the trajectory. A patch replaces only its own editor pane.
-  const drawn = calls.filter(isDrawn).filter(call => !changes.some(set => set.step === step && set.toolCallId === call.toolCallId
-    && ['file', 'files', 'changeset', 'record'].includes(call.scene.type)));
+  const patches = changes.filter(set => set.step === step);
+  const changedCalls = new Set(patches.flatMap(set => set.toolCallId === undefined ? [] : [set.toolCallId]));
+  const drawn = calls.filter(isDrawn).filter(call => !changedCalls.has(call.toolCallId)
+    || !['file', 'files', 'changeset'].includes(call.scene.type));
   const picked = tab === undefined || patch ? undefined : tab - Number(hasPatch);
   const files = useMemo(() => drawn.length || hasPatch ? [] : cameraFiles(footprint, step, nodes), [drawn.length, hasPatch, footprint, step, nodes]);
   const shown = drawn[picked ?? 0];
@@ -120,18 +123,30 @@ export function RunReplayStage(props: RunReplayStageProps) {
   const camera = editor?.id ?? patch?.node ?? (shown && nodesOfScene(shown.scene)[0]);
   const treeSelection = camera && (enclosingFile(nodes, camera)?.id ?? camera);
   const sceneProps = (call: StageCall): SceneProps => ({
-    scene: call.scene, call, frame, world, footprint, signals, steps: trajectory.steps, step, moment, ticks,
+    scene: call.scene, frame, world, footprint, signals, step, moment, ticks,
     onStep: next => props.onView({ step: next }), onBrowse,
   });
   const panes: StagePane[] = drawn.map(call => {
     // The record maps each scene to the component that draws it, so the props are the scene's own by construction.
     const Scene = SCENES[call.scene.type] as ComponentType<SceneProps>;
     return {
-      key: `${call.step} ${call.toolCallId}`, intent: call.intent ?? tabName(call, t), toolCallId: call.toolCallId,
+      key: `${call.step} ${call.toolCallId}`, intent: tabName(call, t),
       kind: kinds[calls.indexOf(call)], scene: <Scene {...sceneProps(call)} />,
     };
   });
-  const message = textOf(entry?.message).trim() || entry?.tool_calls?.map(tool => tool.function_name).join(', ') || '';
+  const select = (index: number) => {
+    setSelection({ step, index });
+    props.onView({ browse: undefined, raw: false });
+  };
+  const showScene = (call: StageCall) => {
+    const change = patches.find(set => set.toolCallId === call.toolCallId);
+    if (change) {
+      setRevision(change.files[0].eventIndex);
+      select(0);
+    } else if (isDrawn(call)) {
+      select(drawn.indexOf(call) + Number(hasPatch));
+    }
+  };
   const tabs = drawn.length
     ? drawn.map((call, index) => ({ key: panes[index].key, label: tabName(call, t), title: panes[index].intent, kind: panes[index].kind }))
     : files.map(file => ({ key: file.id, label: file.label, title: file.id, kind: frame.history.get(file.id) }));
@@ -152,37 +167,41 @@ export function RunReplayStage(props: RunReplayStageProps) {
         <section className={styles.main} aria-label={t('console.replay.stage.scene')}>
           <StageTabs
             tabs={tabs} browsed={browsed} current={tab ?? 0}
-            onSelect={index => { setSelection({ step, index }); props.onView({ browse: undefined, raw: false }); }}
-            raw={raw} onRaw={value => props.onView({ raw: value })} terminal={props.terminal} onTerminal={() => props.onTerminal(!props.terminal)}
+            onSelect={select} trajectory={side === 'trajectory'}
+            onTrajectory={() => side === 'trajectory' ? props.onView({ side: undefined, raw: false }) : showTrajectory()}
+            terminal={props.terminal} onTerminal={() => props.onTerminal(!props.terminal)}
           />
           <div className={styles.scenes} key={editor?.id ?? (patch ? changes[0].step : step)}>
-            {raw && entry
-              ? <div className={styles.recorded}><AtifFields record={entry.observation ?? entry} agent={trajectory.agent.name} /></div>
-              : editor
-                ? <BrowsedNode node={editor} nodes={frame.nodes} />
-                : patch
-                  ? <ChangesetView files={revisions} nodes={nodes} world={world} footprint={footprint} step={changes[0].step}
-                      index={fileIndex} onSelect={index => setRevision(revisions[index].eventIndex)} />
-                  : panes.length > 0
-                    ? <StagePanes panes={panes} current={picked} />
-                    : <div className={styles.recorded}><span className="t-small c-faint">{t('console.replay.stage.untitled')}</span></div>}
+            {editor
+              ? <BrowsedNode node={editor} nodes={frame.nodes} />
+              : patch
+                ? <ChangesetView files={revisions} nodes={nodes} world={world} footprint={footprint} step={changes[0].step}
+                    index={fileIndex} onSelect={index => setRevision(revisions[index].eventIndex)} />
+                : panes.length > 0
+                  ? <StagePanes panes={panes} current={picked} />
+                  : <div className={styles.recorded}><span className="t-small c-faint">{t('console.replay.stage.noFile')}</span></div>}
           </div>
-          <StageCaption step={step} calls={calls} message={message} kinds={kinds} />
           {props.terminal && (
             <>
               <ResizeHandle
                 label={t('console.replay.stage.resizeTerminal')} orientation="horizontal" size={terminalHeight} min={TERMINAL_MIN} max={TERMINAL_MAX} grows="start"
                 onResize={setTerminalHeight} onReset={() => setTerminalHeight(TERMINAL_HEIGHT)}
               />
-              <TerminalPanel calls={terminals} current={currentCalls} height={terminalHeight} onClose={() => props.onTerminal(false)} />
+              <TerminalPanel calls={terminals} step={step} target={target?.call.step === step ? target : undefined}
+                height={terminalHeight} onClose={() => props.onTerminal(false)} />
             </>
+          )}
+          {entry && (
+            <AgentBadge mark={props.agentMark} toolCalls={now?.toolCalls ?? 0} entry={entry} calls={calls}
+              changed={changedCalls} onScene={showScene} onTrajectory={showTrajectory}
+              onCommand={(call, index) => { setTarget({ call, index }); props.onTerminal(true); }} />
           )}
         </section>
         {side !== undefined && open.length > 0 && (
           <SidePanel
-            tab={side} steps={trajectory.steps} current={step} callsOf={id => callsAt(footprint, id)} plan={plan} node={camera} open={open}
-            onTab={value => props.onView({ side: value })}
-            onClose={value => props.onView({ side: open.filter(tab => tab !== value).at(-1) })}
+            tab={side} steps={trajectory.steps} current={step} plan={plan} node={camera} open={open}
+            onTab={value => props.onView({ side: value, raw: false })}
+            onClose={value => props.onView({ side: open.filter(tab => tab !== value).at(-1), raw: false })}
             onStep={next => props.onView({ step: next })}
           />
         )}
@@ -192,12 +211,6 @@ export function RunReplayStage(props: RunReplayStageProps) {
         following={browse === undefined} onStep={next => props.onView({ step: next })} onPlay={props.onPlay} onSpeed={props.onSpeed}
         onFollow={following => props.onView({ browse: following ? undefined : camera, raw: false })}
       />
-      <div className={styles.badge}>
-        <AgentBadge
-          mark={props.agentMark} toolCalls={now?.toolCalls ?? 0} kind={kinds.find(kind => kind !== undefined)}
-          onOpen={() => props.onView({ side: side ?? 'trajectory' })}
-        />
-      </div>
     </div>
   );
 }

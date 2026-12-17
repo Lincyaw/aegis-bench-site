@@ -1,4 +1,4 @@
-import type { Footprint, RunSignals, StageCall, StageScene, StageSceneType, TrajectoryStep, World } from '../../api/types';
+import type { Footprint, RunSignals, StageCall, StageScene, StageSceneType, World } from '../../api/types';
 import type { ReplayFrame } from '../replay/frame';
 
 /*
@@ -9,13 +9,10 @@ import type { ReplayFrame } from '../replay/frame';
 export interface SceneProps<S extends StageScene = StageScene> {
   scene: S;
 
-  /** The call the scene was drawn for, which a scene shown as recorded reads */
-  call: StageCall;
   frame: ReplayFrame;
   world: World;
   footprint: Footprint;
   signals: RunSignals;
-  steps: TrajectoryStep[];
   step: number;
 
   /** The moment of the step, on the clock the world's signals keep */
@@ -31,10 +28,10 @@ export interface SceneProps<S extends StageScene = StageScene> {
   onBrowse: (node: string) => void;
 }
 
-/** The scenes the stage draws: a terminal call prints in the terminal below, and what the mapper gives no scene shows as recorded. */
-export type DrawnScene = Exclude<StageSceneType, 'terminal'>;
+/** The assistant holds plain tool records. The terminal holds commands. */
+export type DrawnScene = Exclude<StageSceneType, 'terminal' | 'record'>;
 
 /** Whether a call's scene is drawn above the terminal rather than printed in it. */
-export function isDrawn(call: StageCall): call is StageCall & { scene: Exclude<StageScene, { type: 'terminal' }> } {
-  return call.scene.type !== 'terminal';
+export function isDrawn(call: StageCall): call is StageCall & { scene: Extract<StageScene, { type: DrawnScene }> } {
+  return call.scene.type !== 'terminal' && call.scene.type !== 'record';
 }

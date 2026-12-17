@@ -1074,7 +1074,12 @@ export const consoleEn: ConsoleMessages = {
       closeTerminal: 'Hide the terminal',
       openTerminal: 'Show the terminal',
       noTerminal: 'No command has run in a terminal by the current step.',
+      noFile: 'No file is open.',
       commandStatus: { pending: 'Still running', missing: 'No result recorded' },
+      assistant: {
+        name: 'Replay assistant', collapse: 'Collapse', total_one: '{{count}} tool call so far', total_other: '{{count}} tool calls so far',
+        changes: 'View changes', scene: 'View scene', file: 'View file', command: 'Show in terminal', details: 'Call details',
+      },
       exitCode: 'Exit code {{code}}',
       duration: '{{seconds}} s',
       untitled: 'The current step has nothing the stage can show.',

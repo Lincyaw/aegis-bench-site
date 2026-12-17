@@ -1,15 +1,13 @@
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
-import type { RecordScene, TopologyScene, WorldNode } from '../../api/types';
-import { AtifFields } from '../trajectory/AtifStep';
+import type { TopologyScene, WorldNode } from '../../api/types';
 import { RestartIcon } from '../../ui/icons';
 import type { SceneProps } from './scene';
 import styles from './WorldScenes.module.css';
 
 /*
  * The layer a call acted on, drawn around the nodes it acted on: each node a box, the pods or parts it holds inside it,
- * and the edges between them, the call's own nodes marked. A call the mapper gives no scene shows as the trajectory
- * records it, its arguments and what it returned.
+ * and the edges between them, the call's own nodes marked.
  */
 
 /** The boxes of a layer: each node with what it holds, and the edges that run between two nodes of the layer. */
@@ -67,26 +65,6 @@ export function SceneTopology(props: SceneProps<TopologyScene>) {
           </li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-/** A call the mapper gives no scene of its own: its record as the trajectory keeps it. */
-export function SceneRecord({ call, steps }: SceneProps<RecordScene>) {
-  const step = steps.find(entry => entry.step_id === call.step);
-  const tool = step?.tool_calls?.find(entry => entry.tool_call_id === call.toolCallId);
-  const results = step?.observation?.results.filter(result => result.source_call_id === call.toolCallId
-    || (result.source_call_id === undefined && step.tool_calls?.length === 1));
-  return (
-    <div className={styles.record}>
-      <header className={styles.head}>
-        <span className={clsx(styles.recordName, 't-mono')}>{call.toolCallId}</span>
-        <span className={clsx(styles.recordIntent, 't-small c-muted')}>{call.intent ?? tool?.function_name}</span>
-      </header>
-      <div className={styles.recordBody}>
-        {tool && <AtifFields record={tool} call={tool} />}
-        {results?.map((result, index) => <AtifFields key={index} record={result} />)}
-      </div>
     </div>
   );
 }
