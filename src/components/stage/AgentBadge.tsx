@@ -22,13 +22,36 @@ interface AgentBadgeProps {
   onTrajectory: () => void;
 }
 
-/** Keep the disclosure open across playback, but never carry an earlier message into a new step. */
+/** Only the latest outgoing text participates in the fade, even when several steps are skipped. */
+function StepText({ text, className }: { text: string; className: string }) {
+  const [pair, setPair] = useState({ current: text, previous: '' });
+  if (pair.current !== text) {
+    setPair({ current: text, previous: pair.current });
+  }
+  return (
+    <span className={className}>
+      {pair.previous && (
+        <span className={styles.outgoing} key={pair.previous} aria-hidden="true"
+          onAnimationEnd={() => setPair({ current: text, previous: '' })}>
+          <span>{pair.previous}</span>
+        </span>
+      )}
+      {text && <span className={styles.incoming} key={text}>{text}</span>}
+    </span>
+  );
+}
+
+/** Keep the disclosure open across playback. */
 export function AgentBadge({ mark, toolCalls, entry, calls, changed, onScene, onCommand, onTrajectory }: AgentBadgeProps) {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const label = useRef<HTMLSpanElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    content.current?.scrollTo(0, 0);
+  }, [entry.step_id]);
   const message = entry.source === 'agent' ? textOf(entry.message).trim() : '';
   const preview = expanded ? t('console.replay.stage.assistant.collapse')
     : message || t('console.replay.stage.assistant.total', { count: toolCalls });
@@ -68,21 +91,21 @@ export function AgentBadge({ mark, toolCalls, entry, calls, changed, onScene, on
         {mark}
         <span ref={label} className={styles.label}>
           <span>
-            {!expanded && !message && <ToolIcon />}
-            <span className={styles.preview} key={preview}>{preview}</span>
+            {!expanded && !message && <ToolIcon key={entry.step_id} />}
+            <StepText className={styles.caption} text={preview} />
           </span>
         </span>
         <ChevronIcon />
       </button>
       <Presence present={expanded}>
         <section id={id} className={clsx(hint.popover, styles.card)} inert={!expanded} aria-label={t('console.replay.stage.assistant.name')}>
-          <div key={entry.step_id} className={styles.content}>
-            <header className={styles.header}>
+          <div ref={content} className={styles.content}>
+            <header key={entry.step_id} className={styles.header}>
               {mark}
               <span className="t-small">{t('console.replay.playback.step', { step: entry.step_id })}</span>
               <span className="t-micro c-muted">{t('console.replay.stage.toolCalls', { count: calls.length })}</span>
             </header>
-            {message && <p className={styles.message}>{message}</p>}
+            <StepText className={styles.message} text={message} />
             {calls.map(call => {
               const tool = entry.tool_calls?.find(candidate => candidate.tool_call_id === call.toolCallId);
               const patch = changed.has(call.toolCallId);
@@ -94,7 +117,7 @@ export function AgentBadge({ mark, toolCalls, entry, calls, changed, onScene, on
               const argument = scene.type === 'record' && tool && Object.values(tool.arguments).find(value => typeof value === 'string');
               const summary = call.intent || (file ? tabName(call, t) : argument);
               return (
-                <div key={call.toolCallId} className={styles.call}>
+                <div key={`${entry.step_id} ${call.toolCallId}`} className={styles.call}>
                   <div className={styles.row}>
                     <ToolIcon />
                     <span className="t-mono">{tool?.function_name ?? tabName(call, t)}</span>

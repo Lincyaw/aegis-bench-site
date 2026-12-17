@@ -12,7 +12,19 @@
 .command { transition: opacity var(--duration-base) var(--ease-out); }
 .command + .command { margin-top: var(--space-2); }
 .command:not([data-current]) { opacity: .5; }
-.command[data-current] .prompt { animation: arrive var(--duration-base) var(--ease-out); }
+.command[data-current] .text { animation: type-command calc(var(--step-motion) * .4) var(--reveal-text) backwards; }
+.command[data-current] .result { animation: print calc(var(--step-motion) * .5) var(--reveal-lines) calc(var(--step-motion) * .35) backwards; }
+.command[data-current] .meta { animation: arrive calc(var(--step-motion) * .2) var(--ease-out) calc(var(--step-motion) * .8) backwards; }
+.command[data-current] .prompt + .meta { animation-delay: calc(var(--step-motion) * .4); }
+@keyframes type-command {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}
+/* Reveal the first screen of lines at a readable pace even for very long logs. */
+@keyframes print {
+  from { clip-path: inset(0 0 100%); }
+  to { clip-path: inset(0 0 max(0%, 100% - 20rem)); }
+}
 @keyframes arrive {
   from { opacity: 0; transform: translateY(var(--space-1)); }
 }

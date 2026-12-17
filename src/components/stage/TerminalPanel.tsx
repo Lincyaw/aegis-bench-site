@@ -1,5 +1,5 @@
 import { clsx } from 'clsx';
-import { memo, useEffect, useRef } from 'react';
+import { memo, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { bundledLanguages, type BundledLanguage } from 'shiki/langs';
 import type { StageCall, TerminalCommand } from '../../api/types';
@@ -41,9 +41,13 @@ const Command = memo(function Command({ scene, current }: { scene: TerminalComma
         <span className="c-faint">$</span>
         <span className={styles.text}><LineText tokens={tokens?.[0]} text={first} />{rest !== undefined && ' …'}</span>
       </div>
-      {scene.output && scene.output.replace(/\n$/, '').split('\n').map((line, index) => (
-        <div key={index} className={clsx(styles.line, 't-code')} data-error={ERROR_LINE.test(line) || undefined}>{line || ' '}</div>
-      ))}
+      {scene.output && (
+        <div className={styles.result}>
+          {scene.output.replace(/\n$/, '').split('\n').map((line, index) => (
+            <div key={index} className={clsx(styles.line, 't-code')} data-error={ERROR_LINE.test(line) || undefined}>{line || ' '}</div>
+          ))}
+        </div>
+      )}
       <div className={clsx(styles.meta, 't-micro c-faint')}>
         {scene.status && <span>{t(`console.replay.stage.commandStatus.${scene.status}`)}</span>}
         {scene.exitCode !== undefined && <span data-exit={scene.exitCode === 0 ? 'ok' : 'bad'}>{t('console.replay.stage.exitCode', { code: scene.exitCode })}</span>}
@@ -63,7 +67,7 @@ export function TerminalPanel({ calls, step, target, height, onClose }: Terminal
   const selected = entries.findIndex(entry => entry.selected);
   const session = (entries[selected] ?? entries.at(-1))?.scene.session;
   const last = entries.at(-1)?.key;
-  useEffect(() => {
+  useLayoutEffect(() => {
     const panel = output.current;
     const start = panel?.children[selected] ?? panel?.querySelector('[data-current]') ?? panel?.lastElementChild;
     if (panel && start) {

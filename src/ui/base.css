@@ -68,6 +68,10 @@
   --ease-out: cubic-bezier(.3, .8, .2, 1);
   /* A selection arriving at its choice: a damped spring (ω 14, ζ 0.75), 0.58s, overshooting 2.8% before it settles. */
   --duration-spring: .58s;
+  /* Discrete reveals advance by glyphs for commands and by lines for their output. */
+  --step-motion: var(--duration-spring);
+  --reveal-text: steps(24, end);
+  --reveal-lines: steps(10, end);
   --ease-spring: linear(0, .095, .305, .49, .633, .74, .817, .873, .914, .944, .967, .984, 1.002, 1.017, 1.025, 1.028, 1.027, 1.022, 1.015, 1.008, 1.004, 1.001, 1);
   --control-transition: background-color var(--duration-base), border-color var(--duration-base), color var(--duration-base), box-shadow var(--duration-slow), transform var(--duration-spring) var(--ease-spring);
   --blur-glass: 14px;

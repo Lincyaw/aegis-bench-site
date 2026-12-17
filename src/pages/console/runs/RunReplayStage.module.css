@@ -3,7 +3,15 @@
  * side panel side by side each scrolling on their own, the playback line under them, and the agent's badge over the
  * stage's foot. A narrow screen stacks the world and the stage and scrolls the window instead.
  */
-.stage { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; min-width: 0; }
+.stage {
+  /* Finish each cue before the next beat, including at the fastest playback speed. */
+  --step-motion: min(var(--duration-spring), var(--beat, var(--duration-spring)) * .8);
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 0;
+  min-width: 0;
+}
 .hud { display: flex; align-items: center; gap: var(--space-4); min-width: 0; height: var(--space-10); overflow-x: auto; border-bottom: var(--rule-hairline); scrollbar-width: none; }
 .body {
   display: grid;
@@ -32,6 +40,26 @@
   to { grid-template-rows: 0fr; opacity: 0; }
 }
 .scenes { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-height: 0; overflow: hidden; }
+/* Keep all line numbers in place while the first changed lines appear in source order. */
+.scenes [data-change="remove"]:nth-child(-n + 12 of [data-change="remove"]) {
+  animation: deletion calc(var(--step-motion) * .75) var(--ease-out);
+}
+.scenes [data-change="add"]:nth-child(-n + 12 of [data-change="add"]) > code {
+  width: fit-content;
+  animation: insert calc(var(--step-motion) * .35) var(--reveal-text) calc(var(--step-motion) * var(--offset, .6)) backwards;
+}
+.scenes [data-change="add"]:nth-child(1 of [data-change="add"]) { --offset: .1; }
+.scenes [data-change="add"]:nth-child(2 of [data-change="add"]) { --offset: .2; }
+.scenes [data-change="add"]:nth-child(3 of [data-change="add"]) { --offset: .3; }
+.scenes [data-change="add"]:nth-child(4 of [data-change="add"]) { --offset: .4; }
+.scenes [data-change="add"]:nth-child(5 of [data-change="add"]) { --offset: .5; }
+@keyframes deletion {
+  from { background-color: color-mix(in srgb, var(--accent-warning) 32%, transparent); }
+}
+@keyframes insert {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}
 .recorded { padding: var(--space-2) var(--space-4); overflow: auto; overscroll-behavior: contain; }
 /* A narrow window stacks the world over the stage and lets the window scroll; the terminal keeps its own height. */
 @media (max-width: 960px) {

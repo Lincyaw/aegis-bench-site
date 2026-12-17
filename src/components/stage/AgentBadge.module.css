@@ -56,8 +56,28 @@
   gap: var(--space-2);
   width: max-content;
 }
-.label .preview { max-width: min(19rem, 100vw - 7rem); }
-.label .preview, .content { animation: appear var(--duration-fast) var(--ease-out); }
+.caption { position: relative; max-width: min(19rem, 100vw - 7rem); white-space: nowrap; }
+.caption .incoming { display: block; overflow: hidden; text-overflow: ellipsis; }
+.caption .outgoing { position: absolute; inset: 0 auto auto 0; width: max-content; }
+.header, .call, .label svg { animation: appear calc(var(--step-motion) * .5) var(--ease-out) backwards; }
+.incoming { animation: arrive calc(var(--step-motion) * .7) var(--ease-out) backwards; }
+.outgoing {
+  display: grid;
+  grid-template-rows: 1fr;
+  pointer-events: none;
+  user-select: none;
+  animation: depart calc(var(--step-motion) * .4) var(--ease-out) forwards;
+}
+.outgoing > span { overflow: hidden; }
+@keyframes depart {
+  to { opacity: 0; transform: translateY(calc(-1 * var(--space-1))); grid-template-rows: 0fr; }
+}
+@keyframes arrive {
+  0%, 24% { opacity: 0; transform: translateY(var(--space-1)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .outgoing { display: none; }
+}
 @keyframes appear {
   from { opacity: 0; transform: translateY(var(--space-1)); }
 }
@@ -65,8 +85,10 @@
   to { opacity: 0; transform: translateY(var(--space-1)); }
 }
 .header > :last-child, .row .link, .command .link { flex: none; margin-left: auto; }
-.message { margin: var(--space-3) 0 0; font: var(--type-small); white-space: pre-wrap; }
-.call { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); margin-top: var(--space-3); }
+.message { display: grid; font: var(--type-small); white-space: pre-wrap; }
+.message > span { grid-area: 1 / 1; align-self: start; }
+.message .incoming, .message .outgoing > span { padding-top: var(--space-3); }
+.call { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); margin-top: var(--space-3); animation-delay: calc(var(--step-motion) * .2); }
 .link, .command { padding: 0; border: 0; background: none; cursor: pointer; text-align: left; }
 .link { color: var(--accent-success); font: var(--type-micro); }
 .content > .link { margin-top: var(--space-3); }

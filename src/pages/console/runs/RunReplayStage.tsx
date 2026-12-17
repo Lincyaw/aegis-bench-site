@@ -1,10 +1,10 @@
 import { Presence } from '@radix-ui/react-presence';
-import { useMemo, useState, type ComponentType, type ReactNode } from 'react';
+import { useMemo, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Footprint, RunSignals, StageCall, StepTotal, TimelineStep, Trajectory, World, WorldLayer } from '../../../api/types';
 import type { ReplayFrame } from '../../../components/replay/frame';
 import { stepClockOf } from '../../../components/replay/panel';
-import type { ReplaySpeed } from '../../../components/replay/playback';
+import { STEP_BEAT_MS, type ReplaySpeed } from '../../../components/replay/playback';
 import { AgentBadge } from '../../../components/stage/AgentBadge';
 import { ChangesetView } from '../../../components/stage/ChangesetScene';
 import { BrowsedNode } from '../../../components/stage/FileScenes';
@@ -158,7 +158,7 @@ export function RunReplayStage(props: RunReplayStageProps) {
     tabs.unshift({ key: `changes ${changes[0].step}`, label, title: label, kind: 'write' });
   }
   return (
-    <div className={styles.stage}>
+    <div className={styles.stage} style={{ '--beat': `${STEP_BEAT_MS / Number(props.speed)}ms` } as CSSProperties}>
       <div className={styles.hud}><StageHud now={now} before={before} layers={layers} /></div>
       <div className={styles.body} data-side={side}>
         <WorldBrowser
