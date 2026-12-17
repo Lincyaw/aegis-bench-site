@@ -1,8 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import type { StageCall } from '../../api/types';
 import { FileIcon, RawIcon, TerminalIcon } from '../../ui/icons';
-import type { TouchKind } from '../../api/types';
-import { tabName } from './tabName';
+import type { TouchKind, WorldNode } from '../../api/types';
 import styles from './StageTabs.module.css';
 
 /*
@@ -12,8 +10,8 @@ import styles from './StageTabs.module.css';
  */
 
 export interface StageTabsProps {
-  calls: StageCall[];
-  kinds: (TouchKind | undefined)[];
+  tabs: { key: string; label: string; title: string; kind?: TouchKind }[];
+  browsed?: WorldNode;
   current: number;
   onSelect: (index: number) => void;
 
@@ -26,18 +24,23 @@ export interface StageTabsProps {
   onTerminal: () => void;
 }
 
-export function StageTabs({ calls, kinds, current, onSelect, raw, onRaw, terminal, onTerminal }: StageTabsProps) {
+export function StageTabs({ tabs, browsed, current, onSelect, raw, onRaw, terminal, onTerminal }: StageTabsProps) {
   const { t } = useTranslation();
   return (
     <div className={styles.tabs}>
       <div className={styles.list} role="tablist" aria-label={t('console.replay.stage.scene')}>
-        {calls.map((call, index) => (
+        {browsed && (
+          <button type="button" role="tab" className={styles.tab} data-browse="" aria-selected={!raw} onClick={() => onRaw(false)} title={browsed.id}>
+            <span className={styles.label}>{browsed.label}</span>
+          </button>
+        )}
+        {tabs.map((tab, index) => (
           <button
-            key={`${call.step} ${call.toolCallId}`} type="button" role="tab" className={styles.tab} aria-selected={!raw && index === current}
-            onClick={() => onSelect(index)} title={call.intent ?? tabName(call, t)}
+            key={tab.key} type="button" role="tab" className={styles.tab} aria-selected={!raw && !browsed && index === current}
+            onClick={() => onSelect(index)} title={tab.title}
           >
-            <span className={styles.label}>{tabName(call, t)}</span>
-            <span className={styles.touch} data-kind={kinds[index]} aria-hidden="true" />
+            <span className={styles.label}>{tab.label}</span>
+            <span className={styles.touch} data-kind={tab.kind} aria-hidden="true" />
           </button>
         ))}
       </div>

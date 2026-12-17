@@ -2,7 +2,6 @@ import { useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Footprint, RunSignals, StageCall, StepTotal, TimelineStep, Trajectory, World, WorldLayer } from '../../../api/types';
 import type { ReplayFrame } from '../../../components/replay/frame';
-import { childrenOf } from '../../../components/replay/layout';
 import { stepClockOf } from '../../../components/replay/panel';
 import type { ReplaySpeed } from '../../../components/replay/playback';
 import { AgentBadge } from '../../../components/stage/AgentBadge';
@@ -19,8 +18,8 @@ import { tabName } from '../../../components/stage/tabName';
 import { TerminalPanel } from '../../../components/stage/TerminalPanel';
 import { textOf } from '../../../components/trajectory/steps';
 import { AtifFields } from '../../../components/trajectory/AtifStep';
-import { callsAt, kindOfCall, nodesOfScene, planUpTo, terminalsUpTo, totalsAt } from '../../../components/stage/stage';
-import { WorldBrowser, type BrowserRow } from '../../../components/stage/WorldBrowser';
+import { callsAt, cameraFiles, enclosingFile, kindOfCall, nodesOfScene, planUpTo, terminalsUpTo, totalsAt } from '../../../components/stage/stage';
+import { WorldBrowser } from '../../../components/stage/WorldBrowser';
 import type { StageSideTab } from '../../../routes/consoleReplay';
 import { ResizeHandle } from '../../../ui/resizer';
 import { useStoredSize } from '../../../ui/storedSize';
@@ -93,51 +92,21 @@ export function RunReplayStage(props: RunReplayStageProps) {
   // The column draws a tree, so it opens on the first layer drawn as one, else on the first layer.
   const layerId = layer ?? (layers.find(candidate => candidate.shape === 'tree') ?? layers[0])?.id;
   const shownLayer = layers.find(candidate => candidate.id === layerId) ?? layers[0];
-  // The column shows one layer whole: its roots in the world's order, each directory's contents beneath it. A
-  // directory counts the nodes inside it the run read or wrote by the step.
-  const rows = useMemo((): BrowserRow[] => {
-    if (!shownLayer) {
-      return [];
-    }
-    const inLayer = frame.nodes.filter(node => node.layer === shownLayer.id);
-    const ids = new Set(inLayer.map(node => node.id));
-    const touches = footprint.touches.filter(touch => touch.step <= step);
-    const touched = new Map<string, Set<string>>();
-    for (const touch of touches) {
-      const parts = touch.node.split('/');
-      for (let depth = 1; depth < parts.length; depth += 1) {
-        const held = parts.slice(0, depth).join('/');
-        touched.set(held, (touched.get(held) ?? new Set()).add(touch.node));
-      }
-    }
-    const children = childrenOf(inLayer);
-    const flat: BrowserRow[] = [];
-    const walk = (node: (typeof inLayer)[number], depth: number) => {
-      const held = children.get(node.id) ?? [];
-      flat.push({ node, depth, children: held.length, touched: touched.get(node.id)?.size ?? 0 });
-      for (const child of held) {
-        walk(child, depth + 1);
-      }
-    };
-    for (const root of inLayer.filter(node => node.parent === undefined || !ids.has(node.parent))) {
-      walk(root, 0);
-    }
-    return flat;
-  }, [shownLayer, frame.nodes, footprint.touches, step]);
+  const nodes = useMemo(() => new Map(frame.nodes.map(node => [node.id, node])), [frame.nodes]);
   const terminals = useMemo(() => terminalsUpTo(footprint, step), [footprint, step]);
   const currentCalls = useMemo(() => new Set(calls.map(call => call.toolCallId)), [calls]);
   const { now, before } = totalsAt(totals, step);
   const plan = planUpTo(footprint, step);
-  const browsed = browse === undefined ? undefined : frame.nodes.find(node => node.id === browse);
+  const browsed = browse === undefined ? undefined : nodes.get(browse);
   const onBrowse = (node: string) => props.onView({ browse: node, raw: false });
   const ticks = useMemo(() => [...clock.times.values()], [clock]);
   const kinds = calls.map(call => kindOfCall(call, footprint.touches));
   const drawn = calls.filter(isDrawn);
-  // The scene the stage shows: the one the reader picked among several, else the step's only one.
+  const files = useMemo(() => drawn.length ? [] : cameraFiles(footprint, step, nodes), [drawn.length, footprint, step, nodes]);
   const shown = drawn[picked ?? 0];
-  // The camera follows the node of the scene the reader is looking at, else the last node the run named, and waits where
-  // the reader went when they browsed to a node of their own.
-  const camera = browse ?? (shown ? nodesOfScene(shown.scene)[0] : (footprint.calls ?? []).filter(call => call.step <= step).flatMap(call => nodesOfScene(call.scene)).at(-1));
+  const editor = browsed ?? files[picked ?? 0];
+  const camera = editor?.id ?? (shown && nodesOfScene(shown.scene)[0]);
+  const treeSelection = camera && (enclosingFile(nodes, camera)?.id ?? camera);
   const sceneProps = (call: StageCall): SceneProps => ({
     scene: call.scene, call, frame, world, footprint, signals, steps: trajectory.steps, step, moment, ticks,
     onStep: next => props.onView({ step: next }), onBrowse,
@@ -151,26 +120,31 @@ export function RunReplayStage(props: RunReplayStageProps) {
     };
   });
   const message = textOf(entry?.message);
+  const tabs = drawn.length
+    ? drawn.map((call, index) => ({ key: panes[index].key, label: tabName(call, t), title: panes[index].intent, kind: panes[index].kind }))
+    : files.map(file => ({ key: file.id, label: file.label, title: file.id, kind: frame.history.get(file.id) }));
   return (
     <div className={styles.stage}>
       <div className={styles.hud}><StageHud now={now} before={before} layers={layers} /></div>
       <div className={styles.body}>
         <WorldBrowser
-          layers={layers} layer={shownLayer?.id ?? ''} rows={rows} frame={frame} current={camera}
+          layers={layers} layer={shownLayer?.id ?? ''} nodes={nodes} frame={frame} current={treeSelection}
           onLayer={value => props.onView({ layer: value })} onBrowse={onBrowse}
         />
         <section className={styles.main} aria-label={t('console.replay.stage.scene')}>
           <StageTabs
-            calls={drawn} kinds={drawn.map(call => kinds[calls.indexOf(call)])} current={browsed ? -1 : picked ?? 0}
+            tabs={tabs} browsed={browsed} current={picked ?? 0}
             onSelect={index => { setSelection({ step, index }); props.onView({ browse: undefined, raw: false }); }}
             raw={raw} onRaw={value => props.onView({ raw: value })} terminal={props.terminal} onTerminal={() => props.onTerminal(!props.terminal)}
           />
-          <div className={styles.scenes} key={browsed?.id ?? step}>
-            {!raw && browsed
-              ? <BrowsedNode node={browsed} nodes={frame.nodes} />
-              : !raw && panes.length > 0
-                ? <StagePanes panes={panes} current={picked} />
-                : entry && <div className={styles.recorded}><AtifFields record={entry} agent={trajectory.agent.name} /></div>}
+          <div className={styles.scenes} key={editor?.id ?? step}>
+            {raw && entry
+              ? <div className={styles.recorded}><AtifFields record={entry.observation ?? entry} agent={trajectory.agent.name} /></div>
+              : editor
+                ? <BrowsedNode node={editor} nodes={frame.nodes} />
+                : panes.length > 0
+                  ? <StagePanes panes={panes} current={picked} />
+                  : <div className={styles.recorded}><span className="t-small c-faint">{t('console.replay.stage.untitled')}</span></div>}
           </div>
           <StageCaption step={step} calls={calls} message={message} kinds={kinds} />
           {props.terminal && (

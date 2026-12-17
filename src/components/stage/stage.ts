@@ -39,16 +39,41 @@ export function nodesOfScene(scene: StageScene): string[] {
   }
 }
 
-/** The node the stage shows for a step: the node the reader browses to, else the first the step's calls name, else the file the run last showed. */
-export function cameraOf(calls: StageCall[], browse: string | undefined, earlier: StageCall[]): string | undefined {
-  if (browse !== undefined) {
-    return browse;
+/** A symbol belongs to its enclosing file even when it is nested inside a class. */
+export function enclosingFile(nodes: ReadonlyMap<string, WorldNode>, id: string): WorldNode | undefined {
+  let node = nodes.get(id);
+  while (node && node.type !== 'file') {
+    node = node.parent === undefined ? undefined : nodes.get(node.parent);
   }
-  const named = calls.flatMap(call => nodesOfScene(call.scene));
-  if (named.length > 0) {
-    return named[0];
+  return node;
+}
+
+/** Shell commands leave the editor open. Runs without editor scenes have only the mapper's file reads and writes. */
+export function cameraFiles(footprint: Footprint, step: number, nodes: ReadonlyMap<string, WorldNode>): WorldNode[] {
+  const opened = footprint.calls?.findLast(call => call.step <= step && (call.scene.type === 'file' || call.scene.type === 'files'));
+  if (opened) {
+    const available = nodesOfScene(opened.scene).map(id => nodes.get(id)).filter(node => node !== undefined);
+    if (available.length > 0) {
+      return available;
+    }
   }
-  return earlier.flatMap(call => nodesOfScene(call.scene)).at(-1);
+  const files = new Map<string, WorldNode>();
+  let latest = -1;
+  for (let index = footprint.touches.length - 1; index >= 0; index -= 1) {
+    const touch = footprint.touches[index];
+    if (touch.step < latest) {
+      break;
+    }
+    if (touch.step > step || touch.kind === 'seen') {
+      continue;
+    }
+    const file = enclosingFile(nodes, touch.node);
+    if (file?.content !== undefined) {
+      latest = touch.step;
+      files.set(file.id, file);
+    }
+  }
+  return [...files.values()];
 }
 
 /** The terminal calls up to a step, the earliest first, which the terminal prints one after another. */
