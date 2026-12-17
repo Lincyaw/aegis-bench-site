@@ -29,7 +29,7 @@ export function ContentView({ rows, language, before, after }: {
         ? <li key={`gap ${index}`} className={styles.gap} aria-hidden="true" />
         : (
           <li key={`${row.change} ${row.number} ${index}`} className={styles.row} data-change={row.change} data-seen={row.seen ? '' : undefined}>
-            <span className="t-mono c-faint">{row.change === 'remove' ? '' : row.number}</span>
+            <span className="t-mono c-faint">{row.number}</span>
             <span className={clsx(styles.sign, 'c-faint')}>{{ add: <PlusIcon />, remove: <MinusIcon />, same: null }[row.change]}</span>
             <code className={styles.text}>
               <LineText tokens={(row.change === 'remove' ? tokensBefore : tokensAfter)?.[row.number - (row.change === 'remove' ? before.first : after.first)]} text={row.text} />

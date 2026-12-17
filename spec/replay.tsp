@@ -240,6 +240,12 @@ model Footprint {
    * from a call's name or arguments, and shows a call left out here as the trajectory records it.
    */
   calls?: StageCall[];
+
+  /**
+   * File revisions in event order, independent of how a call is displayed. A terminal call can also change files.
+   * Older recordings omit this field. An empty list means no text changes could be established.
+   */
+  changesets?: StageChangeset[];
 }
 
 /** How the stage shows one tool call of the trajectory. */
@@ -352,6 +358,30 @@ model ChangesetFile {
 
   @minValue(0) added: int32;
   @minValue(0) removed: int32;
+}
+
+/** Text changes observed together. Omit the call id for a snapshot known only at step granularity. */
+model StageChangeset {
+  step: int32;
+  toolCallId?: string;
+  @minItems(1) files: RecordedFileChange[];
+}
+
+/** The old text is the node immediately before this event, the new text immediately after it. */
+model RecordedFileChange extends ChangesetFile {
+  /** Zero-based index in Footprint.events. A file written twice has two distinct revisions. */
+  @minValue(0) eventIndex: int32;
+
+  /** Ordered, non-overlapping replacements. Unchanged lines are implicit. */
+  edits: LineEdit[];
+}
+
+/** One-based line cursors in the old and new text. A zero count denotes an insertion or deletion point. */
+model LineEdit {
+  @minValue(1) oldStart: int32;
+  @minValue(1) newStart: int32;
+  @minValue(0) removed: int32;
+  @minValue(0) added: int32;
 }
 
 /** The agent's plan as a call set it: every item and how far it has got. */

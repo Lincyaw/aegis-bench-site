@@ -2,8 +2,8 @@
  * A change set: the files down the left, each with what happened to it and how many lines it gained and lost, and the
  * chosen file's diff beside it.
  */
-.changeset { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); min-height: 0; }
-.files { margin: 0; padding: var(--space-2) 0; overflow-y: auto; overscroll-behavior: contain; border-right: var(--rule-hairline); list-style: none; }
+.changeset { display: grid; grid-template-columns: minmax(0, min(14rem, 40%)) minmax(0, 1fr); min-height: 0; }
+.files { position: relative; margin: 0; padding: var(--space-2) 0; overflow-y: auto; overscroll-behavior: contain; border-right: var(--rule-hairline); list-style: none; }
 .file {
   display: flex;
   align-items: center;
@@ -18,7 +18,8 @@
   transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
 }
 .file:hover { background: var(--bg-muted); color: var(--text-main); }
-.file[aria-current="true"] { background: var(--bg-muted); color: var(--text-main); }
+.files li:has([aria-current="true"]) { background: var(--bg-muted); }
+.file[aria-current="true"] { color: var(--text-main); }
 .icon { flex: none; display: grid; place-items: center; }
 .icon svg { width: var(--icon-small); height: var(--icon-small); }
 .icon[data-change="added"] { color: var(--accent-success); }
@@ -27,5 +28,12 @@
 .counts { display: inline-flex; gap: var(--space-2); flex: none; font-size: var(--font-size-2xs); }
 .counts [data-add] { color: var(--accent-success); }
 .counts [data-remove] { color: var(--accent-warning); }
-.meta { margin: 0; padding: 0 var(--space-3) var(--space-1) var(--space-8); }
+.meta { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: 0 var(--space-3) var(--space-1) var(--space-8); overflow-wrap: anywhere; }
 .diff { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: var(--space-2) 0; }
+.diff > ol { max-height: 100%; }
+.diff [data-change="add"] { background: var(--bg-success-soft); }
+.diff [data-change="remove"] { background: var(--bg-warning-soft); text-decoration: none; }
+@media (max-width: 760px) {
+  .changeset { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, auto) minmax(0, 1fr); }
+  .files { max-height: 7rem; border-right: 0; border-bottom: var(--rule-hairline); }
+}

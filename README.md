@@ -135,6 +135,8 @@ public/data/
   - 节点的编号写成 `<类型>:<路径>`，例如 `file:config/payment.yaml`、`svc:payment`、`pod:payment-7d9f4-x2k`、`sym:src/ledger/report/table.py::render_table`，映射程序从工具调用的参数就能写出它碰到的节点；
   - 两端在不同层的边就是层与层的关联，例如配置文件到服务、服务到它的 pod；
   - 足迹里的 `touches` 记录每一步碰到的节点和方式（`seen` 只在输出里出现、`read` 读取、`write` 修改），`events` 记录世界的变化（增删节点和边、改变状态、属性或文件内容），由工具调用引起的写明调用的编号。
+  - `calls` 记录工具调用的舞台场景。`changesets` 单独记录文件变更，同一次调用可以在终端显示命令，在编辑器显示补丁。两者按 `step` 和 `toolCallId` 对应。只有提交快照时，变更集只写步骤，不猜测调用编号。
+  - 离线映射程序排好事件顺序后，可用 [changesetsOf](scripts/replayChanges.ts) 从初始世界和足迹生成 `changesets`。每次文件变更用从 0 开始的 `eventIndex` 指向原事件，和该事件之前的最近版本比较。`edits` 中的 `oldStart`、`newStart` 从 1 开始，`removed`、`added` 分别是删除和新增的行数。增删文件时缺失的一侧按空文件处理。缺少必要文本时不生成差异，状态标注也不当作文件修改。旧记录仍可省略 `changesets`。
   - 一次触及的 `view` 写明这次调用让 agent 看到了节点的哪一部分：查询的时间窗、返回的指标、日志条目和调用链，或文件的哪几行。回放的侧栏据此并排显示「第 N 步中出现的」和「全部」。
   - `signals.json` 是运行期间世界产生的数据，只有侧栏配置了 `metrics`、`logs` 或 `traces` 的评测基准才有，其余评测基准的回放没有这类数据：每个节点的指标序列（起始时间、间隔和取值）、日志（可带调用栈，栈帧指向代码层的文件节点）和调用链的 span。时间与轨迹的步骤是同一个时钟，回放在图上标出当前步骤的时刻。文件节点的 `content` 是文件内容；文件的一部分，例如函数，也可以带上自己的文本，侧栏按它在文件里的位置标行号。
   - `blocks.replayPanel` 写明节点侧栏由哪些部分组成、按什么顺序：`record`、`content`、`metrics`、`logs`、`traces`、`touches`、`events`、`edges`。

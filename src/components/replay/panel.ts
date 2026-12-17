@@ -149,12 +149,15 @@ export function contentRows(text: string, seen: LineRange[], range: LineRange | 
   return range ? aroundRows(rows, row => row.kind === 'line' && range.from <= row.number && row.number <= range.to) : rows;
 }
 
-/** An edit of a file or a part as the lines it removed and added, numbered in the new text from the line it starts at, with the unchanged lines around them. */
+/** Show removed lines with their original numbers and added or unchanged lines with their new numbers. */
 export function diffRows(before: string, after: string, first = 1): ContentRow[] {
-  let number = first - 1;
+  let oldNumber = first;
+  let newNumber = first;
   const rows = diffLines(before, after).flatMap(part => part.value.replace(/\n$/, '').split('\n').map((line): ContentRow => {
     const change = part.added ? 'add' : part.removed ? 'remove' : 'same';
-    number += change === 'remove' ? 0 : 1;
+    const number = change === 'remove' ? oldNumber : newNumber;
+    oldNumber += change === 'add' ? 0 : 1;
+    newNumber += change === 'remove' ? 0 : 1;
     return { kind: 'line', number, text: line, change, seen: false };
   }));
   return aroundRows(rows, row => row.kind === 'line' && row.change !== 'same');

@@ -5,7 +5,9 @@ import type { ReplayFrame } from '../../../components/replay/frame';
 import { stepClockOf } from '../../../components/replay/panel';
 import type { ReplaySpeed } from '../../../components/replay/playback';
 import { AgentBadge } from '../../../components/stage/AgentBadge';
+import { ChangesetView } from '../../../components/stage/ChangesetScene';
 import { BrowsedNode } from '../../../components/stage/FileScenes';
+import { changesAtCamera } from '../../../components/stage/revision';
 import { SCENES } from '../../../components/stage/scenes';
 import { isDrawn, type SceneProps } from '../../../components/stage/scene';
 import { SidePanel } from '../../../components/stage/SidePanel';
@@ -77,7 +79,8 @@ export function RunReplayStage(props: RunReplayStageProps) {
   const { layers, world, footprint, signals, totals, trajectory, frame, step, steps, browse, layer, side, open, raw } = props;
   // Which of the step's scenes the reader picked, when the step makes more than one.
   const [selection, setSelection] = useState<{ step: number; index: number }>();
-  const picked = selection?.step === step ? selection.index : undefined;
+  const [revision, setRevision] = useState<number>();
+  const tab = selection?.step === step ? selection.index : undefined;
   const entry = trajectory.steps.find(candidate => candidate.step_id === step);
   const calls = useMemo(() => {
     const mapped = callsAt(footprint, step);
@@ -101,11 +104,20 @@ export function RunReplayStage(props: RunReplayStageProps) {
   const onBrowse = (node: string) => props.onView({ browse: node, raw: false });
   const ticks = useMemo(() => [...clock.times.values()], [clock]);
   const kinds = calls.map(call => kindOfCall(call, footprint.touches));
-  const drawn = calls.filter(isDrawn);
-  const files = useMemo(() => drawn.length ? [] : cameraFiles(footprint, step, nodes), [drawn.length, footprint, step, nodes]);
+  const changes = useMemo(() => changesAtCamera(footprint, step, nodes), [footprint, step, nodes]);
+  const revisions = changes.flatMap(set => set.files);
+  const changed = revisions.findIndex(file => file.eventIndex === revision);
+  const fileIndex = changed < 0 ? revisions.length - 1 : changed;
+  const hasPatch = revisions.length > 0;
+  const patch = hasPatch && (tab ?? 0) === 0 ? revisions[fileIndex] : undefined;
+  // Keep terminal output and the original call in the trajectory. A patch replaces only its own editor pane.
+  const drawn = calls.filter(isDrawn).filter(call => !changes.some(set => set.step === step && set.toolCallId === call.toolCallId
+    && ['file', 'files', 'changeset', 'record'].includes(call.scene.type)));
+  const picked = tab === undefined || patch ? undefined : tab - Number(hasPatch);
+  const files = useMemo(() => drawn.length || hasPatch ? [] : cameraFiles(footprint, step, nodes), [drawn.length, hasPatch, footprint, step, nodes]);
   const shown = drawn[picked ?? 0];
   const editor = browsed ?? files[picked ?? 0];
-  const camera = editor?.id ?? (shown && nodesOfScene(shown.scene)[0]);
+  const camera = editor?.id ?? patch?.node ?? (shown && nodesOfScene(shown.scene)[0]);
   const treeSelection = camera && (enclosingFile(nodes, camera)?.id ?? camera);
   const sceneProps = (call: StageCall): SceneProps => ({
     scene: call.scene, call, frame, world, footprint, signals, steps: trajectory.steps, step, moment, ticks,
@@ -119,10 +131,16 @@ export function RunReplayStage(props: RunReplayStageProps) {
       kind: kinds[calls.indexOf(call)], scene: <Scene {...sceneProps(call)} />,
     };
   });
-  const message = textOf(entry?.message);
+  const message = textOf(entry?.message).trim() || entry?.tool_calls?.map(tool => tool.function_name).join(', ') || '';
   const tabs = drawn.length
     ? drawn.map((call, index) => ({ key: panes[index].key, label: tabName(call, t), title: panes[index].intent, kind: panes[index].kind }))
     : files.map(file => ({ key: file.id, label: file.label, title: file.id, kind: frame.history.get(file.id) }));
+  if (hasPatch) {
+    const count = new Set(revisions.map(file => file.node)).size;
+    const origin = t('console.replay.playback.step', { step: changes[0].step });
+    const label = `${origin} · ${t('console.replay.stage.tab.changeset', { count })}`;
+    tabs.unshift({ key: `changes ${changes[0].step}`, label, title: label, kind: 'write' });
+  }
   return (
     <div className={styles.stage}>
       <div className={styles.hud}><StageHud now={now} before={before} layers={layers} /></div>
@@ -133,18 +151,21 @@ export function RunReplayStage(props: RunReplayStageProps) {
         />
         <section className={styles.main} aria-label={t('console.replay.stage.scene')}>
           <StageTabs
-            tabs={tabs} browsed={browsed} current={picked ?? 0}
+            tabs={tabs} browsed={browsed} current={tab ?? 0}
             onSelect={index => { setSelection({ step, index }); props.onView({ browse: undefined, raw: false }); }}
             raw={raw} onRaw={value => props.onView({ raw: value })} terminal={props.terminal} onTerminal={() => props.onTerminal(!props.terminal)}
           />
-          <div className={styles.scenes} key={editor?.id ?? step}>
+          <div className={styles.scenes} key={editor?.id ?? (patch ? changes[0].step : step)}>
             {raw && entry
               ? <div className={styles.recorded}><AtifFields record={entry.observation ?? entry} agent={trajectory.agent.name} /></div>
               : editor
                 ? <BrowsedNode node={editor} nodes={frame.nodes} />
-                : panes.length > 0
-                  ? <StagePanes panes={panes} current={picked} />
-                  : <div className={styles.recorded}><span className="t-small c-faint">{t('console.replay.stage.untitled')}</span></div>}
+                : patch
+                  ? <ChangesetView files={revisions} nodes={nodes} world={world} footprint={footprint} step={changes[0].step}
+                      index={fileIndex} onSelect={index => setRevision(revisions[index].eventIndex)} />
+                  : panes.length > 0
+                    ? <StagePanes panes={panes} current={picked} />
+                    : <div className={styles.recorded}><span className="t-small c-faint">{t('console.replay.stage.untitled')}</span></div>}
           </div>
           <StageCaption step={step} calls={calls} message={message} kinds={kinds} />
           {props.terminal && (

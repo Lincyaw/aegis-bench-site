@@ -20,6 +20,7 @@ import {
   readSignals, readTaskFile, readTrajectory, readWorld, runDirectoryOf, taskDirectoryOf, type BenchmarkIndexes,
 } from '../src/mocks/records';
 import { dataReaderAt, fileOpenerAt } from './dataReader';
+import { fileRevisions, matchesRevision } from './replayChanges';
 
 /*
  * Checks a data directory against spec/data.tsp: every file against the JSON Schema of its kind, and what files say of
@@ -233,6 +234,19 @@ export function checkFootprint(footprint: FootprintFile, trajectory: Trajectory,
   const inOrder = (list: { step: number }[]) => list.every((entry, index) => index === 0 || list[index - 1].step <= entry.step);
   expect(inOrder(footprint.touches) && inOrder(footprint.events) && inOrder(calls), file, 'is not in step order');
   expect(new Set(calls.map(call => `${call.step} ${call.toolCallId}`)).size === calls.length, file, 'shows a tool call on the stage twice');
+  if (footprint.changesets?.length) {
+    const revisions = new Map([...fileRevisions(world, footprint)].map(change => [change.eventIndex, change]));
+    let previous = -1;
+    for (const set of footprint.changesets) {
+      for (const entry of set.files) {
+        const change = revisions.get(entry.eventIndex);
+        expect(change !== undefined && entry.eventIndex > previous && change.node === entry.node
+          && change.kind === entry.change && change.step === set.step && change.toolCallId === set.toolCallId
+          && matchesRevision(entry, change.before, change.after), file, `invalid file revision at event ${entry.eventIndex} for ${entry.node}`);
+        previous = entry.eventIndex;
+      }
+    }
+  }
   const present = new Set(world.nodes.map(node => node.id));
   const edges = new Set(world.edges.map(edge => `${edge.from}→${edge.to}`));
   for (const step of [...new Set([...footprint.touches, ...footprint.events, ...calls].map(entry => entry.step))].toSorted((a, b) => a - b)) {
