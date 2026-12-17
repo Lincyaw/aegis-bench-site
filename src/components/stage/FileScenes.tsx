@@ -1,7 +1,7 @@
 import { clsx } from 'clsx';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { FileScene, FilesScene, LineRange, WorldNode } from '../../api/types';
+import type { FileScene, FilesScene, Footprint, LineRange, WorldNode } from '../../api/types';
 import { languageOf } from '../../ui/highlight';
 import { CodeView } from '../../ui/code';
 import { NodeId } from '../../ui/name';
@@ -9,6 +9,7 @@ import { AtifFields } from '../trajectory/AtifStep';
 import { contentRows, diffRows, editAt, firstLineOf, readRanges } from '../replay/panel';
 import { ContentView } from '../replay/ContentView';
 import type { SceneProps } from './scene';
+import { lineHistory } from './lineHistory';
 import styles from './FileScenes.module.css';
 
 /*
@@ -18,15 +19,19 @@ import styles from './FileScenes.module.css';
  */
 
 /** Manual browsing always shows the full text at this step, even for a node the agent edited. */
-export function BrowsedNode({ node, nodes, ranges, whole }: { node: WorldNode; nodes: WorldNode[]; ranges: LineRange[]; whole: boolean }) {
+export function BrowsedNode({ node, nodes, ranges, whole, footprint, step }: {
+  node: WorldNode; nodes: WorldNode[]; ranges: LineRange[]; whole: boolean; footprint: Footprint; step: number;
+}) {
+  const history = useMemo(() => lineHistory(footprint, node.id, step), [footprint, node.id, step]);
   const parent = nodes.find(candidate => candidate.id === node.parent);
   const first = firstLineOf(node, nodes);
   const language = languageOf(node.label) ?? languageOf(parent?.label ?? '');
   return (
     <div className={styles.file}>
       <div className={styles.head}><NodeId id={node.id} /></div>
-      {node.content && ranges.length
-        ? <ContentView rows={contentRows(node.content, ranges, !whole, first)} language={language} focusRead={whole}
+      {node.content && (ranges.length || history.size)
+        ? <ContentView rows={contentRows(node.content, ranges, !whole && ranges.length > 0, first)} language={language} focusRead={whole}
+            history={history} step={step}
             before={{ text: node.content, first }} after={{ text: node.content, first }} />
         : node.content
           ? <CodeView text={node.content} language={language} startLine={first} />
@@ -45,6 +50,7 @@ function nodeIn(props: SceneProps, id: string): WorldNode {
 
 function FileBody({ props, node, lines }: { props: SceneProps; node: WorldNode; lines?: { from: number; to: number } }) {
   const { t } = useTranslation();
+  const history = useMemo(() => lineHistory(props.footprint, node.id, props.step), [props.footprint, node.id, props.step]);
   if (node.content === undefined) {
     return <p className={clsx(styles.note, 't-small c-faint')}>{t('console.replay.stage.record.observation')}</p>;
   }
@@ -55,7 +61,7 @@ function FileBody({ props, node, lines }: { props: SceneProps; node: WorldNode; 
   const rows = edit ? diffRows(edit.before, edit.after, first) : contentRows(node.content, seen, seen.length > 0, first);
   return (
     <ContentView
-      key={node.id} rows={rows} language={languageOf(node.label)}
+      key={node.id} rows={rows} language={languageOf(node.label)} history={history} step={props.step}
       before={{ text: edit?.before ?? node.content, first }}
       after={{ text: edit?.after ?? node.content, first }}
     />

@@ -7,6 +7,7 @@ import { CloseIcon, EditIcon, NewFileIcon, RenameIcon } from '../../ui/icons';
 import { ContentView } from '../replay/ContentView';
 import { contentRows, diffRows } from '../replay/panel';
 import { recordedDiff, textBefore } from './revision';
+import { lineHistory } from './lineHistory';
 import type { SceneProps } from './scene';
 import styles from './ChangesetScene.module.css';
 
@@ -45,7 +46,9 @@ function FileDiff({ files, index, nodes, world, footprint, step }: ChangesetProp
   const language = languageOf(nodes.get(file.node)?.label ?? file.node);
   if ('eventIndex' in file) {
     const { rows, before, after } = recordedDiff(file, world, footprint);
-    return <ContentView rows={rows} language={language} before={{ text: before, first: 1 }} after={{ text: after, first: 1 }} />;
+    const history = lineHistory(footprint, file.node, step);
+    return <ContentView rows={rows} language={language} history={history} step={step}
+      before={{ text: before, first: 1 }} after={{ text: after, first: 1 }} />;
   }
   const end = footprint.events.findLastIndex(event => event.step < step) + 1;
   const before = file.change === 'added' ? '' : textBefore(world, footprint, file.from ?? file.node, end);

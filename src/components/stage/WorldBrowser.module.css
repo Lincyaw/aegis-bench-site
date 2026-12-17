@@ -56,6 +56,7 @@
 }
 .mark[data-mark="seen"] { border: var(--size-hairline) dashed var(--text-faint); }
 .mark[data-mark="read"] { background: var(--replay-tool); }
+.mark[data-mark="read"][data-past] { background: var(--data-cat-4); }
 .mark[data-mark="write"] { background: var(--replay-edit); }
 .mark[data-change="add"] { border-radius: var(--radius-sm); background: var(--replay-edit); }
 .mark[data-change="remove"] { border-radius: var(--radius-sm); background: var(--text-faint); }

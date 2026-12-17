@@ -104,7 +104,7 @@ export function WorldBrowser({ layers, layer, nodes, frame, current, onLayer, on
                 {expanded !== undefined && <ChevronIcon />}
                 <span className={clsx(styles.label, 't-mono')}>{node.label}</span>
                 {expanded === false && touched > 0 && <span className={clsx(styles.count, 't-numeric c-faint')}>{touched}</span>}
-                <span className={clsx(styles.mark, 't-mono')} data-mark={mark} data-change={change} aria-label={mark ? t(`console.replay.stage.legend.mark.${(MARK_WORDS[mark as MarkWord] ?? 'untouched') as MarkWord}`) : undefined} />
+                <span className={clsx(styles.mark, 't-mono')} data-mark={mark} data-past={!frame.current.has(node.id) || undefined} data-change={change} aria-label={mark ? t(`console.replay.stage.legend.mark.${(MARK_WORDS[mark as MarkWord] ?? 'untouched') as MarkWord}`) : undefined} />
               </button>
             </li>
           );

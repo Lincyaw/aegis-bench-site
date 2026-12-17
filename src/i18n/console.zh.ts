@@ -1067,6 +1067,11 @@ export const consoleZh = {
       stepOf: '第 {{step}} / {{last}} 步',
       terminal: '终端',
       resizeTerminal: '终端的高度',
+      history: {
+        read: '读 {{step}}', write: '写 {{step}}', range: '读取 {{from}}–{{to}} 行',
+        lines_one: '读取 {{count}} 行', lines_other: '读取 {{count}} 行',
+        paths_one: '仅路径 · {{count}}', paths_other: '仅路径 · {{count}}',
+      },
       closeTerminal: '收起终端',
       openTerminal: '展开终端',
       noTerminal: '到这一步还没有在终端里运行的命令。',

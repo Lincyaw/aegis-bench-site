@@ -118,7 +118,20 @@ export function RunReplayStage(props: RunReplayStageProps) {
   const drawn = calls.filter(isDrawn).filter(call => !changedCalls.has(call.toolCallId)
     || !['file', 'files', 'changeset'].includes(call.scene.type));
   const picked = tab === undefined || patch ? undefined : tab - Number(hasPatch);
-  const files = useMemo(() => drawn.length || hasPatch ? [] : cameraFiles(footprint, step, nodes), [drawn.length, hasPatch, footprint, step, nodes]);
+  const candidates = useMemo(() => drawn.length || hasPatch ? [] : cameraFiles(footprint, step, nodes), [drawn.length, hasPatch, footprint, step, nodes]);
+  const summaries = useMemo(() => {
+    const result = new Map<string, string>();
+    for (const file of candidates) {
+      const parts = readRanges(footprint.touches, step, file.id);
+      if (parts.length) {
+        result.set(file.id, parts.length === 1 ? t('console.replay.stage.history.range', { ...parts[0] })
+          : t('console.replay.stage.history.lines', { count: parts.reduce((n, part) => n + part.to - part.from + 1, 0) }));
+      }
+    }
+    return result;
+  }, [candidates, footprint, step, t]);
+  const paths = candidates.filter((file, index) => (summaries.size || index > 0) && !summaries.has(file.id) && frame.current.get(file.id) === 'read');
+  const files = paths.length ? candidates.filter(file => !paths.includes(file)) : candidates;
   const shown = drawn[picked ?? 0];
   const editor = browsed ?? files[picked ?? 0];
   const ranges = editor ? readRanges(footprint.touches, step, editor.id) : [];
@@ -151,7 +164,10 @@ export function RunReplayStage(props: RunReplayStageProps) {
   };
   const tabs = drawn.length
     ? drawn.map((call, index) => ({ key: panes[index].key, label: tabName(call, t), title: panes[index].intent, kind: panes[index].kind }))
-    : files.map(file => ({ key: file.id, label: file.label, title: file.id, kind: frame.current.get(file.id) ?? frame.history.get(file.id) }));
+    : files.map(file => ({
+      key: file.id, label: [file.label, summaries.get(file.id)].filter(Boolean).join(' · '),
+      title: file.id, kind: frame.current.get(file.id) ?? frame.history.get(file.id),
+    }));
   if (hasPatch) {
     const count = new Set(revisions.map(file => file.node)).size;
     const origin = t('console.replay.playback.step', { step: changes[0].step });
@@ -168,14 +184,14 @@ export function RunReplayStage(props: RunReplayStageProps) {
         />
         <section className={styles.main} aria-label={t('console.replay.stage.scene')}>
           <StageTabs
-            tabs={tabs} browsed={browsed} current={tab ?? 0}
+            tabs={tabs} paths={paths} onBrowse={onBrowse} browsed={browsed} current={tab ?? 0}
             onSelect={select} trajectory={side === 'trajectory'}
             onTrajectory={() => side === 'trajectory' ? props.onView({ side: undefined, raw: false }) : showTrajectory()}
             terminal={props.terminal} onTerminal={() => props.onTerminal(!props.terminal)}
           />
           <div className={styles.scenes} key={editor?.id ?? (patch ? changes[0].step : step)}>
             {editor
-              ? <BrowsedNode key={ranges.length ? step : editor.id} node={editor} nodes={frame.nodes} ranges={ranges} whole={!!browsed} />
+              ? <BrowsedNode key={ranges.length ? step : editor.id} node={editor} nodes={frame.nodes} ranges={ranges} whole={!!browsed} footprint={footprint} step={step} />
               : patch
                 ? <ChangesetView files={revisions} nodes={nodes} world={world} footprint={footprint} step={changes[0].step}
                     index={fileIndex} onSelect={index => setRevision(revisions[index].eventIndex)} />

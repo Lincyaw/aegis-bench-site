@@ -6,6 +6,10 @@
 .content { max-height: 24rem; margin: 0; padding: var(--space-2) 0; overflow: auto; border: var(--rule-hairline); border-radius: var(--radius-md); background: var(--bg-panel); list-style: none; }
 .row { display: grid; grid-template-columns: 2.5rem 1rem max-content; gap: var(--space-2); padding-right: var(--space-3); }
 .row > :first-child { text-align: right; }
+.content[data-history] .row { grid-template-columns: 2.5rem 4rem 1rem max-content; }
+.history { color: color-mix(in srgb, var(--data-cat-4) 65%, var(--text-main)); font: var(--type-micro); white-space: nowrap; }
+.history[data-kind="write"] { color: color-mix(in srgb, var(--replay-edit) 65%, var(--text-main)); }
+.history[data-kind="read"][data-now] { color: color-mix(in srgb, var(--replay-tool) 75%, var(--text-main)); }
 .row[data-seen] { background: linear-gradient(var(--replay-tool), var(--replay-tool)) left / var(--size-border-thick) 100% no-repeat, color-mix(in srgb, var(--replay-tool) 12%, var(--bg-panel)); }
 .row[data-change="add"] { background: color-mix(in srgb, var(--replay-edit) 16%, var(--bg-panel)); }
 .row[data-change="remove"] { color: var(--text-faint); text-decoration: line-through; }

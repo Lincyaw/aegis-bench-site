@@ -302,13 +302,14 @@ export function SearchField({ label, value, onChange, className }: { label: stri
  * A pill that opens a glass list of choices; the chosen one carries a check. A quiet one keeps its chevron, so it still
  * reads as a choice to open. `className` lets the parent place it.
  */
-export function Select<T extends string>({ label, choices, value, onChange, variant = 'line', className }: {
+export function Select<T extends string>({ label, choices, value, onChange, variant = 'line', className, placeholder }: {
   label: string; choices: readonly Choice<T>[]; value: T; onChange: (value: T) => void; variant?: ControlVariant; className?: string;
+  placeholder?: string;
 }) {
   return (
     <RadixSelect.Root value={value} onValueChange={next => onChange(next as T)}>
       <RadixSelect.Trigger className={clsx(styles.pill, styles.medium, styles.trigger, variant === 'quiet' ? styles.quiet : 'loop-edge', className)} aria-label={label}>
-        <RadixSelect.Value />
+        <RadixSelect.Value placeholder={placeholder} />
         <RadixSelect.Icon className={styles.chevron}><ChevronIcon /></RadixSelect.Icon>
       </RadixSelect.Trigger>
       <RadixSelect.Portal>

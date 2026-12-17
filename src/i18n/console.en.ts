@@ -1071,6 +1071,11 @@ export const consoleEn: ConsoleMessages = {
       stepOf: 'Step {{step}} of {{last}}',
       terminal: 'Terminal',
       resizeTerminal: 'Terminal height',
+      history: {
+        read: 'R {{step}}', write: 'W {{step}}', range: 'Read lines {{from}}–{{to}}',
+        lines_one: 'Read {{count}} line', lines_other: 'Read {{count}} lines',
+        paths_one: 'Path only · {{count}}', paths_other: 'Paths only · {{count}}',
+      },
       closeTerminal: 'Hide the terminal',
       openTerminal: 'Show the terminal',
       noTerminal: 'No command has run in a terminal by the current step.',

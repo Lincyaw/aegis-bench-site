@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Select } from '../../ui/controls';
 import { StepListIcon, TerminalIcon } from '../../ui/icons';
 import type { TouchKind, WorldNode } from '../../api/types';
 import styles from './StageTabs.module.css';
@@ -9,6 +10,8 @@ import styles from './StageTabs.module.css';
 
 export interface StageTabsProps {
   tabs: { key: string; label: string; title: string; kind?: TouchKind }[];
+  paths: WorldNode[];
+  onBrowse: (node: string) => void;
   browsed?: WorldNode;
   current: number;
   onSelect: (index: number) => void;
@@ -21,8 +24,9 @@ export interface StageTabsProps {
   onTerminal: () => void;
 }
 
-export function StageTabs({ tabs, browsed, current, onSelect, trajectory, onTrajectory, terminal, onTerminal }: StageTabsProps) {
+export function StageTabs({ tabs, paths, onBrowse, browsed, current, onSelect, trajectory, onTrajectory, terminal, onTerminal }: StageTabsProps) {
   const { t } = useTranslation();
+  const pathLabel = t('console.replay.stage.history.paths', { count: paths.length });
   return (
     <div className={styles.tabs}>
       <div className={styles.list} role="tablist" aria-label={t('console.replay.stage.scene')}>
@@ -41,6 +45,10 @@ export function StageTabs({ tabs, browsed, current, onSelect, trajectory, onTraj
           </button>
         ))}
       </div>
+      {paths.length > 0 && (
+        <Select label={pathLabel} value="" placeholder={pathLabel} variant="quiet" onChange={onBrowse}
+          choices={paths.map(file => ({ value: file.id, label: file.id.replace(/^file:/, '') }))} />
+      )}
       <div className={styles.mode} role="group" aria-label={t('console.replay.stage.rawLabel')}>
         <button type="button" className={styles.modeButton} aria-pressed={trajectory} onClick={onTrajectory} title={t('console.replay.stage.side.trajectory')} aria-label={t('console.replay.stage.side.trajectory')}>
           <StepListIcon />

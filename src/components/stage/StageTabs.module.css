@@ -22,7 +22,7 @@
 .tab:hover { color: var(--text-main); }
 .tab[aria-selected="true"] { border-color: var(--border-emphasis); background: var(--bg-muted); color: var(--text-main); }
 .tab[data-browse] { border-style: dashed; }
-.label { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.label { max-width: 24rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .touch { flex: none; width: var(--size-dot-sm); height: var(--size-dot-sm); border-radius: var(--radius-full); }
 .touch[data-kind="read"] { background: var(--replay-tool); }
 .touch[data-kind="write"] { background: var(--replay-edit); }
