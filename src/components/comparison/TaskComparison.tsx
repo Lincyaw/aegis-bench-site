@@ -170,7 +170,7 @@ export function ComparedRuns({ runIds, source, view, intents, legendKey }: {
   const comparison = source.useComparison(runIds.split(LIST_SEPARATOR));
   const shown = comparison.runs.filter(run => view.panel.includes(run.id));
   const [target, panel] = useLegendPanel();
-  const tools = <ComparisonLegend target={target} storageKey={legendKey} model={comparison.runs[0].model} categories={comparison.categories} />;
+  const tools = <ComparisonLegend target={target} storageKey={legendKey} comparison={comparison} />;
   return (
     <>
       {panel}
@@ -185,7 +185,7 @@ export function ComparedRuns({ runIds, source, view, intents, legendKey }: {
           ))}
         </BlockHead>
         {comparison.blocks.map(block => {
-          const Block = COMPARISON_BLOCKS[block];
+          const Block = COMPARISON_BLOCKS[block].Component;
           return (
             <Block
               key={block} comparison={comparison} expanded={view.expand} allChecks={view.allChecks}

@@ -2,6 +2,7 @@ import "@typespec/http";
 import "@typespec/json-schema";
 import "./atif.tsp";
 import "./comparison.tsp";
+import "./scoring.tsp";
 import "./replay.tsp";
 import "./trace.tsp";
 import "./tables.tsp";
@@ -139,6 +140,8 @@ model BenchmarkIntroduction {
 
 model BenchmarkSummary {
   ...BenchmarkIntroduction;
+  /** Present only when the benchmark declares a configurable board. */
+  scorecard?: ScorecardOptions;
   version: string;
   stage: StageRef;
   taskCount: int32;
@@ -455,8 +458,18 @@ model Artifact {
   url: url;
 }
 
+/** Views available for every outcome, when a benchmark overrides the outcome-based default. */
+enum InitialRunTab {
+  input,
+  output,
+  grading,
+  trajectory,
+}
+
 /** The parts of a run's output tab; a benchmark's configuration lists the ones its runs show, in order. */
 enum RunOutputBlock {
+  performance,
+  decisions,
   /** The files the last submission changed, with their diffs, and the patch to download */
   fileChanges,
 
@@ -647,6 +660,9 @@ model RunFailure {
 
 model RunDetail {
   id: string;
+  initialTab?: InitialRunTab;
+  performance?: Performance;
+  decisions?: Decision[];
   benchmark: BenchmarkRef;
   task: TaskRef;
   `model`: ModelRef;
@@ -807,6 +823,17 @@ interface Benchmarks {
     ...LanguageHeader,
   ): Localized<LeaderboardPage> | NotFoundError;
 
+  /** Complete published metrics for linked charts and export, in the selected task group. */
+  @get
+  @route("/{benchmarkId}/scorecard")
+  scorecard(
+    @path benchmarkId: string,
+    @query(#{ explode: true }) view?: LeaderboardView = LeaderboardView.combination,
+    @query(#{ explode: true }) `model`?: string,
+    @query(#{ explode: true }) group?: string,
+    ...LanguageHeader,
+  ): Localized<Scorecard> | NotFoundError;
+
   /** Every combination the current release publishes on the benchmark, in ranking order, for choosing one */
   @get
   @route("/{benchmarkId}/combinations")
@@ -820,6 +847,7 @@ interface Benchmarks {
   @route("/{benchmarkId}/combinations/{combination}/tasks")
   combinationTasks(
     @path benchmarkId: string,
+    @query(#{ explode: true }) group?: string,
 
     /** A model and harness pair as "<model id>-<harness id>" */
     @path combination: string,
@@ -839,6 +867,7 @@ interface Benchmarks {
   @route("/{benchmarkId}/tasks")
   tasks(
     @path benchmarkId: string,
+    @query(#{ explode: true }) group?: string,
 
     /** Matches the task id or title */
     @query(#{ explode: true }) q?: string,

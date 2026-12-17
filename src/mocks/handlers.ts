@@ -13,6 +13,7 @@ import {
 } from './published';
 import { openedIndexes } from './records';
 import { currentReleaseOf } from './releases';
+import { scorecardOf } from './scorecard';
 import { reportHandlers } from './reportHandlers';
 import { runDetailOf } from './runs';
 import { currentSettings } from './settings';
@@ -76,6 +77,13 @@ export const publicHandlers = [
     }, writtenIn(locale));
   }),
 
+  http.get('/benchmarks/{benchmarkId}/scorecard', ({ params, query, request, response }) => {
+    const locale = localeOf(request);
+    const view = query.get('view') ?? queryDefaultOf<LeaderboardView>('/benchmarks/{benchmarkId}/scorecard', 'view');
+    const card = hasBenchmark(params.benchmarkId) && scorecardOf(params.benchmarkId, view, locale, query.get('group') ?? undefined, query.get('model') ?? undefined);
+    return card ? response(200).json(card, writtenIn(locale)) : response(404).json({ message: `unknown scorecard or group on ${params.benchmarkId}` });
+  }),
+
   http.get('/benchmarks/{benchmarkId}/combinations', ({ params, request, response }) => {
     if (!hasBenchmark(params.benchmarkId)) {
       return response(404).json({ message: `no benchmark ${params.benchmarkId}` });
@@ -90,7 +98,7 @@ export const publicHandlers = [
       return response(404).json({ message: `no published combination ${params.combination} in ${params.benchmarkId}` });
     }
     const q = (query.get('q') ?? '').trim();
-    const matching = keepingOutcome(combinationTasksOf(params.benchmarkId, entrant.modelId, entrant.harnessId).filter(({ task }) => matchesTaskSearch(task, q)), query.get('outcome'));
+    const matching = keepingOutcome(combinationTasksOf(params.benchmarkId, entrant.modelId, entrant.harnessId, query.get('group') ?? undefined).filter(({ task }) => matchesTaskSearch(task, q)), query.get('outcome'));
     await delay(80);
     return response(200).json(pageOf(matching, query, '/benchmarks/{benchmarkId}/combinations/{combination}/tasks'));
   }),
@@ -101,7 +109,7 @@ export const publicHandlers = [
     }
     const q = (query.get('q') ?? '').trim();
     const outcome = query.get('outcome');
-    const matching = publishedTaskSummariesOf(params.benchmarkId).filter(task => matchesTaskSearch(task, q)
+    const matching = publishedTaskSummariesOf(params.benchmarkId, query.get('group') ?? undefined).filter(task => matchesTaskSearch(task, q)
       && (outcome === null || publishedRunRefsOf(params.benchmarkId, task.id).some(run => run.outcome === outcome)));
     await delay(80);
     return response(200).json(pageOf(matching, query, '/benchmarks/{benchmarkId}/tasks'));

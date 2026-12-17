@@ -1,10 +1,11 @@
 import { combinationKey } from '../api/constraints';
 import { consolePendingKindValues } from '../api/schema';
-import type { BenchmarkOverview, CombinationScope, ConsoleBenchmark, Cost, EntrantKey, EntrantResult, LeaderboardEntry, Locale, PendingKind, PendingWork, ResultCounts, RunFact } from '../api/types';
+import type { BenchmarkOverview, CombinationScope, ConsoleBenchmark, Cost, EntrantKey, EntrantResult, LeaderboardEntry, Locale, MetricResult, PendingKind, PendingWork, ResultCounts, RunFact } from '../api/types';
+import { DEFAULT_SCORING, metricsOf } from './aggregation';
 import { benchmarkOf, benchmarkRef, meanCostOf } from './benchmarks';
 import { harnessRef, isSameCombination, keepsTo, modelRef, stageRef } from './catalog';
 import { runRowOf } from './consoleRuns';
-import { recordedRunOf } from './records';
+import { recordedRunOf, type BenchmarkIndexes } from './records';
 
 /** Failed runs the overview lists, newest first. */
 export const RECENT_FAILURE_COUNT = 5;
@@ -54,27 +55,54 @@ export function resultCountsOf(facts: readonly RunFact[]): ResultCounts {
 export interface RankedEntrant extends EntrantKey {
   score: number;
   avgCost?: Cost;
+  completed: number;
+  results: Record<string, MetricResult>;
 }
 
-const rankingCache = new Map<string, RankedEntrant[]>();
+// Each immutable dataset owns its cache. Release membership and locale are applied after scoring.
+const rankingCache = new WeakMap<BenchmarkIndexes, Map<string | undefined, RankedEntrant[]>>();
+
+export function tasksInGroup(benchmark: BenchmarkIndexes, group?: string) {
+  const { tasks, record } = benchmark;
+  if (group === undefined) {
+    return tasks;
+  }
+  const filter = record.scoring?.filter;
+  if (!filter || !Object.hasOwn(filter.values, group)) {
+    return [];
+  }
+  return tasks.filter(task => task.dimensions?.[filter.dimension] === group);
+}
 
 /** Every combination that ran on the benchmark, best result first. */
-export function rankingOf(benchmarkId: string): RankedEntrant[] {
-  const cached = rankingCache.get(benchmarkId);
+export function rankingOf(benchmarkId: string, group?: string): RankedEntrant[] {
+  const benchmark = benchmarkOf(benchmarkId);
+  const cache = rankingCache.get(benchmark) ?? new Map<string | undefined, RankedEntrant[]>();
+  const cached = cache.get(group);
   if (cached) {
     return cached;
   }
-  const { record, runs } = benchmarkOf(benchmarkId);
-  const counted = runs.filter(isCounted);
+  const { record, runs } = benchmark;
+  const scoring = record.scoring ?? DEFAULT_SCORING;
+  const tasks = new Map(tasksInGroup(benchmark, group).map(task => [task.id, task]));
+  const evaluate = metricsOf(scoring, tasks);
+  const counted = runs.filter(fact => isCounted(fact) && tasks.has(fact.taskId));
   const better = record.metric.higherIsBetter ? -1 : 1;
   const ranking = [...Map.groupBy(counted, fact => combinationKey(fact.modelId, fact.harnessId)).values()]
-    .map(facts => ({
-      modelId: facts[0].modelId, harnessId: facts[0].harnessId,
-      score: facts.reduce((sum, fact) => sum + fact.score, 0) / facts.length,
-      avgCost: meanCostOf(benchmarkId, facts),
-    }))
+    .map(facts => {
+      const results = evaluate(facts);
+      const score = results[scoring.primary]?.value;
+      if (score === undefined) {
+        throw new Error(`${benchmarkId} lacks a primary score for ${facts[0].id}`);
+      }
+      return {
+        modelId: facts[0].modelId, harnessId: facts[0].harnessId, score, completed: facts.length, results,
+        avgCost: meanCostOf(benchmarkId, facts),
+      };
+    })
     .sort((a, b) => better * (a.score - b.score) || a.modelId.localeCompare(b.modelId) || a.harnessId.localeCompare(b.harnessId));
-  rankingCache.set(benchmarkId, ranking);
+  cache.set(group, ranking);
+  rankingCache.set(benchmark, cache);
   return ranking;
 }
 
@@ -89,9 +117,9 @@ export function unknownScopeMessage(benchmarkId: string, scope: CombinationScope
 }
 
 /** The given combinations ranked by their results on the benchmark, best first. */
-export function leaderboardOf(benchmarkId: string, entrants: EntrantKey[], locale: Locale): LeaderboardEntry[] {
+export function leaderboardOf(benchmarkId: string, entrants: EntrantKey[], locale: Locale, group?: string): LeaderboardEntry[] {
   const { record } = benchmarkOf(benchmarkId);
-  return rankingOf(benchmarkId)
+  return rankingOf(benchmarkId, group)
     .filter(ranked => entrants.some(entrant => isSameCombination(entrant, ranked)))
     .map((ranked, index) => ({
       rank: index + 1, model: modelRef(ranked.modelId, locale), harness: harnessRef(ranked.harnessId, locale), score: ranked.score,

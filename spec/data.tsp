@@ -111,6 +111,8 @@ model BenchmarkFile {
   costCurrency: Currency;
 
   metric: MetricRecord;
+  /** Omission preserves the arithmetic mean of counted run scores. */
+  scoring?: ScoringConfig;
   timelineLegend: TimelineLegendRecord;
 
   /** The tools whose calls the timeline marks as the benchmark's key action */
@@ -159,6 +161,12 @@ model FileViewRecord {
 
 /** The pages whose parts differ by benchmark, each with the blocks it is made of for this benchmark. */
 model BenchmarkBlocks {
+  /** Optional default detail view, independent of whether the attempt passed. */
+  initialRunTab?: InitialRunTab;
+
+  @minItems(1)
+  leaderboard?: LeaderboardBlock[];
+
   /** An ordered, read-only example for a benchmark asking for a propagation chain */
   @minItems(1)
   observationChain?: {
@@ -244,6 +252,9 @@ model HuggingFaceDirectory {
 model TaskListFile is TaskRecord[];
 
 model TaskRecord {
+  /** Stable grouping ids, independent of the task title and its language. */
+  dimensions?: Record<string>;
+
   /** The task's directory name under tasks/ */
   id: string;
 
@@ -354,6 +365,18 @@ model RegradeRecord {
 model RunIndexFile is RunFact[];
 
 model RunFact {
+  /** Additional per-run observations. Missing values are absent, never imputed. */
+  measurements?: Record<float64>;
+
+  /** Final ranks of the evaluated participant and its opponents. */
+  placement?: Placement;
+
+  /** Final output token counts of the evaluated participant's calls, in order. */
+  callOutputs?: uint32[];
+
+  /** Whether the recorded amount was estimated. */
+  costEstimated?: boolean;
+
   /** The run's directory name under runs/ */
   id: string;
 
@@ -401,6 +424,10 @@ model RunFact {
 
 /** benchmarks/<benchmark>/runs/<run>/run.json: the rest of a run's record; runs.json holds its facts, trajectory.json its steps. */
 model RunFile {
+  /** Public actions and replay link only. */
+  decisions?: Decision[];
+  replayUrl?: url;
+
   /** Absent when the run's records do not say */
   startedAt?: utcDateTime;
 

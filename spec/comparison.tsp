@@ -53,6 +53,8 @@ model StepAnnotation {
  * to show its whole content. A benchmark's configuration lists the blocks it uses, in order.
  */
 enum ComparisonBlock {
+  performance,
+  decisions,
   /** The files the last submission changed, with their diffs */
   fileChanges,
 
@@ -75,6 +77,8 @@ model ComparedRunIds is string[];
 /** One run of a comparison: who ran it, what came of it, what it said, and the labels on its steps. */
 model ComparedRun {
   id: string;
+  performance?: Performance;
+  decisions?: Decision[];
   `model`: ModelRef;
   harness: HarnessRef;
   attempt: int32;

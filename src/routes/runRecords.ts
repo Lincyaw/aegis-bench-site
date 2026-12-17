@@ -48,6 +48,9 @@ export function isRunTab(tab: string): tab is RunTab {
 
 /** A failed run opens on why it failed, an execution failure on its trajectory, a passed run on what it produced. */
 export function defaultRunTab(run: RunDetail): RunTab {
+  if (run.initialTab) {
+    return run.initialTab;
+  }
   switch (run.outcome) {
     case 'failed': return 'failure';
     case 'executionFailed': return 'trajectory';
@@ -85,6 +88,7 @@ export type TaskMode = (typeof TASK_MODES)[number];
 export interface RunRecordsQuery extends ComparisonView, Partial<RunView> {
   by: RunRecordsView;
   q: string;
+  group?: string;
 
   /** A model and harness pair, as combinationKey names it: the task view's filter, the model view's choice */
   combination?: string;
@@ -101,13 +105,14 @@ export interface RunRecordsQuery extends ComparisonView, Partial<RunView> {
 
 /** Every parameter the page keeps in its address, with the value the address leaves unsaid. */
 export const RUN_RECORDS_PARAMS: AddressTable<RunRecordsQuery> = {
-  by: 'task', q: '', combination: undefined, outcome: undefined, task: undefined, mode: 'runs', run: undefined, tab: undefined, ...EMPTY_TRACE,
+  by: 'task', q: '', group: undefined, combination: undefined, outcome: undefined, task: undefined, mode: 'runs', run: undefined, tab: undefined, ...EMPTY_TRACE,
   check: undefined, file: undefined, display: undefined, ...EMPTY_COMPARISON,
 };
 
 /** The page's state from its address; a value outside its set fails the page rather than showing nothing. */
 export function parseRunRecordsQuery(params: URLSearchParams): RunRecordsQuery {
   return {
+    group: params.get('group') ?? undefined,
     by: parseChoice(params, 'by', RUN_RECORD_VIEWS) ?? RUN_RECORDS_PARAMS.by, q: params.get('q') ?? '', combination: params.get('combination') ?? undefined,
     outcome: parseChoice(params, 'outcome', OUTCOME_FILTERS), task: params.get('task') ?? undefined, mode: parseChoice(params, 'mode', TASK_MODES) ?? RUN_RECORDS_PARAMS.mode,
     run: params.get('run') ?? undefined, tab: parseChoice(params, 'tab', RUN_TABS), ...parseTracePosition(params), check: params.get('check') ?? undefined,

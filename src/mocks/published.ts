@@ -4,7 +4,7 @@ import { benchmarkOf, type BenchmarkShowing } from './benchmarks';
 import { taskComparisonOf } from './comparison';
 import { openedIndexes } from './records';
 import { currentReleaseOf } from './releases';
-import { leaderboardOf } from './results';
+import { leaderboardOf, tasksInGroup } from './results';
 import { recentRunsOf } from './runs';
 import { taskRunRefsOf, taskSummaryOf } from './tasks';
 
@@ -14,8 +14,8 @@ import { taskRunRefsOf, taskSummaryOf } from './tasks';
  */
 
 /** The combinations the current release publishes, ranked by their results. */
-export function publishedEntriesOf(benchmarkId: string, locale: Locale): LeaderboardEntry[] {
-  return leaderboardOf(benchmarkId, currentReleaseOf(benchmarkId).content.entrants, locale);
+export function publishedEntriesOf(benchmarkId: string, locale: Locale, group?: string): LeaderboardEntry[] {
+  return leaderboardOf(benchmarkId, currentReleaseOf(benchmarkId).content.entrants, locale, group);
 }
 
 export function publishedShowingOf(benchmarkId: string, locale: Locale): BenchmarkShowing {
@@ -60,8 +60,8 @@ export function publishedRunRefsOf(benchmarkId: string, taskId: string): RunRef[
 }
 
 /** Every task of the benchmark, each with its pass rate over the runs of the combinations the current release publishes. */
-export function publishedTaskSummariesOf(benchmarkId: string): TaskSummary[] {
-  return benchmarkOf(benchmarkId).tasks.map(task => taskSummaryOf(benchmarkId, task, publishedRunRefsOf(benchmarkId, task.id)));
+export function publishedTaskSummariesOf(benchmarkId: string, group?: string): TaskSummary[] {
+  return tasksInGroup(benchmarkOf(benchmarkId), group).map(task => taskSummaryOf(benchmarkId, task, publishedRunRefsOf(benchmarkId, task.id)));
 }
 
 /** A comparison of runs the current release publishes, without the class each failure's review gives it; none when a run is not published. */

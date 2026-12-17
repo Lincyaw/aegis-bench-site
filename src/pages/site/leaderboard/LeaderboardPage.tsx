@@ -15,6 +15,7 @@ import { MoreButton, ScopeChip, SegmentedControl, TextLink } from '../../../ui/c
 import { InfoHint } from '../../../ui/hint';
 import { NARROW_QUERY, useMediaQuery } from '../../../ui/media';
 import styles from './LeaderboardPage.module.css';
+import { ScorecardBoard } from './ScorecardBoard';
 
 /** One benchmark at a time: switching the benchmark or the view only changes the table. */
 export function LeaderboardPage() {
@@ -23,20 +24,21 @@ export function LeaderboardPage() {
   const narrow = useMediaQuery(NARROW_QUERY);
   const covered = useStages().filter(stage => stage.benchmarks.length > 0);
   const benchmarks = useBenchmarks();
-  const { bench = benchmarks[0].id, view, model } = parseLeaderboardQuery(search);
+  const query = parseLeaderboardQuery(search);
+  const { bench = benchmarks[0].id, view, model } = query;
   const benchmark = benchmarks.find(candidate => candidate.id === bench);
   if (!benchmark) {
     throw new Error(t('leaderboard.unknownBenchmark', { id: bench }));
   }
-  const choose = (next: Partial<LeaderboardQuery>) => setSearch(searchOf(LEADERBOARD_PARAMS, { bench: benchmark.id, view, model, ...next }), { replace: true, preventScrollReset: true });
+  const choose = (next: Partial<LeaderboardQuery>) => setSearch(searchOf(LEADERBOARD_PARAMS, { ...query, bench, ...next }), { replace: true, preventScrollReset: true });
   return (
-    <div className={clsx('page', styles.page)}>
+    <div className={clsx('page', styles.page, benchmark.scorecard && styles.multi)}>
       <header className={styles.head}>
-        <HintedHeading rank="h1" className="t-display" title={t('leaderboard.title')} about={<><p>{t('leaderboard.lead')}</p><p>{t('leaderboard.conditions')}</p></>} />
+        <HintedHeading rank="h1" className="t-display" title={t('leaderboard.title')} about={<><p>{t('leaderboard.lead')}</p><p>{t(benchmark.scorecard ? 'scorecard.guidance' : 'leaderboard.conditions')}</p></>} />
       </header>
       <div className={styles.picker}>
         <SegmentedControl
-          label={t('leaderboard.benchmarkLabel')} value={benchmark.id} onChange={bench => choose({ bench })}
+          label={t('leaderboard.benchmarkLabel')} value={benchmark.id} onChange={bench => choose({ bench, group: undefined, pin: undefined })}
           choices={covered.flatMap(stage => benchmarksAt(stage, benchmarks)).map(candidate => ({
             value: candidate.id, label: candidate.name, icon: narrow ? candidate.shortName : undefined,
           }))}
@@ -48,20 +50,22 @@ export function LeaderboardPage() {
         <div className={styles.title}>
           <h2 className="t-bench">{benchmark.name}</h2>
           <span className={clsx(styles.meta, 't-micro c-faint')}>
-            {t('leaderboard.meta', { stage: stageName(benchmark.stage), metric: benchmark.metric.name, version: benchmark.version, date: benchmark.updatedOn })}
+            {benchmark.scorecard?.simulated ? t('scorecard.simulated') : t('leaderboard.meta', { stage: stageName(benchmark.stage), metric: benchmark.metric.name, version: benchmark.version, date: benchmark.updatedOn })}
             <InfoHint label={t('ui.about', { subject: benchmark.metric.name })}>
-              <p>{t('leaderboard.note', { metric: benchmark.metric.name, count: benchmark.runsPerTask })}</p>
+              <p>{benchmark.scorecard ? benchmark.summary : t('leaderboard.note', { metric: benchmark.metric.name, count: benchmark.runsPerTask })}</p>
               <p>{t(`leaderboard.method.${view}`)}</p>
             </InfoHint>
           </span>
         </div>
         <div className={styles.tools}>
-          <SegmentedControl label={t('leaderboard.viewLabel')} choices={leaderboardViewValues.map(value => ({ value, label: t(`leaderboard.view.${value}`) }))} value={view} onChange={next => choose({ view: next })} />
+          <SegmentedControl label={t('leaderboard.viewLabel')} choices={leaderboardViewValues.map(value => ({ value, label: t(`leaderboard.view.${value}`) }))} value={view} onChange={next => choose({ view: next, pin: undefined })} />
           <TextLink className="t-small" to={benchmarkPath(benchmark.id)}>{t('leaderboard.details')}</TextLink>
         </div>
       </div>
       <Suspense fallback={<Loading />}>
-        <Board benchmark={benchmark} view={view} model={model} />
+        {benchmark.scorecard
+          ? <ScorecardBoard benchmark={benchmark} options={benchmark.scorecard} query={query} choose={choose} />
+          : <Board benchmark={benchmark} view={view} model={model} />}
       </Suspense>
     </div>
   );

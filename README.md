@@ -115,8 +115,9 @@ public/data/
 
 按评测基准变化的部分写在 `benchmark.json` 里：
 - `blocks` 写明可配置的页面各用哪些 block、按什么顺序：
-  - `comparison` 是任务的运行对照，中台的任务页和对外的运行记录页共用，可选 `fileChanges`、`checks`、`reply`、`trajectory`；
-  - `runOutput` 是运行详情的「输出」，可选 `fileChanges`、`reply`；
+  - `leaderboard` 指定多指标排行榜的指标、组件和排序方向，计算方式由 `scoring` 声明。见[评分和排行榜配置](spec/scoring.md)。
+  - `comparison` 是任务的运行对照，中台的任务页和对外的运行记录页共用，可选 `fileChanges`、`checks`、`reply`、`performance`、`decisions`、`trajectory`。
+  - `runOutput` 是运行详情的「输出」，可选 `fileChanges`、`reply`、`performance`、`decisions`。可用 `initialRunTab` 选择默认打开的标签页。
   - `replayPanel` 是回放的节点侧栏，见下文「回放」。
 - `annotationCategories` 声明标注模型使用的标注类别：编号、中英文名称、含义，以及严重程度（`error`、`warning`、`note`，决定高亮颜色）。声明之后，这个评测基准的每次运行都要有 `annotations.json`，空数组表示没有标出任何步骤。标注由模型生成，站点只负责展示；`npm run check:data` 会检查标注用的类别是否已声明、所标的步骤是否存在于轨迹中。
 - `fileTagKinds` 声明任务文件的标签种类：编号、中英文名称和样式（`accent` 用信息色填底，`dashed` 是虚线框）。每道任务在 `tasks.json` 的 `fileTags` 里给自己的文件和目录打标签，例如 agent 要申请才能看到的数据；目录的标签也属于它里面的文件。任务文件页在被标的条目上显示标签，悬停显示说明；目录里只有部分条目被标时，目录上显示「部分」。
@@ -147,7 +148,7 @@ public/data/
   - `npm run check:data` 会检查节点所在的层是否已声明、父节点是否在同一层、边的两端是否存在，足迹引用的步骤和调用是否在轨迹里、碰到的节点在那一步是否存在。
 
 接入真实数据时注意：
-- **只记录事实，汇总由服务端计算。** 排行榜的分数和成本是各组合计入运行的 `score` 与 `cost` 的均值（币种由 `benchmark.json` 的 `costCurrency` 决定），任务数、通过率、各类计数也都从 `runs.json` 和 `tasks.json` 算出，不另存汇总值。一次运行的记录分在 `runs.json` 的一项和它的 `run.json` 里，同一个字段只出现在一处。
+- **只记录事实，汇总由服务端计算。** 排行榜默认取各组合计入运行的 `score` 均值。配置 `scoring` 后，以其中的主指标决定成绩。成本按 `costCurrency` 记录，均值只计有记录的运行。任务数、通过率、各类计数也都从 `runs.json` 和 `tasks.json` 算出，不另存汇总值。
 - **记录里没有的不写。** 运行的成本、开始和结束时间、时长与输出 token 数都可以省略，站点在相应位置显示「—」或不显示这一项；成本的均值只算记录了成本的运行。
 - **文件全部公开。** 仓库是公开的，`public/` 下的文件发布后任何人都能直接下载，包括中台才显示的参考解法、参考答案和复核结论。不能公开的数据不要放进来。
 - **控制体积。** GitHub 拒收超过 100 MiB 的单个文件，Pages 站点总共不超过 1 GB。现有占位数据在仓库里约 5 MB，放在 Hugging Face 上的约 43 MB。
@@ -173,7 +174,7 @@ public/data/
 5. **查看与发布。** `npm run dev` 在本地查看；推送到 main 后由 GitHub Actions 发布到 GitHub Pages。部署到别处时，用 `npm run build -- --base=/<路径>/` 构建，把 `dist/index.html` 复制为 `dist/404.html`（站内的深层地址才能直接打开），把 `public/data/` 复制为 `dist/data/`，再用任意静态服务器托管 `dist/`。service worker 只能在 HTTPS 或 localhost 下运行。
 
 只有这几种情况需要改代码：
-- 新的对照或侧栏 block：新增一个组件，登记到对应的登记表，并加入 spec 中的枚举。
+- 新的单次运行指标、聚合方法或页面 block 在各自的登记表中扩展，类型约定见[评分和排行榜配置](spec/scoring.md)。
 - 新的层画法：在 `src/components/replay/layout.ts` 的 `LAYER_LAYOUTS` 里登记一个布局函数。
 - 接入真实的后端：后端按 `spec/` 生成的 OpenAPI 实现同样的接口，站点代码不用改；目前构建总会启动 mock，切换到真实后端的开关还没有做。
 

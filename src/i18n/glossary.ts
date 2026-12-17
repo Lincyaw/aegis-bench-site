@@ -16,6 +16,11 @@ export interface Term {
 }
 
 export const GLOSSARY: Record<string, Term> = {
+  scorecard: { code: ['Scorecard'], zh: '多指标排行榜', en: 'multi-metric leaderboard', drift: { zh: [], en: [] } },
+  decision: { code: ['Decision'], zh: '决策事件', en: 'decision event', drift: { zh: [], en: [] } },
+  placement: { code: ['Placement'], zh: '终局排名', en: 'final rank', drift: { zh: [], en: [] } },
+  pairwiseScore: { code: ['pairwiseScore'], zh: '两两名次分', en: 'pairwise score', drift: { zh: [], en: [] } },
+  reference: { code: ['ScorecardReference'], zh: '理论基准', en: 'theoretical baseline', drift: { zh: [], en: [] } },
   benchmark: { code: ['Benchmark'], zh: '评测基准', en: 'benchmark', drift: { zh: [], en: [] } },
   task: { code: ['Task'], zh: '任务', en: 'task', drift: { zh: [], en: [] } },
   title: { code: ['title'], zh: '标题', en: 'title', drift: { zh: [/编号或名称/], en: [/id or name/i] } },

@@ -30,7 +30,7 @@ export function numeralOf(comparison: TaskComparison, runId: string): string {
 }
 
 /** The key a row of a block opens in place by: the block's kind of row and, for a row per item, the item. */
-export function rowKeyOf(kind: 'file' | 'check' | 'reply' | 'review', item?: string): string {
+export function rowKeyOf(kind: 'file' | 'check' | 'reply' | 'review' | 'decision', item?: string): string {
   return item === undefined ? kind : `${kind}:${item}`;
 }
 

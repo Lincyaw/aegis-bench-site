@@ -87,6 +87,16 @@ export function useLeaderboardPages(benchmarkId: string, view: LeaderboardView, 
   });
 }
 
+export function useScorecard(benchmarkId: string, view: LeaderboardView, model?: string, group?: string) {
+  const locale = useLocale();
+  return useSuspenseQuery({
+    queryKey: [SITE_QUERY, 'scorecard', benchmarkId, view, model, group, locale],
+    queryFn: ({ signal }) => responseBody(api.GET('/benchmarks/{benchmarkId}/scorecard', {
+      signal, params: { path: { benchmarkId }, query: { view, model, group }, header: languageHeader(locale) },
+    })),
+  }).data;
+}
+
 export function useCombinations(benchmarkId: string) {
   const locale = useLocale();
   return useSuspenseQuery({
@@ -101,15 +111,15 @@ export function useCombinations(benchmarkId: string) {
  * combination's terms; given an outcome, only the tasks with a run of it. Tasks are records, so their list is the same
  * in every language.
  */
-export function useTaskPages(benchmarkId: string, q: string, combination: string | undefined, outcome: RunOutcome | undefined, pageSize: number) {
+export function useTaskPages(benchmarkId: string, q: string, combination: string | undefined, outcome: RunOutcome | undefined, pageSize: number, group?: string) {
   return useSuspenseInfiniteQuery({
-    queryKey: ['tasks', benchmarkId, q, combination, outcome, pageSize],
+    queryKey: ['tasks', benchmarkId, q, combination, outcome, pageSize, group],
     queryFn: async ({ pageParam }): Promise<TaskPage> => {
       if (combination === undefined) {
-        return responseBody(api.GET('/benchmarks/{benchmarkId}/tasks', { params: { path: { benchmarkId }, query: { q, outcome, offset: pageParam, limit: pageSize } } }));
+        return responseBody(api.GET('/benchmarks/{benchmarkId}/tasks', { params: { path: { benchmarkId }, query: { q, group, outcome, offset: pageParam, limit: pageSize } } }));
       }
       const page = await responseBody(api.GET('/benchmarks/{benchmarkId}/combinations/{combination}/tasks', {
-        params: { path: { benchmarkId, combination }, query: { q, outcome, offset: pageParam, limit: pageSize } },
+        params: { path: { benchmarkId, combination }, query: { q, group, outcome, offset: pageParam, limit: pageSize } },
       }));
       return { items: page.items.map(row => row.task), total: page.total };
     },
@@ -122,11 +132,11 @@ export function useTaskPages(benchmarkId: string, q: string, combination: string
  * A combination's runs, a page of tasks matching a search at a time; each task's pass rate is the combination's. Given
  * an outcome, only the tasks with a run of it, each with those runs alone.
  */
-export function useCombinationTaskPages(benchmarkId: string, combination: string, q: string, outcome: RunOutcome | undefined, pageSize: number) {
+export function useCombinationTaskPages(benchmarkId: string, combination: string, q: string, outcome: RunOutcome | undefined, pageSize: number, group?: string) {
   return useSuspenseInfiniteQuery({
-    queryKey: ['combinationTasks', benchmarkId, combination, q, outcome, pageSize],
+    queryKey: ['combinationTasks', benchmarkId, combination, q, outcome, pageSize, group],
     queryFn: ({ pageParam }) => responseBody(api.GET('/benchmarks/{benchmarkId}/combinations/{combination}/tasks', {
-      params: { path: { benchmarkId, combination }, query: { q, outcome, offset: pageParam, limit: pageSize } },
+      params: { path: { benchmarkId, combination }, query: { q, group, outcome, offset: pageParam, limit: pageSize } },
     })),
     initialPageParam: 0,
     getNextPageParam: nextPageOffset,

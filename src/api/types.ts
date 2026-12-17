@@ -17,6 +17,16 @@ export type HarnessRef = Schemas['HarnessRef'];
 export type LeaderboardEntry = Schemas['LeaderboardEntry'];
 export type LeaderboardView = Schemas['LeaderboardView'];
 export type LeaderboardPage = Schemas['LeaderboardPage'];
+export type LeaderboardBlockType = Schemas['LeaderboardBlockType'];
+export type Scorecard = Schemas['Scorecard'];
+export type ScorecardEntry = Schemas['ScorecardEntry'];
+export type ScorecardMetric = Schemas['ScorecardMetric'];
+export type ScorecardOptions = Schemas['ScorecardOptions'];
+export type MetricResult = Schemas['MetricResult'];
+export type MetricFormat = Schemas['MetricFormat'];
+export type Performance = Schemas['Performance'];
+export type Placement = Schemas['Placement'];
+export type Decision = Schemas['Decision'];
 export type Combination = Schemas['Combination'];
 export type BenchmarkRef = Schemas['BenchmarkRef'];
 export type BenchmarkSummary = Schemas['BenchmarkSummary'];
@@ -347,6 +357,9 @@ export interface ChangelogQuery {
 /* The data files' formats, as spec/data.tsp declares them; only the mock server reads them. */
 export type Catalog = Schemas['Data.Catalog'];
 export type BenchmarkFile = Schemas['Data.BenchmarkFile'];
+export type ScoringConfig = Schemas['Data.ScoringConfig'];
+export type Aggregation = Schemas['Data.Aggregation'];
+export type ScoringMetric = Schemas['Data.ScoringMetric'];
 export type AnnotationCategoryRecord = Schemas['Data.AnnotationCategoryRecord'];
 export type WorldLayerRecord = Schemas['Data.WorldLayerRecord'];
 export type WorldFile = Schemas['Data.WorldFile'];

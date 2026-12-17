@@ -14,6 +14,13 @@
 .meta { display: inline-flex; align-items: center; gap: var(--space-1); }
 .more { margin-top: var(--space-4); }
 
+@media (min-width: 761px) {
+  .multi { padding-top: var(--space-8); }
+  .multi .head { padding-bottom: var(--space-6); }
+  .multi .picker { padding-block: var(--space-3); }
+  .multi .boardHead { padding-block: var(--space-5) var(--space-4); }
+}
+
 @media (max-width: 760px) {
   .page { padding-top: var(--space-5); }
   .head { padding-bottom: var(--space-4); }

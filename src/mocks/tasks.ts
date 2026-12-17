@@ -2,7 +2,7 @@ import type { CombinationRuns, CombinationTaskRuns, EntrantKey, Locale, RunFact,
 import { benchmarkOf } from './benchmarks';
 import { harnessRef, isSameCombination, modelRef } from './catalog';
 import { huggingFacePageOf, taskDirectoryOf } from './records';
-import { isCounted, rankingOf } from './results';
+import { isCounted, rankingOf, tasksInGroup } from './results';
 
 export function runRefOf(fact: RunFact): RunRef {
   return { id: fact.id, attempt: fact.attempt, outcome: fact.outcome, counted: isCounted(fact) };
@@ -52,9 +52,10 @@ export function taskSummaryOf(benchmarkId: string, task: TaskRecord, runs: RunRe
 }
 
 /** A combination's runs of each task it ran, in the benchmark's task order, each by attempt. */
-export function combinationTasksOf(benchmarkId: string, modelId: string, harnessId: string): CombinationTaskRuns[] {
-  const { tasks, runs } = benchmarkOf(benchmarkId);
-  return tasks
+export function combinationTasksOf(benchmarkId: string, modelId: string, harnessId: string, group?: string): CombinationTaskRuns[] {
+  const benchmark = benchmarkOf(benchmarkId);
+  const { runs } = benchmark;
+  return tasksInGroup(benchmark, group)
     .map(task => {
       const taskRuns = runs.filter(fact => fact.taskId === task.id && isSameCombination(fact, { modelId, harnessId }))
         .toSorted((a, b) => a.attempt - b.attempt).map(runRefOf);

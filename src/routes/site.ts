@@ -46,10 +46,12 @@ export interface LeaderboardQuery {
   bench?: string;
   view: LeaderboardView;
   model?: string;
+  group?: string;
+  pin?: string;
 }
 
 /** Every parameter the leaderboard keeps in its address, with the value the address leaves unsaid. */
-export const LEADERBOARD_PARAMS: AddressTable<LeaderboardQuery> = { bench: undefined, view: 'combination', model: undefined };
+export const LEADERBOARD_PARAMS: AddressTable<LeaderboardQuery> = { bench: undefined, view: 'combination', model: undefined, group: undefined, pin: undefined };
 
 /** A model filter keeps the ranks from the selected full leaderboard. */
 export function leaderboardPath(query: Partial<LeaderboardQuery> = {}): string {
@@ -58,7 +60,10 @@ export function leaderboardPath(query: Partial<LeaderboardQuery> = {}): string {
 
 /** The leaderboard's state from its address; an address naming no view shows the combinations, and a view outside its set fails the page. */
 export function parseLeaderboardQuery(params: URLSearchParams): LeaderboardQuery {
-  return { bench: params.get('bench') ?? undefined, view: parseChoice(params, 'view', leaderboardViewValues) ?? LEADERBOARD_PARAMS.view, model: params.get('model') ?? undefined };
+  return {
+    bench: params.get('bench') ?? undefined, view: parseChoice(params, 'view', leaderboardViewValues) ?? LEADERBOARD_PARAMS.view,
+    model: params.get('model') ?? undefined, group: params.get('group') ?? undefined, pin: params.get('pin') ?? undefined,
+  };
 }
 
 /** Entries the leaderboard shows at first and adds each time the reader asks for more. */

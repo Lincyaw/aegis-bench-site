@@ -11,6 +11,8 @@ import type {
   TraceSpan, Trajectory, WorldFile,
 } from '../src/api/types';
 import { isSameCombination } from '../src/mocks/catalog';
+import { metricsOf } from '../src/mocks/aggregation';
+import { sumOf } from '../src/mocks/measurements';
 import { sourcesProblemOf } from '../src/mocks/reports';
 import { isCounted } from '../src/mocks/results';
 import { tableShapeOf } from '../src/mocks/tables';
@@ -80,6 +82,36 @@ export function checkIndexes(catalog: Catalog, benchmark: BenchmarkIndexes, dire
   checkAgainst('ReleaseListFile', at('releases.json'), releases);
   expect(record.id === directoryName, at('benchmark.json'), `id ${record.id} is not the directory's name`);
   expect(catalog.stages.some(stage => stage.id === record.stageId), at('benchmark.json'), `stage ${record.stageId} is not in catalog.json`);
+  const { scoring, blocks } = record;
+  const config = at('benchmark.json');
+  expect(!blocks.leaderboard || scoring !== undefined, config, 'leaderboard blocks need scoring rules');
+  if (scoring) {
+    const { metrics, primary, filter } = scoring;
+    const listed = blocks.leaderboard?.map(block => block.metric) ?? [];
+    expect(Object.hasOwn(metrics, primary), config, `unknown primary metric ${primary}`);
+    expect(!blocks.leaderboard || listed.includes(primary), config, `primary metric ${primary} is not displayed`);
+    expect(new Set(listed).size === listed.length, config, 'a leaderboard metric appears twice');
+    listed.forEach(key => expect(Object.hasOwn(metrics, key), config, `unknown leaderboard metric ${key}`));
+    if (filter) {
+      const groups = new Set(tasks.map(task => task.dimensions?.[filter.dimension]));
+      expect([...groups].every(key => key !== undefined && Object.hasOwn(filter.values, key)), config, `tasks have undefined groups for ${filter.dimension}`);
+      expect(Object.keys(filter.values).every(key => key && groups.has(key)), config, `empty group in ${filter.dimension}`);
+    }
+    const referenceIds = (scoring.references ?? []).map(ref => ref.modelId);
+    expect(new Set(referenceIds).size === referenceIds.length, config, 'a reference model appears twice');
+    for (const ref of scoring.references ?? []) {
+      expect(catalog.models.some(model => model.id === ref.modelId), config, `unknown reference model ${ref.modelId}`);
+      for (const values of [ref.values, ...Object.values(ref.groups ?? {})]) {
+        expect(Object.keys(values).every(key => listed.includes(key)), config, 'reference names an unlisted metric');
+      }
+      expect(Object.keys(ref.groups ?? {}).every(key => filter && Object.hasOwn(filter.values, key)), config, 'reference names an unknown group');
+    }
+    const evaluate = metricsOf(scoring, new Map(tasks.map(task => [task.id, task])));
+    for (const facts of Map.groupBy(runs.filter(isCounted), fact => JSON.stringify([fact.modelId, fact.harnessId])).values()) {
+      const results = evaluate(facts);
+      expect(results[primary]?.eligible === facts.length, config, `missing primary observation for combination containing ${facts[0].id}`);
+    }
+  }
   const categoryIds = record.annotationCategories?.map(category => category.id) ?? [];
   expect(new Set(categoryIds).size === categoryIds.length, at('benchmark.json'), 'an annotation category id appears twice');
   const layerIds = record.worldLayers?.map(layer => layer.id) ?? [];
@@ -109,6 +141,11 @@ export function checkIndexes(catalog: Catalog, benchmark: BenchmarkIndexes, dire
     expect(!task || fact.failedChecks.every(id => task.checks.some(check => check.id === id)), at('runs.json'), `${fact.id} failed a check its task does not have`);
     expect(!task || task.revisions.some(revision => revision.version === fact.taskVersion), at('runs.json'), `${fact.id} answered version ${fact.taskVersion}, which its task never had`);
     expect(fact.failureClass === undefined || fact.outcome === 'failed', at('runs.json'), `${fact.id} has a failure class but did not fail`);
+    if (fact.placement) {
+      const ranks = [fact.placement.rank, ...fact.placement.opponents];
+      expect(ranks.every(rank => rank >= 1 && rank <= ranks.length) && ranks.includes(1), at('runs.json'), `invalid ranks in ${fact.id}`);
+    }
+    expect(!fact.costEstimated || fact.cost !== undefined, at('runs.json'), `${fact.id} lacks the estimated cost`);
   }
   for (const hunt of hunts) {
     const facetIds = new Set(hunt.facets.map(facet => facet.id));
@@ -319,6 +356,13 @@ export function checkSignals(signals: SignalsFile, footprint: FootprintFile, wor
  * trajectory's own metrics give.
  */
 export function checkRunRecords(fact: RunFact, task: TaskRecord, run: RunFile, trajectory: Trajectory, currency: Currency, file: string) {
+  if (fact.callOutputs?.length) {
+    expect(sumOf(fact.callOutputs) === run.metrics.outputTokens, file, 'call outputs do not match the recorded token total');
+  }
+  expect(!run.replayUrl || /^https?:\/\//i.test(run.replayUrl), file, 'replay must use HTTP or HTTPS');
+  for (const decision of run.decisions ?? []) {
+    expect(trajectory.steps[decision.step - 1]?.source === 'agent', file, `no agent action at step ${decision.step}`);
+  }
   expect(!isCounted(fact) || task.checks.every(check => run.grading.checks.some(verdict => verdict.id === check.id)), file, `has no verdict on a check of ${task.id}`);
   const failedInGrading = run.grading.checks.filter(verdict => !verdict.passed).map(verdict => verdict.id).toSorted();
   const failedInRuns = fact.failedChecks.toSorted();
@@ -445,7 +489,8 @@ const { catalog, members, settings, reports, benchmarks, runs } = openedIndexes(
 checkAgainst('Catalog', 'catalog.json', catalog);
 await checkConsoleFiles(members, settings, reports, new Set(runs.keys()));
 benchmarks.forEach((benchmark, index) => checkIndexes(catalog, benchmark, catalog.benchmarks[index]));
-catalog.models.forEach(model => expect(benchmarks.some(benchmark => benchmark.runs.some(fact => fact.modelId === model.id)), 'catalog.json', `model ${model.id} has no run on any benchmark`));
+catalog.models.forEach(model => expect(benchmarks.some(benchmark => benchmark.runs.some(fact => fact.modelId === model.id)
+  || benchmark.record.scoring?.references?.some(ref => ref.modelId === model.id)), 'catalog.json', `model ${model.id} has no run or reference on any benchmark`));
 catalog.models.forEach(model => expect(catalog.vendors.some(vendor => vendor.id === model.vendorId), 'catalog.json', `model ${model.id} names vendor ${model.vendorId}, which catalog.json does not list`));
 // A vendor's logo is a file of the site's public directory, beside the data directory.
 catalog.vendors.forEach(vendor => expect(!vendor.logo || existsSync(new URL(`..${vendor.logo}`, directory)), 'catalog.json', `vendor ${vendor.id} names logo ${vendor.logo}, which the site does not have`));

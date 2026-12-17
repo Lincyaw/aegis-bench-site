@@ -48,25 +48,35 @@ export function CutHint({ text, children }: { text: ReactNode; children: ReactEl
   );
 }
 
-/** A tap toggles the same explanation that hover and focus reveal. Radix closes a tooltip on pointer down. */
-export function InfoHint({ label, caption, children }: { label: string; caption?: string; children: ReactNode }) {
+/** A tap toggles the same detail that hover and focus reveal. Radix closes a tooltip on pointer down. */
+export function ToggleHint({ content, children }: { content: ReactNode; children: ReactElement }) {
   const [open, setOpen] = useState(false);
   const wasOpen = useRef(false);
   return (
     <Tooltip.Root open={open} onOpenChange={setOpen}>
       <Tooltip.Trigger
-        type="button" className={clsx(styles.info, caption && styles.caption)} aria-label={label} aria-expanded={open}
+        asChild aria-expanded={open}
         onPointerDown={() => { wasOpen.current = open; }}
         onClick={event => {
           event.preventDefault();
           setOpen(event.detail === 0 ? !open : !wasOpen.current);
         }}
       >
-        {caption}<InfoIcon />
+        {children}
       </Tooltip.Trigger>
       <Tooltip.Portal>
-        <Tooltip.Content className={clsx(styles.popover, styles.card)} sideOffset={6} collisionPadding={12}>{children}</Tooltip.Content>
+        <Tooltip.Content className={clsx(styles.popover, styles.card)} sideOffset={6} collisionPadding={12}>{content}</Tooltip.Content>
       </Tooltip.Portal>
     </Tooltip.Root>
+  );
+}
+
+export function InfoHint({ label, caption, children }: { label: string; caption?: string; children: ReactNode }) {
+  return (
+    <ToggleHint content={children}>
+      <button type="button" className={clsx(styles.info, caption && styles.caption)} aria-label={label}>
+        {caption}<InfoIcon />
+      </button>
+    </ToggleHint>
   );
 }

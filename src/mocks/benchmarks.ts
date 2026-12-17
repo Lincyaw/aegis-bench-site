@@ -78,7 +78,18 @@ export interface BenchmarkShowing {
 
 export function benchmarkSummary(benchmarkId: string, showing: BenchmarkShowing, locale: Locale): BenchmarkSummary {
   const { record, tasks } = benchmarkOf(benchmarkId);
+  const { scoring, blocks } = record;
+  const filter = scoring?.filter;
   return {
+    ...(scoring && blocks.leaderboard && { scorecard: {
+      version: scoring.version, simulated: scoring.simulated,
+      datasets: openedIndexes().benchmarks.map(item => item.record)
+        .filter(item => item.id === record.id || (scoring.series && item.scoring?.series === scoring.series))
+        .map(({ id, version }) => ({ id, version })),
+      ...(filter && { filter: {
+        all: filter.all[locale], values: Object.entries(filter.values).map(([id, name]) => ({ id, name: name[locale] })),
+      } }),
+    } }),
     ...benchmarkRef(benchmarkId), version: record.version, stage: stageRef(record.stageId, locale), summary: showing.summary,
     taskCount: tasks.length, combinationCount: showing.entries.length, runsPerTask: record.runsPerTask,
     metric: { ...record.metric, name: record.metric.name[locale] }, updatedOn: record.updatedOn,

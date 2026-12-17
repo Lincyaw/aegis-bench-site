@@ -9,6 +9,7 @@ import {
 } from '../../../api/client';
 import { combinationKey } from '../../../api/constraints';
 import { benchmarkCrumbs } from '../../../components/benchmark/crumbs';
+import { TaskGroupSelect } from '../../../components/benchmark/TaskGroupSelect';
 import type { ComparisonSource } from '../../../components/comparison/comparison';
 import { COMPARISON_LEGEND_KEY } from '../../../components/comparison/ComparisonLegend';
 import { RunComparison, TaskInput } from '../../../components/comparison/TaskComparison';
@@ -134,6 +135,9 @@ export function RunToolbar({ benchmark, query, onQuery, recent }: {
         onChange={by => onQuery(withRecordsView(query, by))}
       />
       <SearchField className={styles.search} label={t('runs.search')} value={query.q} onChange={q => onQuery(withSearch(query, q))} />
+      {benchmark.scorecard?.filter && (
+        <TaskGroupSelect filter={benchmark.scorecard.filter} group={query.group} onChange={group => onQuery({ ...withTask(query, undefined), group })} />
+      )}
       {query.by === 'task' && (
         <Select
           className={styles.filter} variant="quiet"
@@ -169,7 +173,7 @@ export function TaskView({ benchmark, query, level, onQuery, onCompare }: {
   const combination = useDeferredValue(query.combination);
   const outcome = useDeferredValue(query.outcome);
   const busy = q !== query.q || combination !== query.combination || outcome !== query.outcome;
-  const taskPages = useTaskPages(benchmark.id, q, combination, outcome, TASK_PAGE_SIZE);
+  const taskPages = useTaskPages(benchmark.id, q, combination, outcome, TASK_PAGE_SIZE, query.group);
   const tasks: TaskPage = { items: taskPages.data.pages.flatMap(page => page.items), total: taskPages.data.pages[0].total };
   const taskId = query.task ?? (level === 'threePanes' ? tasks.items[0]?.id : undefined);
   return (
@@ -274,7 +278,7 @@ export function TaskComparePane({ benchmark, taskId, entrants, query, onCompare 
   const intents = intentsOf(query, onCompare);
   const useComparison = (runIds: string[]) => useTaskComparison(benchmark.id, taskId, runIds);
   const source: ComparisonSource = {
-    useComparison, useTrajectories, runPath: runId => runRecordsPath(benchmark.id, { task: taskId, run: runId, combination: query.combination, outcome: query.outcome }),
+    useComparison, useTrajectories, runPath: runId => runRecordsPath(benchmark.id, { task: taskId, run: runId, group: query.group, combination: query.combination, outcome: query.outcome }),
   };
   return (
     <Pane label={t('compare.label')} className={styles.compareArea}>
@@ -338,7 +342,7 @@ export function CombinationRunsArea({ benchmark, entry, query, level, onQuery }:
   const q = useDeferredValue(query.q);
   const outcome = useDeferredValue(query.outcome);
   const busy = q !== query.q || outcome !== query.outcome;
-  const pages = useCombinationTaskPages(benchmark.id, combinationKey(model.id, harness.id), q, outcome, TASK_PAGE_SIZE);
+  const pages = useCombinationTaskPages(benchmark.id, combinationKey(model.id, harness.id), q, outcome, TASK_PAGE_SIZE, query.group);
   const rows = pages.data.pages.flatMap(page => page.items);
   const total = pages.data.pages[0].total;
   const runId = query.run ?? (level === 'threePanes' ? defaultRunId(rows.flatMap(row => row.runs)) : undefined);
