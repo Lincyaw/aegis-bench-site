@@ -11,7 +11,7 @@ import { linesOf, useHighlightedLines } from '../../ui/highlight';
 import styles from './TerminalPanel.module.css';
 
 /*
- * The commands a run ran in a shell, printed as the shell printed them: each command whole, its output under it, and
+ * The terminal previews each command on one line. The trajectory holds the full command. The output stays below it,
  * the earlier commands faded behind the step's own. The commands of one session share a tab, as a server left running
  * shares a terminal with the commands that started it.
  */
