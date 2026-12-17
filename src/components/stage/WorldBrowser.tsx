@@ -92,7 +92,7 @@ export function WorldBrowser({ layers, layer, nodes, frame, current, onLayer, on
       </div>
       <ul className={styles.rows}>
         {rows.map(({ node, depth, expanded, touched }) => {
-          const mark = frame.marks.get(node.id);
+          const mark = frame.current.get(node.id) ?? frame.marks.get(node.id);
           const change = frame.changes.get(node.id);
           return (
             <li key={node.id}>

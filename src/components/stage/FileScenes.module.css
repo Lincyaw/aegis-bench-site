@@ -3,6 +3,7 @@
  * darker.
  */
 .file, .files { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); min-height: 0; }
+.file > ol, .body > ol { max-height: 100%; }
 .head { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); border-bottom: var(--rule-hairline); }
 .path { border: 0; background: none; color: var(--text-muted); font: var(--type-mono); cursor: pointer; }
 .path:hover { color: var(--text-main); }

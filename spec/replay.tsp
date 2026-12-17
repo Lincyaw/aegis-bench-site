@@ -167,8 +167,12 @@ model TouchView {
   /** The traces the call returned, by id */
   traces?: string[];
 
-  /** The lines of the node's content the call returned, or the line a stack frame named */
+  /** A single excerpt or stack frame from older mappers. Omit when ranges is present. */
   lines?: LineRange;
+
+  /** Verified lines returned by this call in the file at this step, ordered and disjoint.
+   * Omit for a file-only touch. Gaps between excerpts were not observed. */
+  @minItems(1) ranges?: LineRange[];
 }
 
 model AddNode {

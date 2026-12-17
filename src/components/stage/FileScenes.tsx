@@ -1,12 +1,12 @@
 import { clsx } from 'clsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { FileScene, FilesScene, WorldNode } from '../../api/types';
+import type { FileScene, FilesScene, LineRange, WorldNode } from '../../api/types';
 import { languageOf } from '../../ui/highlight';
 import { CodeView } from '../../ui/code';
 import { NodeId } from '../../ui/name';
 import { AtifFields } from '../trajectory/AtifStep';
-import { contentRows, diffRows, editAt, firstLineOf, linesSeen } from '../replay/panel';
+import { contentRows, diffRows, editAt, firstLineOf, readRanges } from '../replay/panel';
 import { ContentView } from '../replay/ContentView';
 import type { SceneProps } from './scene';
 import styles from './FileScenes.module.css';
@@ -18,14 +18,19 @@ import styles from './FileScenes.module.css';
  */
 
 /** Manual browsing always shows the full text at this step, even for a node the agent edited. */
-export function BrowsedNode({ node, nodes }: { node: WorldNode; nodes: WorldNode[] }) {
+export function BrowsedNode({ node, nodes, ranges, whole }: { node: WorldNode; nodes: WorldNode[]; ranges: LineRange[]; whole: boolean }) {
   const parent = nodes.find(candidate => candidate.id === node.parent);
+  const first = firstLineOf(node, nodes);
+  const language = languageOf(node.label) ?? languageOf(parent?.label ?? '');
   return (
     <div className={styles.file}>
       <div className={styles.head}><NodeId id={node.id} /></div>
-      {node.content
-        ? <CodeView text={node.content} language={languageOf(node.label) ?? languageOf(parent?.label ?? '')} startLine={firstLineOf(node, nodes)} />
-        : <div className={styles.body}><AtifFields record={node} /></div>}
+      {node.content && ranges.length
+        ? <ContentView rows={contentRows(node.content, ranges, !whole, first)} language={language} focusRead={whole}
+            before={{ text: node.content, first }} after={{ text: node.content, first }} />
+        : node.content
+          ? <CodeView text={node.content} language={language} startLine={first} />
+          : <div className={styles.body}><AtifFields record={node} /></div>}
     </div>
   );
 }
@@ -45,13 +50,12 @@ function FileBody({ props, node, lines }: { props: SceneProps; node: WorldNode; 
   }
   // An edit shows as the diff of the file's text before and after the step's own write.
   const edit = editAt(props.world, props.footprint, node.id, props.step);
-  const touched = props.footprint.touches.filter(touch => touch.node === node.id);
-  const seen = linesSeen(touched, props.step);
+  const seen = lines ? [lines] : readRanges(props.footprint.touches, props.step, node.id);
   const first = firstLineOf(node, props.frame.nodes);
-  const rows = edit ? diffRows(edit.before, edit.after, first) : contentRows(node.content, seen, lines, first);
+  const rows = edit ? diffRows(edit.before, edit.after, first) : contentRows(node.content, seen, seen.length > 0, first);
   return (
     <ContentView
-      rows={rows} language={languageOf(node.label)}
+      key={node.id} rows={rows} language={languageOf(node.label)}
       before={{ text: edit?.before ?? node.content, first }}
       after={{ text: edit?.after ?? node.content, first }}
     />

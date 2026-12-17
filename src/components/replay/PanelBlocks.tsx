@@ -11,7 +11,7 @@ import { ChangeDetail } from './ChangeDetail';
 import { ContentView } from './ContentView';
 import { LogList } from './LogList';
 import { changeMarkOf } from './frame';
-import { contentRows, diffRows, linesSeen, type PanelBlockProps } from './panel';
+import { contentRows, diffRows, linesSeen, rangesOf, type PanelBlockProps } from './panel';
 import { TimeSeriesChart } from './TimeSeriesChart';
 import { TraceWaterfall } from './TraceWaterfall';
 import marks from './marks.module.css';
@@ -47,10 +47,10 @@ export function ContentBlock({ node, scope, seen, step, touches, firstLine, edit
   if (node.content === undefined) {
     return null;
   }
-  const lines = seen?.touch.view.lines;
-  const rows = scope === 'whole' ? contentRows(node.content, linesSeen(touches, step), undefined, firstLine)
+  const lines = rangesOf(seen?.touch.view);
+  const rows = scope === 'whole' ? contentRows(node.content, linesSeen(touches, step), false, firstLine)
     : edit ? diffRows(edit.before, edit.after, edit.firstLine)
-      : lines ? contentRows(node.content, [lines], lines, firstLine) : undefined;
+      : lines.length ? contentRows(node.content, lines, true, firstLine) : undefined;
   const edited = scope !== 'whole' && edit !== undefined;
   return rows && (
     <PanelSection title={t('console.replay.panel.content')}>

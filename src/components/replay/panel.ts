@@ -89,9 +89,19 @@ export function firstLineOf(node: WorldNode, nodes: WorldNode[]): number {
   return at < 0 ? firstLineOf({ ...above, content: text }, nodes) : firstLineOf(above, nodes) + (above.content?.slice(0, at).split('\n').length ?? 1) - 1;
 }
 
-/** The lines of a file the agent had seen by a step. */
+/** Older footprints carry one continuous excerpt. */
+export function rangesOf(view?: TouchView): LineRange[] {
+  return view?.ranges ?? (view?.lines ? [view.lines] : []);
+}
+
+/** The stage highlights only the reads of the current step. */
+export function readRanges(touches: Touch[], step: number, node: string): LineRange[] {
+  return touches.filter(touch => touch.step === step && touch.kind === 'read' && touch.node === node)
+    .flatMap(touch => rangesOf(touch.view));
+}
+
 export function linesSeen(touches: Touch[], step: number): LineRange[] {
-  return touches.flatMap(touch => (touch.view?.lines && touch.step <= step ? [touch.view.lines] : []));
+  return touches.flatMap(touch => touch.step <= step ? rangesOf(touch.view) : []);
 }
 
 /** What every block of a node's panel is given. */
@@ -142,11 +152,11 @@ export function aroundRows(rows: ContentRow[], matters: (row: ContentRow) => boo
 }
 
 /** A file's lines, or a part's from the line it starts at, those the agent saw marked; with a range, only the lines around it. */
-export function contentRows(text: string, seen: LineRange[], range: LineRange | undefined, first = 1): ContentRow[] {
+export function contentRows(text: string, seen: LineRange[], excerpts: boolean, first = 1): ContentRow[] {
   const rows: ContentRow[] = text.replace(/\n$/, '').split('\n').map((line, index) => ({
     kind: 'line', number: first + index, text: line, change: 'same', seen: seen.some(lines => lines.from <= first + index && first + index <= lines.to),
   }));
-  return range ? aroundRows(rows, row => row.kind === 'line' && range.from <= row.number && row.number <= range.to) : rows;
+  return excerpts ? aroundRows(rows, row => row.kind === 'line' && row.seen) : rows;
 }
 
 /** Show removed lines with their original numbers and added or unchanged lines with their new numbers. */

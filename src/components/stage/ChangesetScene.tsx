@@ -55,7 +55,7 @@ function FileDiff({ files, index, nodes, world, footprint, step }: ChangesetProp
     return null;
   }
   const rows = before !== undefined && after !== undefined && before !== after
-    ? diffRows(before, after) : contentRows(text, [], undefined);
+    ? diffRows(before, after) : contentRows(text, [], false);
   return <ContentView rows={rows} language={language} before={{ text: before ?? text, first: 1 }} after={{ text, first: 1 }} />;
 }
 
@@ -68,6 +68,7 @@ export function SceneChangeset(props: SceneProps<ChangesetScene>) {
 export function ChangesetView(props: ChangesetProps) {
   const { t } = useTranslation();
   const { files, index, nodes, onSelect } = props;
+  const labels = files.map(file => nodes.get(file.node)?.label ?? file.node.split('/').at(-1));
   const selected = useRef<HTMLLIElement>(null);
   useEffect(() => {
     const row = selected.current;
@@ -80,12 +81,14 @@ export function ChangesetView(props: ChangesetProps) {
     <div className={styles.changeset}>
       <ol className={styles.files}>
         {files.map((candidate, number) => {
-          const node = nodes.get(candidate.node);
+          const name = labels[number];
+          const parent = candidate.node.split('/').at(-2)?.replace(/^file:/, '');
+          const label = parent && labels.indexOf(name) !== labels.lastIndexOf(name) ? `${parent}/${name}` : name;
           return (
             <li key={`${candidate.node} ${number}`} ref={index === number ? selected : undefined}>
               <button type="button" className={styles.file} title={candidate.node} aria-current={number === index ? 'true' : undefined} onClick={() => onSelect(number)}>
                 <span className={styles.icon} data-change={candidate.change}>{iconOf(candidate.change)}</span>
-                <span className={clsx(styles.name, 't-mono')}>{node?.label ?? candidate.node.split('/').at(-1)}</span>
+                <span className={clsx(styles.name, 't-mono')}>{label}</span>
               </button>
               <div className={clsx(styles.meta, 't-micro c-faint')}>
                 <span>{t(`console.replay.stage.changeset.change.${candidate.change}`)}</span>

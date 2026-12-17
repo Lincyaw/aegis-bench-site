@@ -1,5 +1,6 @@
 import type { Footprint, NodeStatus, StageCall, StageScene, StepTotal, SubagentScene, PlanScene, Touch, TouchKind, WorldNode } from '../../api/types';
 import type { ReplayFrame } from '../replay/frame';
+import { rangesOf } from '../replay/panel';
 
 /*
  * What the stage shows at a step, worked out from the footprint the mapper drew: which calls the step makes, which
@@ -50,6 +51,19 @@ export function enclosingFile(nodes: ReadonlyMap<string, WorldNode>, id: string)
 
 /** Shell commands leave the editor open. Runs without editor scenes have only the mapper's file reads and writes. */
 export function cameraFiles(footprint: Footprint, step: number, nodes: ReadonlyMap<string, WorldNode>): WorldNode[] {
+  const reads = new Map<string, WorldNode>();
+  const other = new Map<string, WorldNode>();
+  for (const touch of footprint.touches) {
+    if (touch.step === step && touch.kind === 'read') {
+      const file = nodes.get(touch.node);
+      if (file?.content !== undefined) {
+        (rangesOf(touch.view).length ? reads : other).set(file.id, file);
+      }
+    }
+  }
+  if (reads.size || other.size) {
+    return [...new Set([...reads.values(), ...other.values()])];
+  }
   const opened = footprint.calls?.findLast(call => call.step <= step && (call.scene.type === 'file' || call.scene.type === 'files'));
   if (opened) {
     const available = nodesOfScene(opened.scene).map(id => nodes.get(id)).filter(node => node !== undefined);

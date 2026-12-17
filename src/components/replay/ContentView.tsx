@@ -1,4 +1,5 @@
 import { clsx } from 'clsx';
+import { useLayoutEffect, useRef } from 'react';
 import type { BundledLanguage } from 'shiki/langs';
 import { LineText } from '../../ui/code';
 import code from '../../ui/code.module.css';
@@ -12,8 +13,9 @@ import styles from './ContentView.module.css';
  * left-out lines a gap. The text is coloured by its language, from the whole file so a line reads as it does in place;
  * a removed line shows as it was, its own text looked up in the file it came from.
  */
-export function ContentView({ rows, language, before, after }: {
+export function ContentView({ rows, language, before, after, focusRead }: {
   rows: ContentRow[];
+  focusRead?: boolean;
 
   /** The language of the file's text, when one is known */
   language: BundledLanguage | undefined;
@@ -23,8 +25,16 @@ export function ContentView({ rows, language, before, after }: {
   after: { text: string; first: number };
 }) {
   const [tokensBefore, tokensAfter] = [useHighlightedLines(before.text, language), useHighlightedLines(after.text, language)];
+  const list = useRef<HTMLOListElement>(null);
+  useLayoutEffect(() => {
+    const box = list.current;
+    const line = box?.querySelector('li[data-seen]');
+    if (focusRead && box && line) {
+      box.scrollTop += line.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 4;
+    }
+  }, [focusRead]);
   return (
-    <ol className={clsx(styles.content, code.syntax)}>
+    <ol ref={list} className={clsx(styles.content, code.syntax)}>
       {rows.map((row, index) => (row.kind === 'gap'
         ? <li key={`gap ${index}`} className={styles.gap} aria-hidden="true" />
         : (
