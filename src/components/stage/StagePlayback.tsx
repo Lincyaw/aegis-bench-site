@@ -64,6 +64,14 @@ export function StagePlayback({ timeline, steps, current, playing, speed, times,
           ))}
           <span className={styles.thumb} />
         </div>
+        <input
+          className={styles.seek} type="range" min={0} max={steps.length - 1} value={index} disabled={steps.length < 2}
+          aria-label={t('console.replay.playback.label')} aria-valuetext={t('console.replay.stage.stepOf', { step: current, last })}
+          onChange={event => {
+            onPlay(false);
+            onStep(steps[event.currentTarget.valueAsNumber]);
+          }}
+        />
       </div>
       <span className={clsx(styles.position, 't-numeric c-faint')}>{t('console.replay.stage.stepOf', { step: current, last })}</span>
       <SegmentedControl
