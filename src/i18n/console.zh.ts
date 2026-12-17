@@ -1070,6 +1070,7 @@ export const consoleZh = {
       closeTerminal: '收起终端',
       openTerminal: '展开终端',
       noTerminal: '到这一步还没有在终端里运行的命令。',
+      commandStatus: { pending: '仍在运行', missing: '未记录返回结果' },
       exitCode: '退出码 {{code}}',
       duration: '{{seconds}} 秒',
       untitled: '这一步没有可以展示的调用。',

@@ -234,6 +234,18 @@ export function checkFootprint(footprint: FootprintFile, trajectory: Trajectory,
   const inOrder = (list: { step: number }[]) => list.every((entry, index) => index === 0 || list[index - 1].step <= entry.step);
   expect(inOrder(footprint.touches) && inOrder(footprint.events) && inOrder(calls), file, 'is not in step order');
   expect(new Set(calls.map(call => `${call.step} ${call.toolCallId}`)).size === calls.length, file, 'shows a tool call on the stage twice');
+  for (const { scene, step, toolCallId } of calls) {
+    if (scene.type !== 'terminal') {
+      continue;
+    }
+    for (const command of [scene, ...(scene.following ?? [])]) {
+      const where = `step ${step}, call ${toolCallId}`;
+      expect(command.session.trim() !== '' && command.command.trim() !== '', file, `missing terminal session or command at ${where}`);
+      expect(!command.status || command.exitCode === undefined, file, `exit code without a finished command at ${where}`);
+      expect(command.status !== 'missing' || (command.output === '' && command.durationSeconds === undefined),
+        file, `missing observation carries a result at ${where}`);
+    }
+  }
   if (footprint.changesets?.length) {
     const revisions = new Map([...fileRevisions(world, footprint)].map(change => [change.eventIndex, change]));
     let previous = -1;

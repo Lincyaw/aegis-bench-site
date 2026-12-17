@@ -1074,6 +1074,7 @@ export const consoleEn: ConsoleMessages = {
       closeTerminal: 'Hide the terminal',
       openTerminal: 'Show the terminal',
       noTerminal: 'No command has run in a terminal by the current step.',
+      commandStatus: { pending: 'Still running', missing: 'No result recorded' },
       exitCode: 'Exit code {{code}}',
       duration: '{{seconds}} s',
       untitled: 'The current step has nothing the stage can show.',

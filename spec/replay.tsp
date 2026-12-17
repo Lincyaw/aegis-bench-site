@@ -262,12 +262,17 @@ model StageCall {
   scene: StageScene;
 }
 
-/**
- * A command a shell ran, shown in the terminal as the shell printed it: the command whole, however many commands it
- * chains, and its output.
- */
+/** One ATIF invocation can report several commands. Keep its single call id and preserve result order. */
 model TerminalScene {
   type: "terminal";
+  ...TerminalCommand;
+
+  /** Additional commands after the first, each with its own output and process metadata. */
+  following?: TerminalCommand[];
+}
+
+/** One execution or continuation as observed at this step. Never copy future results into an earlier step. */
+model TerminalCommand {
 
   /** The shell the command ran in; the commands of one session share a terminal, such as a server left running */
   session: string;
@@ -277,11 +282,13 @@ model TerminalScene {
   /** The command's language for highlighting, such as shellscript or javascript */
   language?: string;
 
-  /** What the shell printed, as the call returned it to the agent */
+  /** Text returned at this step, with transport envelopes removed. Empty output can be a successful result. */
   output: string;
 
+  /** Omitted for a returned result. Distinguish an ongoing execution from a missing observation. */
+  status?: "pending" | "missing";
   exitCode?: int32;
-  durationSeconds?: float64;
+  @minValue(0) durationSeconds?: float64;
 }
 
 /** A file the call read or wrote, shown as a file; what a write changed is the call's setNode of the file. */

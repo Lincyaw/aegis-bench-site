@@ -120,6 +120,7 @@ export type StageCall = Schemas['StageCall'];
 export type StageScene = Schemas['StageScene'];
 export type StageSceneType = StageScene['type'];
 export type TerminalScene = Schemas['TerminalScene'];
+export type TerminalCommand = Schemas['TerminalCommand'];
 export type FileScene = Schemas['FileScene'];
 export type FilesScene = Schemas['FilesScene'];
 export type SearchScene = Schemas['SearchScene'];
