@@ -40,5 +40,5 @@
 }
 
 /* The stage takes the room under the head, and its own grid fills it. */
-.stageBody { display: grid; grid-template-rows: minmax(0, 1fr); min-height: 0; min-width: 0; }
+.stageBody { display: grid; grid-row: 2 / -1; grid-template-rows: minmax(0, 1fr); min-height: 0; min-width: 0; }
 .stageBody > * { min-height: 0; }

@@ -16,14 +16,14 @@ export interface StagePane {
   scene: ReactNode;
 }
 
-export function StagePanes({ panes, current }: { panes: StagePane[]; current: number }) {
+export function StagePanes({ panes, current }: { panes: StagePane[]; current?: number }) {
   if (panes.length === 0) {
     return null;
   }
   // A pane the reader picked takes the whole stage; a step of several splits them until then.
-  const picked = panes[Math.min(current, panes.length - 1)];
-  if (panes.length === 1) {
-    return <div className={styles.pane} data-split="1">{picked.scene}</div>;
+  if (panes.length === 1 || current !== undefined) {
+    const picked = panes[current ?? 0];
+    return <div key={picked.key} className={styles.pane} data-split="1">{picked.scene}</div>;
   }
   const [first, ...rest] = panes;
   const [head, ...tail] = rest;
@@ -32,12 +32,12 @@ export function StagePanes({ panes, current }: { panes: StagePane[]; current: nu
       <div className={styles.pane} data-first="">{first.scene}</div>
       <div className={styles.column}>
         <div className={styles.pane}>
-          <PaneHead pane={head} current={current} />
+          <PaneHead pane={head} />
           {head.scene}
         </div>
         {tail.length > 0 && (
           <div className={styles.pane}>
-            <PaneHead pane={tail[0]} current={current} />
+            <PaneHead pane={tail[0]} />
             {tail[0].scene}
           </div>
         )}
@@ -47,7 +47,7 @@ export function StagePanes({ panes, current }: { panes: StagePane[]; current: nu
 }
 
 /** What a second or third pane leads with: what the call was for, and the call's id, which the first pane's caption carries. */
-function PaneHead({ pane }: { pane: StagePane; current: number }) {
+function PaneHead({ pane }: { pane: StagePane }) {
   return (
     <header className={styles.head}>
       <span className={styles.kind} data-kind={pane.kind} aria-hidden="true" />

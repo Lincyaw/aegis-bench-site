@@ -44,6 +44,7 @@
 .line { display: contents; }
 .number { position: sticky; left: 0; padding: 0 var(--space-3) 0 var(--space-4); background: var(--bg-panel); color: var(--text-faint); text-align: right; user-select: none; }
 .text { padding-right: var(--space-4); }
+.line[data-marked] > span { background: var(--bg-brand-soft); }
 
 @media (max-width: 760px) {
   .code { max-height: var(--code-max-height-narrow); }

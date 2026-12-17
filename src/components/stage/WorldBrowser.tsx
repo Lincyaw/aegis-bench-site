@@ -1,4 +1,5 @@
 import { clsx } from 'clsx';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { WorldNode } from '../../api/types';
 import type { ChangeMark, ReplayFrame } from '../replay/frame';
@@ -42,6 +43,10 @@ function markOf(frame: ReplayFrame, id: string): { mark?: string; change?: Chang
 
 export function WorldBrowser({ layers, layer, rows, frame, current, onLayer, onBrowse }: WorldBrowserProps) {
   const { t } = useTranslation();
+  const selected = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    selected.current?.scrollIntoView({ block: 'nearest' });
+  }, [current, layer]);
   return (
     <div className={styles.browser}>
       <div className={styles.layers} role="group" aria-label={t('console.replay.stage.layers')}>
@@ -60,10 +65,10 @@ export function WorldBrowser({ layers, layer, rows, frame, current, onLayer, onB
             <li key={node.id}>
               <button
                 type="button" className={styles.row} data-depth={Math.min(depth, 6)} aria-current={node.id === current ? 'true' : undefined}
-                onClick={() => onBrowse(node.id)} title={node.id}
+                ref={node.id === current ? selected : undefined} onClick={() => onBrowse(node.id)} title={node.id}
               >
                 <span className={clsx(styles.mark, 't-mono')} data-mark={mark} data-change={change} aria-label={mark ? t(`console.replay.stage.legend.mark.${(MARK_WORDS[mark as MarkWord] ?? 'untouched') as MarkWord}`) : undefined} />
-                <span className={clsx(styles.label, 't-mono')}>{node.label}{children > 0 ? '/' : ''}</span>
+                <span className={clsx(styles.label, 't-mono')}>{node.label}</span>
                 {children > 0 && touched > 0 && <span className={clsx(styles.count, 't-numeric c-faint')}>{touched}</span>}
               </button>
             </li>

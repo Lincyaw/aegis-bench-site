@@ -2,8 +2,7 @@
  * One file's text, or several read together picked from a bar over them. A file the run never read shows whole and
  * darker.
  */
-.file, .files { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
-.files { grid-template-rows: auto auto minmax(0, 1fr); }
+.file, .files { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); min-height: 0; }
 .head { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); border-bottom: var(--rule-hairline); }
 .path { border: 0; background: none; color: var(--text-muted); font: var(--type-mono); cursor: pointer; }
 .path:hover { color: var(--text-main); }

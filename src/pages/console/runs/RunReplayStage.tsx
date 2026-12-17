@@ -1,4 +1,3 @@
-import { clsx } from 'clsx';
 import { useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Footprint, RunSignals, StageCall, StepTotal, TimelineStep, Trajectory, World, WorldLayer } from '../../../api/types';
@@ -7,6 +6,7 @@ import { childrenOf } from '../../../components/replay/layout';
 import { stepClockOf } from '../../../components/replay/panel';
 import type { ReplaySpeed } from '../../../components/replay/playback';
 import { AgentBadge } from '../../../components/stage/AgentBadge';
+import { BrowsedNode } from '../../../components/stage/FileScenes';
 import { SCENES } from '../../../components/stage/scenes';
 import { isDrawn, type SceneProps } from '../../../components/stage/scene';
 import { SidePanel } from '../../../components/stage/SidePanel';
@@ -18,7 +18,8 @@ import { StageTabs } from '../../../components/stage/StageTabs';
 import { tabName } from '../../../components/stage/tabName';
 import { TerminalPanel } from '../../../components/stage/TerminalPanel';
 import { textOf } from '../../../components/trajectory/steps';
-import { callsAt, kindOfCall, nodesOfScene, outputsOf, planUpTo, terminalsUpTo, totalsAt } from '../../../components/stage/stage';
+import { AtifFields } from '../../../components/trajectory/AtifStep';
+import { callsAt, kindOfCall, nodesOfScene, planUpTo, terminalsUpTo, totalsAt } from '../../../components/stage/stage';
 import { WorldBrowser, type BrowserRow } from '../../../components/stage/WorldBrowser';
 import type { StageSideTab } from '../../../routes/consoleReplay';
 import { ResizeHandle } from '../../../ui/resizer';
@@ -76,8 +77,16 @@ export function RunReplayStage(props: RunReplayStageProps) {
   const { t } = useTranslation();
   const { layers, world, footprint, signals, totals, trajectory, frame, step, steps, browse, layer, side, open, raw } = props;
   // Which of the step's scenes the reader picked, when the step makes more than one.
-  const [picked, setPicked] = useState(0);
-  const calls = useMemo(() => callsAt(footprint, step), [footprint, step]);
+  const [selection, setSelection] = useState<{ step: number; index: number }>();
+  const picked = selection?.step === step ? selection.index : undefined;
+  const entry = trajectory.steps.find(candidate => candidate.step_id === step);
+  const calls = useMemo(() => {
+    const mapped = callsAt(footprint, step);
+    const missing = entry?.tool_calls?.filter(tool => !mapped.some(call => call.toolCallId === tool.tool_call_id)) ?? [];
+    return [...mapped, ...missing.map((tool): StageCall => ({
+      step, toolCallId: tool.tool_call_id, scene: { type: 'record' },
+    }))];
+  }, [footprint, step, entry]);
   const [terminalHeight, setTerminalHeight] = useStoredSize(TERMINAL_HEIGHT_KEY, TERMINAL_HEIGHT, TERMINAL_MIN, TERMINAL_MAX);
   const clock = useMemo(() => stepClockOf(trajectory.steps), [trajectory.steps]);
   const moment = clock.times.get(step);
@@ -119,18 +128,19 @@ export function RunReplayStage(props: RunReplayStageProps) {
   const currentCalls = useMemo(() => new Set(calls.map(call => call.toolCallId)), [calls]);
   const { now, before } = totalsAt(totals, step);
   const plan = planUpTo(footprint, step);
-  const outputs = useMemo(() => outputsOf(trajectory.steps), [trajectory.steps]);
+  const browsed = browse === undefined ? undefined : frame.nodes.find(node => node.id === browse);
+  const onBrowse = (node: string) => props.onView({ browse: node, raw: false });
   const ticks = useMemo(() => [...clock.times.values()], [clock]);
   const kinds = calls.map(call => kindOfCall(call, footprint.touches));
   const drawn = calls.filter(isDrawn);
   // The scene the stage shows: the one the reader picked among several, else the step's only one.
-  const shown = drawn.length > 0 ? drawn[Math.min(picked, drawn.length - 1)] : undefined;
+  const shown = drawn[picked ?? 0];
   // The camera follows the node of the scene the reader is looking at, else the last node the run named, and waits where
   // the reader went when they browsed to a node of their own.
   const camera = browse ?? (shown ? nodesOfScene(shown.scene)[0] : (footprint.calls ?? []).filter(call => call.step <= step).flatMap(call => nodesOfScene(call.scene)).at(-1));
   const sceneProps = (call: StageCall): SceneProps => ({
     scene: call.scene, call, frame, world, footprint, signals, steps: trajectory.steps, step, moment, ticks,
-    onStep: next => props.onView({ step: next }), onBrowse: node => props.onView({ browse: node }),
+    onStep: next => props.onView({ step: next }), onBrowse,
   });
   const panes: StagePane[] = drawn.map(call => {
     // The record maps each scene to the component that draws it, so the props are the scene's own by construction.
@@ -140,26 +150,27 @@ export function RunReplayStage(props: RunReplayStageProps) {
       kind: kinds[calls.indexOf(call)], scene: <Scene {...sceneProps(call)} />,
     };
   });
-  const message = textOf(trajectory.steps.find(entry => entry.step_id === step)?.message);
+  const message = textOf(entry?.message);
   return (
     <div className={styles.stage}>
       <div className={styles.hud}><StageHud now={now} before={before} layers={layers} /></div>
       <div className={styles.body}>
         <WorldBrowser
           layers={layers} layer={shownLayer?.id ?? ''} rows={rows} frame={frame} current={camera}
-          onLayer={value => props.onView({ layer: value })} onBrowse={node => props.onView({ browse: node })}
+          onLayer={value => props.onView({ layer: value })} onBrowse={onBrowse}
         />
         <section className={styles.main} aria-label={t('console.replay.stage.scene')}>
           <StageTabs
-            calls={drawn} kinds={drawn.map(call => kinds[calls.indexOf(call)])} current={picked} onSelect={setPicked}
+            calls={drawn} kinds={drawn.map(call => kinds[calls.indexOf(call)])} current={browsed ? -1 : picked ?? 0}
+            onSelect={index => { setSelection({ step, index }); props.onView({ browse: undefined, raw: false }); }}
             raw={raw} onRaw={value => props.onView({ raw: value })} terminal={props.terminal} onTerminal={() => props.onTerminal(!props.terminal)}
           />
-          <div className={styles.scenes}>
-            {raw
-              ? <RecordedCalls calls={calls} outputs={outputs} />
-              : panes.length > 0
+          <div className={styles.scenes} key={browsed?.id ?? step}>
+            {!raw && browsed
+              ? <BrowsedNode node={browsed} nodes={frame.nodes} />
+              : !raw && panes.length > 0
                 ? <StagePanes panes={panes} current={picked} />
-                : <p className={clsx(styles.empty, 't-small c-faint')}>{t('console.replay.stage.untitled')}</p>}
+                : entry && <div className={styles.recorded}><AtifFields record={entry} agent={trajectory.agent.name} /></div>}
           </div>
           <StageCaption step={step} calls={calls} message={message} kinds={kinds} />
           {props.terminal && (
@@ -184,7 +195,7 @@ export function RunReplayStage(props: RunReplayStageProps) {
       <StagePlayback
         timeline={props.timeline} steps={steps} current={step} playing={props.playing} speed={props.speed} times={clock.times}
         following={browse === undefined} onStep={next => props.onView({ step: next })} onPlay={props.onPlay} onSpeed={props.onSpeed}
-        onFollow={following => props.onView({ browse: following ? undefined : camera })}
+        onFollow={following => props.onView({ browse: following ? undefined : camera, raw: false })}
       />
       <div className={styles.badge}>
         <AgentBadge
@@ -192,20 +203,6 @@ export function RunReplayStage(props: RunReplayStageProps) {
           onOpen={() => props.onView({ side: side ?? 'trajectory' })}
         />
       </div>
-    </div>
-  );
-}
-
-/** The step as the trajectory records it: what each call returned, under the call's id. */
-function RecordedCalls({ calls, outputs }: { calls: StageCall[]; outputs: Map<string, string> }) {
-  return (
-    <div className={styles.recorded}>
-      {calls.map(call => (
-        <section key={call.toolCallId} className={styles.recordedCall}>
-          <h3 className={clsx(styles.recordedName, 't-mono')}>{call.toolCallId}</h3>
-          <pre className={clsx(styles.recordedText, 't-code')}>{outputs.get(call.toolCallId) ?? ''}</pre>
-        </section>
-      ))}
     </div>
   );
 }

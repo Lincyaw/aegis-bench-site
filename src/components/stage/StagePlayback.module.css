@@ -32,4 +32,6 @@
 }
 @media (max-width: 40rem) {
   .position { display: none; }
+  .playback { flex-wrap: wrap; gap: var(--space-1); }
+  .track { min-width: var(--space-6); }
 }

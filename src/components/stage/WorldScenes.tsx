@@ -72,16 +72,20 @@ export function SceneTopology(props: SceneProps<TopologyScene>) {
 }
 
 /** A call the mapper gives no scene of its own: its record as the trajectory keeps it. */
-export function SceneRecord({ call }: SceneProps<RecordScene>) {
-  const { t } = useTranslation();
+export function SceneRecord({ call, steps }: SceneProps<RecordScene>) {
+  const step = steps.find(entry => entry.step_id === call.step);
+  const tool = step?.tool_calls?.find(entry => entry.tool_call_id === call.toolCallId);
+  const results = step?.observation?.results.filter(result => result.source_call_id === call.toolCallId
+    || (result.source_call_id === undefined && step.tool_calls?.length === 1));
   return (
     <div className={styles.record}>
       <header className={styles.head}>
         <span className={clsx(styles.recordName, 't-mono')}>{call.toolCallId}</span>
-        <span className={clsx(styles.recordIntent, 't-small c-muted')}>{call.intent ?? t('console.replay.stage.untitled')}</span>
+        <span className={clsx(styles.recordIntent, 't-small c-muted')}>{call.intent ?? tool?.function_name}</span>
       </header>
       <div className={styles.recordBody}>
-        <AtifFields record={call as unknown as object} />
+        {tool && <AtifFields record={tool} call={tool} />}
+        {results?.map((result, index) => <AtifFields key={index} record={result} />)}
       </div>
     </div>
   );

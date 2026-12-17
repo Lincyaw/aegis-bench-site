@@ -1,4 +1,4 @@
-import type { Footprint, NodeStatus, StageCall, StageScene, StepTotal, SubagentScene, PlanScene, Touch, TouchKind, TrajectoryStep, WorldNode } from '../../api/types';
+import type { Footprint, NodeStatus, StageCall, StageScene, StepTotal, SubagentScene, PlanScene, Touch, TouchKind, WorldNode } from '../../api/types';
 import type { ReplayFrame } from '../replay/frame';
 
 /*
@@ -102,13 +102,6 @@ export function worstStatus(entry: StepTotal | undefined, layer: string): NodeSt
     return undefined;
   }
   return tally.down > 0 ? 'down' : tally.degraded > 0 ? 'degraded' : 'healthy';
-}
-
-/** The text a call returned, by the call's id. */
-export function outputsOf(steps: TrajectoryStep[]): Map<string, string> {
-  return new Map(steps.flatMap(step => (step.observation?.results ?? []).flatMap(result => (
-    result.source_call_id !== undefined && typeof result.content === 'string' ? [[result.source_call_id, result.content] as const] : []
-  ))));
 }
 
 /** The nodes the world has at a step, the ones its events added included. */

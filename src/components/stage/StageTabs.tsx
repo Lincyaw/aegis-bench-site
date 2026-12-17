@@ -34,7 +34,7 @@ export function StageTabs({ calls, kinds, current, onSelect, raw, onRaw, termina
         {calls.map((call, index) => (
           <button
             key={`${call.step} ${call.toolCallId}`} type="button" role="tab" className={styles.tab} aria-selected={!raw && index === current}
-            onClick={() => { onRaw(false); onSelect(index); }} title={call.intent ?? tabName(call, t)}
+            onClick={() => onSelect(index)} title={call.intent ?? tabName(call, t)}
           >
             <span className={styles.label}>{tabName(call, t)}</span>
             <span className={styles.touch} data-kind={kinds[index]} aria-hidden="true" />

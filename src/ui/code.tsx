@@ -14,16 +14,22 @@ export function LineText({ tokens, text }: { tokens: ThemedToken[] | undefined; 
  * A file's text with its lines numbered and coloured by `language`; it scrolls both ways inside its own box, so long
  * lines keep their shape, and on a narrow screen the box stops at a height.
  */
-export function CodeView({ text, language, className }: { text: string; language: BundledLanguage | undefined; className?: string }) {
+export function CodeView({ text, language, className, startLine = 1, mark }: {
+  text: string; language: BundledLanguage | undefined; className?: string; startLine?: number; mark?: { from: number; to: number };
+}) {
   const tokens = useHighlightedLines(text, language);
   return (
     <CodeBox className={className}>
-      {linesOf(text).map((line, index) => (
-        <span key={index} className={styles.line}>
-          <span className={styles.number} aria-hidden="true">{index + 1}</span>
-          <span className={styles.text}><LineText tokens={tokens?.[index]} text={line} />{'\n'}</span>
-        </span>
-      ))}
+      {linesOf(text).map((line, index) => {
+        const number = startLine + index;
+        const marked = mark && number >= mark.from && number <= mark.to;
+        return (
+          <span key={number} className={styles.line} data-marked={marked ? '' : undefined}>
+            <span className={styles.number} aria-hidden="true">{number}</span>
+            <span className={styles.text}><LineText tokens={tokens?.[index]} text={line} />{'\n'}</span>
+          </span>
+        );
+      })}
     </CodeBox>
   );
 }

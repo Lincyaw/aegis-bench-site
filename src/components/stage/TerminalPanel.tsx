@@ -1,12 +1,13 @@
 import { clsx } from 'clsx';
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { bundledLanguages, type BundledLanguage } from 'shiki/langs';
 import type { StageCall, TerminalScene } from '../../api/types';
 import { IconButton } from '../../ui/controls';
 import { CloseIcon } from '../../ui/icons';
 import { LineText } from '../../ui/code';
 import { sessionsOf } from './sessions';
-import { useHighlightedLines } from '../../ui/highlight';
+import { linesOf, useHighlightedLines } from '../../ui/highlight';
 import styles from './TerminalPanel.module.css';
 
 /*
@@ -35,15 +36,18 @@ function terminalOf(call: StageCall): TerminalScene {
 /** Whether a line of output reports an error, which a terminal colours. */
 const ERROR_LINE = /\b(error|failed|failure|traceback)\b/i;
 
-function Command({ call, current }: { call: StageCall; current: boolean }) {
+const Command = memo(function Command({ call, current }: { call: StageCall; current: boolean }) {
   const { t } = useTranslation();
   const scene = terminalOf(call);
-  const tokens = useHighlightedLines(scene.command, scene.language as never);
+  const language = current && scene.language && Object.hasOwn(bundledLanguages, scene.language) ? scene.language as BundledLanguage : undefined;
+  const tokens = useHighlightedLines(scene.command, language);
   return (
     <div className={styles.command} data-current={current || undefined}>
       <div className={clsx(styles.line, styles.prompt)}>
         <span className="c-faint">$</span>
-        <span className={styles.text}><LineText tokens={tokens?.[0]} text={scene.command} /></span>
+        <span className={styles.text}>{linesOf(scene.command).map((line, index) => (
+          <span key={index}>{index > 0 && '\n'}<LineText tokens={tokens?.[index]} text={line} /></span>
+        ))}</span>
       </div>
       {scene.output.replace(/\n$/, '').split('\n').map((line, index) => (
         <div key={index} className={clsx(styles.line, 't-code')} data-error={ERROR_LINE.test(line) || undefined}>{line || ' '}</div>
@@ -54,14 +58,16 @@ function Command({ call, current }: { call: StageCall; current: boolean }) {
       </div>
     </div>
   );
-}
+});
 
 export function TerminalPanel({ calls, current, height, onClose }: TerminalPanelProps) {
   const { t } = useTranslation();
-  const end = useRef<HTMLDivElement>(null);
+  const output = useRef<HTMLDivElement>(null);
   const session = sessionsOf(calls).at(-1);
   useEffect(() => {
-    end.current?.scrollIntoView({ block: 'end' });
+    if (output.current) {
+      output.current.scrollTop = output.current.scrollHeight;
+    }
   }, [calls.length]);
   return (
     <section className={styles.panel} style={{ height }} aria-label={t('console.replay.stage.terminal')}>
@@ -71,10 +77,9 @@ export function TerminalPanel({ calls, current, height, onClose }: TerminalPanel
         <span className={styles.spacer} />
         <IconButton label={t('console.replay.stage.closeTerminal')} variant="quiet" size="small" onClick={onClose}><CloseIcon /></IconButton>
       </div>
-      <div className={styles.output}>
+      <div className={styles.output} ref={output}>
         {calls.length === 0 && <p className={clsx(styles.empty, 't-small c-faint')}>{t('console.replay.stage.noTerminal')}</p>}
         {calls.map(call => <Command key={`${call.step} ${call.toolCallId}`} call={call} current={current.has(call.toolCallId)} />)}
-        <div ref={end} />
       </div>
     </section>
   );

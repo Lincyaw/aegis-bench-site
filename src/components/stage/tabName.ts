@@ -28,7 +28,8 @@ export function tabName(call: StageCall, t: TFunction): string {
     case 'topology':
       return scene.layer;
     case 'terminal':
-    case 'record':
       return '';
+    case 'record':
+      return call.intent ?? call.toolCallId;
   }
 }
