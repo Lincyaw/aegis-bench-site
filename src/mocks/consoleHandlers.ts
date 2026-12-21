@@ -713,7 +713,7 @@ export const consoleHandlers = [
     }
     const kind = query.get('kind');
     const q = (query.get('q') ?? '').trim();
-    const page = pageOf(runEventsOf(trajectory).filter(event => (!kind || event.kind === kind) && matchesEventSearch(event, q)), query, '/console/runs/{runId}/events');
+    const page = pageOf(runEventsOf(trajectory).filter(event => matchesEventSearch(event, kind, q)), query, '/console/runs/{runId}/events');
     await delay(60);
     return response(200).json({ ...page, items: page.items.map(runEventRowOf) });
   }),

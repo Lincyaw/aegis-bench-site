@@ -151,6 +151,12 @@ export function stringsOf(value: unknown): string[] {
 }
 
 /** Whether an event's tool, or any string its record holds, contains the search text; an empty search keeps every event. */
-export function matchesEventSearch(event: RunEvent, q: string): boolean {
+export function matchesEventSearch(event: RunEvent, kind: RunEvent['kind'] | null, q: string): boolean {
+  if (kind && event.kind !== kind) {
+    return false;
+  }
+  if (kind === 'message' && (event.record === '' || (Array.isArray(event.record) && event.record.length === 0))) {
+    return false;
+  }
   return !q || Boolean(event.tool?.includes(q)) || stringsOf(event.record).some(text => text.includes(q));
 }
