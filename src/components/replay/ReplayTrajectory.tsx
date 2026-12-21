@@ -102,8 +102,10 @@ export function ReplayTrajectory({ steps, agent, layers, layerTouches, touches, 
                 {layers.map(layer => <span key={layer.id} className={styles.slot}><span className={marks.cell} data-kind={layerTouches.get(step.step_id)?.get(layer.id)} /></span>)}
               </span>
             </button>
-            {step.step_id === current && (touches.length > 0 || events.length > 0 || (step.tool_calls ?? []).length > 0) && (
+            {step.step_id === current && (step.message.length > 0 || step.reasoning_content || touches.length > 0 || events.length > 0 || (step.tool_calls ?? []).length > 0) && (
               <div className={styles.detail}>
+                {step.reasoning_content && <AtifFields record={{ reasoning_content: step.reasoning_content }} />}
+                {step.message.length > 0 && <AtifFields record={{ message: step.message }} />}
                 {(step.tool_calls ?? []).map(call => (
                   <div key={call.tool_call_id} className={styles.arguments}>
                     <span className="t-mono c-faint">arguments</span>

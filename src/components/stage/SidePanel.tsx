@@ -59,7 +59,7 @@ export function SidePanel({ tab, steps, current, plan, node, open, onTab, onClos
   const { t } = useTranslation();
   const rows = useRef<HTMLOListElement>(null);
   useEffect(() => {
-    rows.current?.querySelector('[aria-current="step"]')?.scrollIntoView({ block: 'nearest' });
+    rows.current?.querySelector('li[data-current]')?.scrollIntoView({ block: 'nearest' });
   }, [current, tab]);
   return (
     <aside className={styles.panel} aria-label={t('console.replay.stage.side.open')}>
