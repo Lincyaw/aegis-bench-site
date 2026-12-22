@@ -900,6 +900,13 @@ export const consoleZh = {
     toTask: '查看任务',
     toConstruction: '查看构造台',
     compare: '与同一任务的运行对照',
+    evidence: {
+      failed_one: '{{count, number}} 条失败请求',
+      failed_other: '{{count, number}} 条失败请求',
+      dedicated: '专项检查 · ',
+      consequences: '观测到的异常',
+      deployment: '部署失败',
+    },
     events: {
       kindFilter: '事件类型',
       everyKind: '全部事件',

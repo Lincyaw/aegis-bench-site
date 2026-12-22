@@ -445,6 +445,10 @@ model RunFile {
   output: RunOutput;
   grading: RunGrading;
 
+  /** Optional request samples and failure evidence for the console. */
+  trafficSamples?: TrafficRequestGroup[];
+  gradingEvidence?: GradingEvidence;
+
   /** Present when the run failed */
   failure?: RunFailure;
 }

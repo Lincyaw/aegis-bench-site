@@ -1,4 +1,5 @@
 import type { KeyboardEvent, PointerEvent } from 'react';
+import { clsx } from 'clsx';
 import styles from './resizer.module.css';
 
 /*
@@ -14,11 +15,12 @@ export const RESIZE_STEP = 16;
  * A handle that sizes the column or row on one side of it. `grows` says which way a drag widens it: toward the end for
  * what lies before the handle, toward the start for what lies after it.
  */
-export function ResizeHandle({ label, size, min, max, grows, onResize, onReset, orientation = 'vertical' }: {
+export function ResizeHandle({ label, size, min, max, grows, onResize, onReset, orientation = 'vertical', className }: {
   label: string;
   size: number;
   min: number;
   max: number;
+  className?: string;
   grows: 'end' | 'start';
   onResize: (size: number) => void;
   onReset: () => void;
@@ -53,7 +55,7 @@ export function ResizeHandle({ label, size, min, max, grows, onResize, onReset, 
   };
   return (
     <div
-      className={styles.handle} data-orientation={orientation} role="separator" aria-orientation={orientation} aria-label={label}
+      className={clsx(styles.handle, className)} data-orientation={orientation} role="separator" aria-orientation={orientation} aria-label={label}
       aria-valuenow={Math.round(size)} aria-valuemin={min} aria-valuemax={max} tabIndex={0}
       onPointerDown={onPointerDown} onKeyDown={onKeyDown} onDoubleClick={onReset}
     />

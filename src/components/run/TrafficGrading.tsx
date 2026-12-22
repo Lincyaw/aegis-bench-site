@@ -2,9 +2,9 @@ import { useTranslation } from 'react-i18next';
 import type { GradedTrafficClass, TrafficOutcome } from '../../api/types';
 import { useLocale } from '../../i18n/localeContext';
 import { groupedNumber } from '../../i18n/locales';
-import { TextLink } from '../../ui/controls';
+import { IconButton, TextLink } from '../../ui/controls';
 import { InfoHint } from '../../ui/hint';
-import { CheckIcon, ChevronIcon, CloseIcon } from '../../ui/icons';
+import { CheckIcon, ChevronIcon, CloseIcon, SidebarIcon } from '../../ui/icons';
 import { CountBar, KindMark, ResultMark, VerdictMark, VisibleMark } from '../traffic/TrafficMarks';
 import type { GradingBlockProps } from './GradingBlocks';
 import styles from './TrafficGrading.module.css';
@@ -21,7 +21,9 @@ function FailedInputs({ outcome }: { outcome: TrafficOutcome }) {
 }
 
 /** What a class holds beyond its row: what it aims at, how the failures look, and each input against the reference fix. */
-function ClassDetail({ trafficClass, constructionPath }: { trafficClass: GradedTrafficClass; constructionPath?: string }) {
+function ClassDetail({ trafficClass, constructionPath, onTrafficInput }: {
+  trafficClass: GradedTrafficClass; constructionPath?: string; onTrafficInput?: GradingBlockProps['onTrafficInput'];
+}) {
   const { t } = useTranslation();
   const { submission } = trafficClass;
   return (
@@ -47,17 +49,22 @@ function ClassDetail({ trafficClass, constructionPath }: { trafficClass: GradedT
             <span role="columnheader" className="t-micro c-faint">{t('traffic.request')}</span>
             <span role="columnheader" className="t-micro c-faint">{t('runs.traffic.referenceResponse')}</span>
             <span role="columnheader" className="t-micro c-faint">{t('runs.traffic.observedResponse')}</span>
+            {onTrafficInput && <span role="columnheader" aria-label={t('traffic.explorer.detail')} />}
           </div>
-          {trafficClass.inputs.map(input => (
-            <div key={input.request} className={styles.inputRow} role="row">
+          {trafficClass.inputs.map((input, position) => (
+            <div key={position} className={styles.inputRow} role="row">
               <span role="cell" className="t-mono">{input.request}</span>
               {[input.fix, input.submission].map((response, index) => (
-                <span key={index} role="cell" className={styles.response} data-passed={response.passed}>
+                <span key={index} role="cell" className={styles.response} data-passed={response.recorded === false ? undefined : response.passed}>
                   <span className={styles.caption}>{t(index === 0 ? 'runs.traffic.referenceResponse' : 'runs.traffic.observedResponse')}</span>
-                  <span role="img" aria-label={t(response.passed ? 'traffic.result.passed' : 'traffic.result.failed')}>{response.passed ? <CheckIcon /> : <CloseIcon />}</span>
-                  <span className="t-mono">{response.text}</span>
+                  {response.recorded === false ? <span className="t-small c-muted">{t('traffic.explorer.noResponse')}</span> : <>
+                    <span role="img" aria-label={t(response.passed ? 'traffic.result.passed' : 'traffic.result.failed')}>{response.passed ? <CheckIcon /> : <CloseIcon />}</span>
+                    <span className="t-mono">{response.text}</span>
+                  </>}
                 </span>
               ))}
+              {onTrafficInput && <span role="cell"><IconButton label={`${t('traffic.explorer.detail')} · ${input.request}`} variant="quiet" size="small"
+                onClick={() => onTrafficInput(trafficClass.id, position)}><SidebarIcon /></IconButton></span>}
             </div>
           ))}
         </div>
@@ -70,7 +77,7 @@ function ClassDetail({ trafficClass, constructionPath }: { trafficClass: GradedT
  * The submission against each traffic class of the task: the reference fix's result beside the submission's, and the
  * class's verdict. A class opens in place to its failing inputs, one class at a time.
  */
-export function TrafficGrading({ run, check, onCheck, constructionPath }: GradingBlockProps) {
+export function TrafficGrading({ run, check, onCheck, constructionPath, onTrafficInput }: GradingBlockProps) {
   const { t } = useTranslation();
   const locale = useLocale();
   const { traffic } = run.grading;
@@ -125,7 +132,7 @@ export function TrafficGrading({ run, check, onCheck, constructionPath }: Gradin
                   <span className={styles.outcome}><VerdictMark qualified={item.passed} label={t(item.passed ? 'runs.traffic.passed' : 'runs.traffic.failed')} /><span className="t-small">{t(item.passed ? 'traffic.result.passed' : 'traffic.result.failed')}</span></span>
                 </span>
               </div>
-              {open && <ClassDetail trafficClass={item} constructionPath={constructionPath?.(item.id)} />}
+              {open && <ClassDetail trafficClass={item} constructionPath={constructionPath?.(item.id)} onTrafficInput={onTrafficInput} />}
             </div>
           );
         })}

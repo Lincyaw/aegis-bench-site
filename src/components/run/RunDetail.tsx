@@ -124,14 +124,18 @@ export function GradingTab(props: GradingBlockProps) {
 }
 
 /** Each check of the run with its verdict; a check opens to its rubric, its code and what the run produced, beside the list. */
-export function ChecksGrading({ run, filePath, check, onCheck }: GradingBlockProps) {
+export function ChecksGrading({ run, filePath, check, onCheck, checkDetail }: GradingBlockProps) {
   const { t } = useTranslation();
   const { grading } = run;
   const chosen = grading.checks.find(item => item.id === check);
+  const separateIds = grading.checks.some(entry => entry.id !== entry.title);
   const [onlyFailed, setOnlyFailed] = useState(false);
   const visible = onlyFailed && grading.passCount < grading.total ? grading.checks.filter(item => !item.passed) : grading.checks;
   const detail = (item: RunDetail['grading']['checks'][number]) => (
-    <CheckDetail check={item} reason={run.failure?.failedChecks.find(failed => failed.id === item.id)?.detail} filePath={filePath} />
+    <>
+      <CheckDetail check={item} reason={run.failure?.failedChecks.find(failed => failed.id === item.id)?.detail} filePath={filePath} />
+      {checkDetail?.(item)}
+    </>
   );
   return (
     <>
@@ -153,22 +157,22 @@ export function ChecksGrading({ run, filePath, check, onCheck }: GradingBlockPro
         {grading.codeUrl && <TextLink className="t-micro" href={grading.codeUrl}>{t('runs.grading.downloadCode')}</TextLink>}
       </div>
       <DetailSplit
-        title={chosen && <><span className="t-mono c-faint">{chosen.id}</span> {chosen.title}</>} onClose={() => onCheck(undefined)}
+        title={chosen && <>{separateIds && <span className="t-mono c-faint">{chosen.id} </span>}{chosen.title}</>} onClose={() => onCheck(undefined)}
         detail={chosen && detail(chosen)}
         list={(
-          <div className={clsx(table.table, styles.checks)} role="table" aria-label={t('runs.grading.checks')}>
+          <div className={clsx(table.table, styles.checks)} data-named={separateIds ? undefined : ''} role="table" aria-label={t('runs.grading.checks')}>
             <div className={clsx(table.row, table.head, styles.checkRow, 't-micro c-faint')} role="row">
-              <span role="columnheader">{t('runs.grading.id')}</span><span role="columnheader">{t('runs.grading.check')}</span>
-              <span role="columnheader">{t('runs.grading.method')}</span><span role="columnheader">{t('runs.grading.result')}</span>
+              {separateIds && <span role="columnheader">{t('runs.grading.id')}</span>}<span role="columnheader">{t('runs.grading.check')}</span>
+              <span role="columnheader" className={styles.method}>{t('runs.grading.method')}</span><span role="columnheader">{t('runs.grading.result')}</span>
             </div>
             {visible.map(item => {
               const open = check === item.id;
               return (
                 <div key={item.id} role="row">
                   <button type="button" className={clsx(table.row, table.link, styles.checkRow)} onClick={() => onCheck(open ? undefined : item.id)} aria-expanded={open}>
-                    <span className="t-mono c-faint">{item.id}</span>
-                    <span className={clsx(styles.checkTitle, 't-small')}>{item.title}</span>
-                    <span className="t-micro c-muted">{t(`runs.method.${item.method}`)}{item.samples ? t('runs.grading.samples', { count: item.samples }) : ''}</span>
+                    {separateIds && <span className="t-mono c-faint">{item.id}</span>}
+                    <span className={clsx(styles.checkTitle, separateIds ? 't-small' : 't-mono')}>{item.title}</span>
+                    <span className={clsx(styles.method, 't-micro c-muted')}>{t(`runs.method.${item.method}`)}{item.samples ? t('runs.grading.samples', { count: item.samples }) : ''}</span>
                     <span className="t-micro"><OutcomeText outcome={item.passed ? 'passed' : 'failed'}>{t(`runs.outcome.${item.passed ? 'passed' : 'failed'}`)}</OutcomeText></span>
                   </button>
                   <DropdownDetail open={open}>{detail(item)}</DropdownDetail>
@@ -221,7 +225,7 @@ export function FailureTab({ run, onCheck, onStep }: { run: RunDetail; onCheck: 
           {failedChecks.map(item => (
             <li key={item.id}>
               <span className={styles.ring} aria-hidden="true" />
-              <div><p><span className="t-mono c-faint">{item.id}</span> <span className="t-small">{item.title}</span></p><p className="t-micro c-muted">{item.detail}</p></div>
+              <div><p><span className="t-mono c-faint">{item.id}</span> {item.title !== item.id && <span className="t-small">{item.title}</span>}</p><p className="t-micro c-muted">{item.detail}</p></div>
               <TextLink className="t-micro c-muted" onClick={() => onCheck(item.id)}>{t('runs.failure.viewCheck')}</TextLink>
             </li>
           ))}

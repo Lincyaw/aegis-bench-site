@@ -306,6 +306,14 @@ export function useConsoleRun(runId: string) {
   }).data;
 }
 
+export function useConsoleGradingEvidence(runId: string | undefined) {
+  const queries = runId ? [{
+    queryKey: [CONSOLE_QUERY, 'gradingEvidence', runId],
+    queryFn: () => responseBody(api.GET('/console/runs/{runId}/grading-evidence', { params: { path: { runId } } })),
+  }] : [];
+  return useSuspenseQueries({ queries })[0]?.data;
+}
+
 /** Runs' whole trajectories, every step at once, in the order given; a trajectory is a record, the same in every language. */
 export function useConsoleTrajectories(runIds: string[]) {
   return useSuspenseQueries({

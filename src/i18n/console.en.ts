@@ -904,6 +904,13 @@ export const consoleEn: ConsoleMessages = {
     toTask: 'Open the task',
     toConstruction: 'Open the construction',
     compare: 'Compare with runs of the same task',
+    evidence: {
+      failed_one: '{{count, number}} failed input',
+      failed_other: '{{count, number}} failed inputs',
+      dedicated: 'Dedicated check · ',
+      consequences: 'Observed issues',
+      deployment: 'Deployment failed',
+    },
     events: {
       kindFilter: 'Event kind',
       everyKind: 'All events',

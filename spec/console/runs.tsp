@@ -81,6 +81,10 @@ model ConsoleRunDetail {
   finishedAt?: utcDateTime;
   usage: RunUsage;
 
+  /** Recorded examples when no complete traffic grading was produced. */
+  trafficSamples?: TrafficRequestGroup[];
+  hasGradingEvidence?: boolean;
+
   /** The class the review gives a failed run; absent while the failure is unreviewed */
   failureClass?: FailureClass;
 
@@ -218,6 +222,10 @@ interface ConsoleRunRecords {
   @route("/replay")
   replay(@path runId: string, ...LanguageHeader): Localized<RunReplay> | SignInRequiredError | NotFoundError | HuggingFaceUnreachableError;
 
+  /** Failure evidence can be large. Only readers inspecting grading or failure need it. */
+  @get @route("/grading-evidence")
+  gradingEvidence(@path runId: string): GradingEvidence | SignInRequiredError | NotFoundError | HuggingFaceUnreachableError;
+
   /** The events of the run's trajectory in index order, a page at a time, each as a row */
   @get
   @route("/events")
@@ -235,4 +243,33 @@ interface ConsoleRunRecords {
   @get
   @route("/events/{index}")
   event(@path runId: string, @path @minValue(1) index: int32): RunEvent | SignInRequiredError | NotFoundError | HuggingFaceUnreachableError;
+}
+
+model FailedInput {
+  ...GradedTrafficInput;
+  dedicated: boolean;
+  failedChecks: string[];
+  causes: string[];
+}
+
+model FailureGroup {
+  ...OmitProperties<TrafficRequestGroup, "inputs">;
+  /** Several checks can refer to the same recorded requests. */
+  @minItems(1) checks: string[];
+  inputs: FailedInput[];
+}
+
+model DeploymentFailure {
+  service: string;
+  stage: string;
+  step: string;
+  @minValue(100) @maxValue(599) status?: int32;
+}
+
+model GradingEvidence {
+  groups: FailureGroup[];
+  /** The check to which the recorded consequences belong, when available. */
+  consequenceCheck?: string;
+  consequences: string[];
+  deployment: DeploymentFailure[];
 }

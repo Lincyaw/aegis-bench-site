@@ -122,6 +122,8 @@ public/data/
   - `initialReplayView` 选择从运行详情进入回放时的视图，默认为足迹（`footprint`）。也可选全局（`global`）或舞台（`stage`）。从这里进入舞台时会同时打开轨迹。
 - 运行因超时结束时可将 `metrics.endReason` 记为 `timedOut`。未记录的 `output.submission`、`output.finalReply`、`output.patchUrl`、`input.harness.toolDefinitionsUrl` 和 `grading.codeUrl` 可以省略。未记录提交与提交了空改动分开显示。检查项没有源码或评分文件时可省略 `path`，提供了路径时必须能在任务文件清单中找到。
 - 工具输出被截断时，可在 ATIF 观测结果的 `extra` 中记录 `truncated: true`。同时提供 `recorded_characters` 和 `model_visible_characters` 时，轨迹详情会显示记录的字符总数和模型收到的字符数。
+- 中台的评分页可以逐条检查流量。完整评分用 `grading.traffic.classes[].inputs`，只有样例时可在 `run.json` 中提供 `trafficSamples`。请求可以附带参数和调用链（`calls`），各调用的 `source` 指向实际执行的源码范围。响应可以附带 HTTP 状态码，未记录响应时用 `recorded: false`。
+- 运行还可以用 `gradingEvidence` 记录部署失败和失败请求。每组请求的 `checks` 列出关联的检查项编号，同一组可供多个检查项查看。`consequenceCheck` 指定 `consequences` 属于哪一项。中台按需读取这些记录，切换到流量视图时会保留原检查项。
 - `annotationCategories` 声明标注模型使用的标注类别：编号、中英文名称、含义，以及严重程度（`error`、`warning`、`note`，决定高亮颜色）。声明之后，这个评测基准的每次运行都要有 `annotations.json`，空数组表示没有标出任何步骤。标注由模型生成，站点只负责展示；`npm run check:data` 会检查标注用的类别是否已声明、所标的步骤是否存在于轨迹中。
 - `fileTagKinds` 声明任务文件的标签种类：编号、中英文名称和样式（`accent` 用信息色填底，`dashed` 是虚线框）。每道任务在 `tasks.json` 的 `fileTags` 里给自己的文件和目录打标签，例如 agent 要申请才能看到的数据；目录的标签也属于它里面的文件。任务文件页在被标的条目上显示标签，悬停显示说明；目录里只有部分条目被标时，目录上显示「部分」。
 - `fileViews` 声明表格的读法：路径的 glob 规则对应一种视图，并写明视图读哪几列。`logs` 按时间、来源、级别、正文显示日志，展开一行显示其余各列，写了 `trace` 和 `traceFile` 时可以跳到这条日志所在的调用链；`traces` 按 span 列出，选定一条 traceId 后画成瀑布图。没有规则匹配的表格只有通用表格。

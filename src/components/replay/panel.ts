@@ -174,9 +174,9 @@ export function diffRows(before: string, after: string, first = 1): ContentRow[]
 }
 
 /** The spans of a trace in call order: each span followed by the spans it called, with its depth. */
-export function callOrder(spans: Span[]): { span: Span; depth: number }[] {
+export function callOrder<Call extends Pick<Span, 'spanId' | 'parentId'>>(spans: Call[]): { span: Call; depth: number }[] {
   const children = Map.groupBy(spans.filter(span => span.parentId !== undefined), span => span.parentId);
-  const visit = (span: Span, depth: number): { span: Span; depth: number }[] => [{ span, depth }, ...(children.get(span.spanId) ?? []).flatMap(child => visit(child, depth + 1))];
+  const visit = (span: Call, depth: number): { span: Call; depth: number }[] => [{ span, depth }, ...(children.get(span.spanId) ?? []).flatMap(child => visit(child, depth + 1))];
   return spans.filter(span => span.parentId === undefined).flatMap(root => visit(root, 0));
 }
 

@@ -1,5 +1,5 @@
-import type { ComponentType } from 'react';
-import type { GradingBlock, RunDetail } from '../../api/types';
+import type { ComponentType, ReactNode } from 'react';
+import type { GradingBlock, GradingCheck, RunDetail } from '../../api/types';
 import { ChecksGrading } from './RunDetail';
 import { TrafficGrading } from './TrafficGrading';
 
@@ -12,9 +12,13 @@ export interface GradingBlockProps {
   check: string | undefined;
 
   onCheck: (id: string | undefined) => void;
+  checkDetail?: (check: GradingCheck) => ReactNode;
 
   /** Where a traffic class opens in the task's construction; the console gives it, the public site does not */
   constructionPath?: (trafficClass: string) => string;
+
+  /** Opens an input in the Console's traffic view. */
+  onTrafficInput?: (trafficClass: string, request: number) => void;
 }
 
 /**

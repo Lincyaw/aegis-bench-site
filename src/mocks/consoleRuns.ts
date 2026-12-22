@@ -99,6 +99,8 @@ export async function consoleRunOf(runId: string, locale: Locale): Promise<Omit<
     ...detail, taskVersion: fact.taskVersion, batch: fact.batch, startedAt: run.startedAt, finishedAt: fact.finishedAt, usage: usageOf(trajectory),
     ...(fact.failureClass && { failureClass: fact.failureClass }), ...(run.reviewer && { reviewer: run.reviewer }),
     replayable: isReplayable(benchmarkId, fact.taskId), initialReplayView: record.blocks.initialReplayView,
+    hasGradingEvidence: run.gradingEvidence !== undefined,
+    trafficSamples: run.trafficSamples,
   };
 }
 

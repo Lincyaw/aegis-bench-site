@@ -18,7 +18,7 @@ import { pathWithSearch, searchOf } from '../../../routes/address';
 import { consoleBenchmarkPath } from '../../../routes/console';
 import { huntPath } from '../../../routes/consoleAnalysis';
 import { consoleRunReplayPath } from '../../../routes/consoleReplay';
-import { CONSOLE_RUN_TABS, EVENT_PAGE_SIZE, RUN_VIEW_PARAMS, consoleRunsPath, parseConsoleRunView, type ConsoleRunTab, type ConsoleRunView } from '../../../routes/consoleRuns';
+import { CONSOLE_RUN_TABS, EMPTY_TRAFFIC, EVENT_PAGE_SIZE, RUN_VIEW_PARAMS, consoleRunsPath, parseConsoleRunView, type ConsoleRunTab, type ConsoleRunView } from '../../../routes/consoleRuns';
 import { consoleConstructionPath, consoleTaskPath } from '../../../routes/consoleTasks';
 import { publicRunCounterpartOf } from '../../../routes/publicCounterpart';
 import { EMPTY_TRACE, defaultRunTab, isRunTab } from '../../../routes/runRecords';
@@ -27,6 +27,7 @@ import { ButtonLink } from '../../../ui/controls';
 import { useNamePublicCounterpart } from '../publicSiteLink';
 import { RunEventsTab } from './RunEventsTab';
 import { RunHuntsTab } from './RunHuntsTab';
+import { RunTrafficTab } from './RunTrafficTab';
 import styles from './RunDetailPage.module.css';
 
 /** The tabs whose lists open a detail beside them, so they take the page's whole width. */
@@ -46,7 +47,9 @@ export function RunDetailPage() {
   useNamePublicCounterpart(publicRunCounterpartOf(run));
   const view = parseConsoleRunView(params, defaultRunTab(run));
   // Opening a view starts at its own step, check, file or event; the events' filter, the hunt and the other parts of the address stay.
-  const onView = (next: Partial<ConsoleRunView>) => setParams(searchOf(RUN_VIEW_PARAMS, { ...view, ...EMPTY_TRACE, check: undefined, file: undefined, event: undefined, ...next }), { replace: true, preventScrollReset: true });
+  const onView = (next: Partial<ConsoleRunView>) => setParams(searchOf(RUN_VIEW_PARAMS, {
+    ...view, ...EMPTY_TRACE, ...EMPTY_TRAFFIC, check: undefined, file: undefined, event: undefined, ...next,
+  }), { replace: true, preventScrollReset: true });
   // The task opens kept to this run's combination; the comparison sets the run beside every combination's on purpose.
   const combination = { model: run.model.id, harness: run.harness.id };
   const parent = view.hunt
@@ -101,12 +104,17 @@ export function RunTabContent({ benchmark, run, view, onView }: { benchmark: Con
   const source: TrajectorySource = { usePage: (offset, pageSize) => useConsoleTrajectoryPage(run.id, offset, pageSize), useTrace: () => useConsoleTrace(run.id) };
   const onStep = (step: number) => onView({ tab: 'trajectory', step });
   const tab: ConsoleRunTab = view.tab;
+  const filePath = (path: string) => consoleTaskPath(benchmark.id, run.task.id, { tab: 'files', file: path, model: run.model.id, harness: run.harness.id });
+  const constructionPath = (traffic: string) => consoleConstructionPath(benchmark.id, run.task.id, { traffic });
+  if ((tab === 'grading' && (run.hasGradingEvidence || run.gradingBlocks.includes('traffic') || run.trafficSamples !== undefined))
+    || (tab === 'failure' && run.hasGradingEvidence && run.failure)) {
+    return <RunTrafficTab run={run} view={view} onView={onView} filePath={filePath} constructionPath={constructionPath} />;
+  }
   if (isRunTab(tab)) {
     return (
       <RunViewTab
         run={run} tab={tab} view={view} legend={benchmark.timelineLegend} legendKey={OUTCOME_LEGEND_KEY} source={source} onView={onView}
-        filePath={path => consoleTaskPath(benchmark.id, run.task.id, { tab: 'files', file: path, model: run.model.id, harness: run.harness.id })}
-        constructionPath={traffic => consoleConstructionPath(benchmark.id, run.task.id, { traffic })}
+        filePath={filePath} constructionPath={constructionPath}
       />
     );
   }

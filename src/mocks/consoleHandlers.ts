@@ -15,7 +15,7 @@ import { changeHuntMerge } from './huntMerges';
 import { huntGraphOf, huntMappingOf, measurementsOf } from './huntEvidence';
 import { combinationScopeOf, http, localeOf, pageOf, pageRangeOf, writtenIn } from './protocol';
 import { benchmarksPublishingModel, publishesRun } from './published';
-import { openedIndexes } from './records';
+import { openedIndexes, readRunFile } from './records';
 import { contentProblemOf, createDraft, discardDraft, draftOf, makeCurrent, releaseById, releaseDetailOf, releaseExampleOf, releaseSummaryOf, releasesOf, restoreRelease, stillMatches, updateDraft } from './releases';
 import { mayEdit, refusalFor } from './members';
 import { replayOf } from './replays';
@@ -660,6 +660,15 @@ export const consoleHandlers = [
     const run = await consoleRunOf(params.runId, locale);
     await delay(100);
     return run ? response(200).json({ ...run, published: publishesRun(params.runId) }, writtenIn(locale)) : response(404).json({ message: `no run ${params.runId}` });
+  }),
+
+  http.get('/console/runs/{runId}/grading-evidence', async ({ cookies, params, response }) => {
+    if (!sessionUserOf(cookies)) {
+      return response(401).json(SIGN_IN_REQUIRED);
+    }
+    const located = openedIndexes().runs.get(params.runId);
+    const evidence = located && (await readRunFile(benchmarkOf(located.benchmarkId).record, params.runId)).gradingEvidence;
+    return evidence ? response(200).json(evidence) : response(404).json({ message: `no grading evidence for ${params.runId}` });
   }),
 
   http.get('/console/runs/{runId}/trajectory', async ({ cookies, params, response }) => {

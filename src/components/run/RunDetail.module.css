@@ -11,6 +11,8 @@
 .summary > a { margin-left: auto; }
 
 .checks { --check-number: 2.75rem; --columns: var(--check-number) 1fr 9.5rem 4.5rem; }
+.checks[data-named] { --columns: minmax(0, 1fr) 6rem 4.5rem; }
+.checks[data-named] .checkTitle { white-space: normal; overflow-wrap: anywhere; }
 .checkRow { width: 100%; padding: var(--space-3) 0; text-align: left; }
 .checkRow:not([role="row"]) { cursor: pointer; }
 .checkRow[aria-expanded="true"] { background: var(--row-chosen); }
@@ -18,7 +20,7 @@
 .checkTitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .checkDetail { display: grid; gap: var(--space-2); overflow-wrap: anywhere; }
 
-.failedList li { display: grid; grid-template-columns: var(--size-dot) 1fr auto; gap: var(--space-3); align-items: start; padding: var(--space-3) 0; border-bottom: var(--rule-hairline); }
+.failedList li { display: grid; grid-template-columns: var(--size-dot) 1fr auto; gap: var(--space-3); align-items: start; padding: var(--space-3) 0; border-bottom: var(--rule-hairline); overflow-wrap: anywhere; }
 .failedList button { white-space: nowrap; }
 .ring { width: var(--size-dot); height: var(--size-dot); margin-top: var(--space-2); border: var(--size-stroke) solid var(--accent-warning); border-radius: var(--radius-full); }
 .evidence { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-5); }
@@ -26,7 +28,8 @@
 @media (max-width: 760px) {
   .header { padding-top: 0; }
   .checks { --check-number: 2.25rem; --columns: var(--check-number) 1fr 4rem; }
-  .checks .checkRow > :nth-child(3) { display: none; }
+  .checks[data-named] { --columns: minmax(0, 1fr) 4rem; }
+  .checks .method { display: none; }
   .failedList li { grid-template-columns: var(--size-dot) minmax(0, 1fr); }
   .failedList button { grid-column: 2; justify-self: start; }
 }

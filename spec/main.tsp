@@ -562,6 +562,12 @@ model TrafficResponse {
   text: string;
 
   passed: boolean;
+
+  /** HTTP status, when the request record reports one explicitly. */
+  @minValue(100) @maxValue(599) status?: int32;
+
+  /** False when the grading records no response for this request. */
+  recorded?: boolean;
 }
 
 /** Responses grouped by what they have in common, such as one exception, with how many inputs gave each. */
@@ -582,6 +588,43 @@ model GradedTrafficInput {
   request: string;
   fix: TrafficResponse;
   submission: TrafficResponse;
+
+  /** The request parameters as recorded by the runner. */
+  parameters?: string;
+
+  /** Calls recorded for this exact input on the submission, in recorded order. */
+  calls?: TrafficCall[];
+}
+
+model TrafficCall {
+  /** Unique within this request's calls. */
+  spanId: string;
+  parentId?: string;
+  name: string;
+  service?: string;
+  status?: SpanStatus;
+  source?: TrafficSource;
+}
+
+model TrafficSource {
+  /** Path and lines in the source version that actually ran this call. */
+  path: string;
+  lines: LineRange;
+  excerpt?: TrafficSourceExcerpt;
+}
+
+model TrafficSourceExcerpt {
+  @minValue(1) start: int32;
+  text: string;
+}
+
+/** A group of request results that survived in an archived grading summary. */
+model TrafficRequestGroup {
+  id: string;
+  name: string;
+  inputCount?: int32;
+  passed?: boolean;
+  inputs: GradedTrafficInput[];
 }
 
 /**
