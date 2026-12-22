@@ -1,0 +1,23 @@
+.context { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); overflow-wrap: anywhere; }
+.phases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--type-small);
+  color: var(--text-muted);
+}
+.phases li { display: grid; justify-items: start; gap: var(--space-1); }
+.state { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-muted); font: var(--type-micro); overflow-wrap: normal; }
+.mark { display: inline-grid; place-items: center; flex: none; width: var(--icon-small); height: var(--icon-small); }
+.mark svg { width: 100%; height: 100%; }
+.mark > span { width: var(--size-dot-sm); height: var(--size-dot-sm); border: var(--size-hairline) solid currentcolor; border-radius: var(--radius-full); }
+.state[data-phase-state="active"] { color: var(--accent-info); }
+.state[data-phase-state="active"] .mark > span { background: currentcolor; }
+.state[data-phase-state="waiting"] { color: var(--accent-warning); }
+.state[data-phase-state="completed"] .mark { color: var(--accent-success); }
+.state[data-phase-state="stopped"] .mark > span { border-radius: 0; background: currentcolor; }
+.state[data-phase-state="unknown"] .mark > span { border-style: dashed; }
+.phases [aria-current="step"] { color: var(--text-main); }

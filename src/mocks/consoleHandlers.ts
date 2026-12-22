@@ -22,6 +22,7 @@ import { replayOf } from './replays';
 import { releaseOverview } from './workspace';
 import { consoleBenchmarkOf, overviewOf, rankingIn, unknownScopeMessage } from './results';
 import { constructionListOf, constructionTallyOf, withExpectations } from './construction';
+import { constructionMonitorHandlers } from './constructionMonitor';
 import { taskFileOf } from './taskFiles';
 import { rowConditionsOf, tableRowsOf } from './tables';
 import { traceOf, trajectoryOf } from './trajectories';
@@ -110,13 +111,12 @@ export const consoleHandlers = [
       return response(404).json({ message: `no task ${params.taskId} in ${params.benchmarkId}` });
     }
     const { construction } = task;
-    return response(200).json({ task: { id: task.id, title: task.title }, ...(construction && { construction: withExpectations(construction), tally: constructionTallyOf(construction) }) });
+    const record = construction && 'groups' in construction
+      ? { construction: withExpectations(construction), tally: constructionTallyOf(construction) } : { construction };
+    return response(200).json({ task: { id: task.id, title: task.title }, ...record });
   }),
 
-  http.get('/console/benchmarks/{benchmarkId}/tasks/{taskId}/construction/live', ({ response }) => response(401).json(SIGN_IN_REQUIRED)),
-
-  http.get('/console/benchmarks/{benchmarkId}/tasks/{taskId}/construction/live/{constructionId}/agent/{attemptId}/logs',
-    ({ response }) => response(401).json(SIGN_IN_REQUIRED)),
+  ...constructionMonitorHandlers,
 
   http.get('/console/benchmarks/{benchmarkId}/tasks/{taskId}/grading', async ({ cookies, params, response }) => {
     if (!sessionUserOf(cookies)) {

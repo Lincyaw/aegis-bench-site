@@ -10,8 +10,11 @@ export function ConstructionStages({ progress }: { progress: ConstructionProgres
   const { t } = useTranslation();
   return (
     <ol className={styles.stages} aria-label={t('console.construction.title')}>
-      {consoleConstructionStageValues.map(stage => {
+      {consoleConstructionStageValues.flatMap(stage => {
         const status = progress[stage];
+        if (status === undefined) {
+          return [];
+        }
         return (
           <li key={stage} className={styles.stage} data-status={status} aria-current={status === 'active' ? 'step' : undefined}>
             <StageLabel stage={stage} status={status} />

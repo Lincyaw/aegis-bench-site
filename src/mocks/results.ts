@@ -128,11 +128,12 @@ export function leaderboardOf(benchmarkId: string, entrants: EntrantKey[], local
 }
 
 export function consoleBenchmarkOf(benchmarkId: string, locale: Locale): ConsoleBenchmark {
-  const { record, tasks, runs } = benchmarkOf(benchmarkId);
+  const { record, tasks, runs, monitor } = benchmarkOf(benchmarkId);
   const { action, change, submitPassed, submitFailed } = record.timelineLegend;
   return {
     ...benchmarkRef(benchmarkId), stage: stageRef(record.stageId, locale), version: record.version, summary: record.summary[locale],
     metric: { ...record.metric, name: record.metric.name[locale] }, taskCount: tasks.length,
+    constructionMonitor: monitor ? 'snapshot' : undefined,
     entrants: rankingOf(benchmarkId).map(ranked => ({ model: modelRef(ranked.modelId, locale), harness: harnessRef(ranked.harnessId, locale) })),
     modelCount: new Set(rankingOf(benchmarkId).map(ranked => ranked.modelId)).size, runCount: runs.length,
     timelineLegend: { action: action[locale], change: change[locale], submitPassed: submitPassed[locale], submitFailed: submitFailed[locale] },

@@ -1,10 +1,10 @@
-import { useMutation, useQuery, useQueryClient, useSuspenseInfiniteQuery, useSuspenseQueries, useSuspenseQuery, type QueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient, useSuspenseInfiniteQuery, useSuspenseQueries, useSuspenseQuery, type QueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useLocale } from '../i18n/localeContext';
 import { SITE_QUERY, api, languageHeader, nextPageOffset, responseBody } from './client';
 import { ApiError } from './errors';
 import type {
-  ChangelogQuery, CombinationScope, ConsoleRunQuery, ConsoleTaskQuery, DraftUpdate, HuntTrialQuery, Invitation, MergeChange, ModelTaskQuery, NewReport, PublishRequest, ReportDraft,
+  ChangelogQuery, CombinationScope, ConsoleRunQuery, ConsoleTaskQuery, ConstructionEntry, ConstructionLogPage, ConstructionOutput, ConstructionRecentAgent, DraftUpdate, HuntTrialQuery, Invitation, MergeChange, ModelTaskQuery, NewReport, PublishRequest, ReportDraft,
   ReportEdit, ReportStatus, ReviewRequest, Role, RunEventQuery, SessionState, SettingsChange, SignInRequest, TableRowQuery, TaskOrder, TaskVersionRef, TrialReviewInput,
 } from './types';
 
@@ -521,6 +521,144 @@ export function useTaskConstruction(benchmarkId: string, taskId: string) {
     queryKey: [CONSOLE_QUERY, 'construction', benchmarkId, taskId],
     queryFn: () => responseBody(api.GET('/console/benchmarks/{benchmarkId}/tasks/{taskId}/construction', { params: { path: { benchmarkId, taskId } } })),
   }).data;
+}
+
+const CONSTRUCTION_POLL_MS = 3_000;
+const CONSTRUCTION_IDLE_POLL_MS = 15_000;
+const CONSTRUCTION_LOG_CATCH_UP_MS = 250;
+const CONSTRUCTION_RECENT_EVENT_LIMIT = 16;
+
+export function useConstructionMonitor(benchmarkId: string) {
+  return useConsoleBenchmarks().find(benchmark => benchmark.id === benchmarkId)?.constructionMonitor;
+}
+
+export function useConstructionOutputs(benchmarkId: string, runs: Pick<ConstructionEntry, 'id' | 'taskId' | 'state' | 'outcome'>[], evaluation?: string) {
+  const monitor = useConstructionMonitor(benchmarkId);
+  const client = useQueryClient();
+  return useQueries({ queries: runs.map(({ id: constructionId, taskId = constructionId, state, outcome }) => {
+    // Read the final output once when a run ends, keeping the latest snapshot if that read fails.
+    const ended = state === 'ended' || Boolean(outcome);
+    const key = [CONSOLE_QUERY, 'constructionOutput', benchmarkId, taskId, constructionId, evaluation];
+    const previous = ended ? client.getQueryState<ConstructionOutput[]>(key) : undefined;
+    return {
+      queryKey: ended ? [...key, 'final'] : key,
+      queryFn: ({ signal }: { signal: AbortSignal }) => responseBody(api.GET('/console/benchmarks/{benchmarkId}/tasks/{taskId}/construction/live/{constructionId}/output', {
+        signal, params: { path: { benchmarkId, taskId, constructionId }, query: { evaluation } },
+      })),
+      enabled: monitor !== undefined,
+      initialData: previous?.data,
+      initialDataUpdatedAt: previous?.dataUpdatedAt,
+      staleTime: monitor === 'snapshot' ? Infinity : ended ? 0 : CONSTRUCTION_POLL_MS,
+      refetchInterval: monitor === 'live' && !ended ? CONSTRUCTION_POLL_MS : false as const,
+      throwOnError: (error: Error) => error instanceof ApiError && error.status === 401,
+    };
+  }) });
+}
+
+export function useConstructionRuns(benchmarkId: string) {
+  const monitor = useConstructionMonitor(benchmarkId);
+  const monitored = monitor !== undefined;
+  const query = useQuery({
+    queryKey: [CONSOLE_QUERY, 'constructionRuns', benchmarkId],
+    queryFn: ({ signal }) => responseBody(api.GET('/console/benchmarks/{benchmarkId}/construction/live', {
+      signal, params: { path: { benchmarkId } },
+    })),
+    enabled: monitored,
+    staleTime: monitor === 'live' ? CONSTRUCTION_POLL_MS : Infinity,
+    refetchInterval: monitor === 'live' ? CONSTRUCTION_POLL_MS : false,
+    throwOnError: error => error instanceof ApiError && error.status === 401,
+  });
+  return { ...query, monitored, snapshotAt: monitor === 'snapshot' ? query.data?.observedAt : undefined };
+}
+
+export function useTaskConstructionLive(benchmarkId: string, taskId: string, constructionId: string | undefined) {
+  const monitor = useConstructionMonitor(benchmarkId);
+  return useQuery({
+    queryKey: [CONSOLE_QUERY, 'constructionLive', benchmarkId, taskId, constructionId],
+    queryFn: ({ signal }) => responseBody(api.GET('/console/benchmarks/{benchmarkId}/tasks/{taskId}/construction/live', {
+      signal, params: { path: { benchmarkId, taskId }, query: { constructionId } },
+    })),
+    enabled: monitor !== undefined && taskId !== '',
+    staleTime: monitor === 'live' ? CONSTRUCTION_POLL_MS : Infinity,
+    refetchInterval: ({ state }) => {
+      if (monitor !== 'live' || (state.data?.construction?.state === 'ended' && constructionId)) {
+        return false;
+      }
+      return state.data?.construction && state.data.construction.state !== 'ended'
+        ? CONSTRUCTION_POLL_MS : CONSTRUCTION_IDLE_POLL_MS;
+    },
+    throwOnError: error => error instanceof ApiError && error.status === 401,
+  });
+}
+
+export interface ConstructionAgentLogPath {
+  benchmarkId: string;
+  taskId: string;
+  constructionId: string;
+  attemptId: string;
+}
+
+const CONSTRUCTION_AGENT_LOG_PATH = '/console/benchmarks/{benchmarkId}/tasks/{taskId}/construction/live/{constructionId}/agent/{attemptId}/logs';
+const CONSTRUCTION_AGENT_RECENT_PATH = '/console/benchmarks/{benchmarkId}/tasks/{taskId}/construction/live/{constructionId}/agent/{attemptId}/recent';
+
+export function useRecentConstructionAgentLog(path: ConstructionAgentLogPath | undefined) {
+  const monitor = useConstructionMonitor(path?.benchmarkId ?? '');
+  const queryKey = [CONSOLE_QUERY, 'recentConstructionAgentLog', path] as const;
+  return useQuery({
+    queryKey,
+    enabled: monitor !== undefined && path !== undefined,
+    queryFn: async ({ client, signal }) => {
+      if (!path) {
+        throw new Error('A construction attempt is required for recent events');
+      }
+      const previous = client.getQueryData<ConstructionRecentAgent>(queryKey);
+      const page = await responseBody(api.GET(CONSTRUCTION_AGENT_RECENT_PATH, {
+        signal, params: { path, query: { after: previous?.next } },
+      }));
+      return { ...page, events: [...previous?.events ?? [], ...page.events].slice(-CONSTRUCTION_RECENT_EVENT_LIMIT) };
+    },
+    staleTime: monitor === 'live' ? CONSTRUCTION_POLL_MS : Infinity,
+    refetchInterval: ({ state }) => monitor === 'live' && (state.data?.active || state.status === 'error') ? CONSTRUCTION_POLL_MS : false,
+    throwOnError: error => error instanceof ApiError && error.status === 401,
+  });
+}
+
+export function useConstructionLogEvent(path: ConstructionAgentLogPath, index: number | undefined) {
+  return useQuery({
+    queryKey: [CONSOLE_QUERY, 'constructionLogEvent', path, index],
+    queryFn: async ({ signal }) => {
+      const page = await responseBody(api.GET(CONSTRUCTION_AGENT_LOG_PATH, {
+        signal, params: { path, query: { after: (index ?? 1) - 1, limit: 1 } },
+      }));
+      return page.events.find(event => event.index === index) ?? null;
+    },
+    enabled: index !== undefined,
+    staleTime: Infinity,
+    throwOnError: error => error instanceof ApiError && error.status === 401,
+  });
+}
+
+export function useConstructionAgentLog(path: ConstructionAgentLogPath) {
+  const monitor = useConstructionMonitor(path.benchmarkId);
+  const queryKey = [CONSOLE_QUERY, 'constructionAgentLog', path] as const;
+  return useQuery({
+    queryKey,
+    queryFn: async ({ client, signal }) => {
+      const previous = client.getQueryData<ConstructionLogPage & { advanced: boolean }>(queryKey);
+      const after = previous?.next ?? 0;
+      const page = await responseBody(api.GET(CONSTRUCTION_AGENT_LOG_PATH, {
+        signal, params: { path, query: { after } },
+      }));
+      return {
+        ...page, advanced: page.next > after,
+        events: page.events.length ? [...previous?.events ?? [], ...page.events] : previous?.events ?? [],
+      };
+    },
+    staleTime: monitor === 'live' ? CONSTRUCTION_POLL_MS : Infinity,
+    refetchInterval: ({ state }) => state.status !== 'error' && state.data?.advanced
+      ? CONSTRUCTION_LOG_CATCH_UP_MS : monitor === 'live' && (state.data?.active || state.status === 'error') ? CONSTRUCTION_POLL_MS : false,
+    throwOnError: error => error instanceof ApiError && error.status === 401,
+  });
 }
 
 /** Task versions are records, the same in every language. */

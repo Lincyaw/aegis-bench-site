@@ -15,6 +15,9 @@ model ConsoleBenchmark {
   metric: Metric;
   taskCount: int32;
 
+  /** Only a live source is polled. Omit when construction monitoring is unavailable. */
+  constructionMonitor?: "snapshot" | "live";
+
   /** Model and harness combinations evaluated on it, in ranking order */
   entrants: Combination[];
 

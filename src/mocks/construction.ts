@@ -1,5 +1,5 @@
 import { consoleConstructionStageValues } from '../api/schema';
-import type { ConstructionList, ConstructionRecord, ConstructionSummary, ConstructionTally, TaskRecord } from '../api/types';
+import type { ArchivedConstructionRecord, ConstructionList, ConstructionRecord, ConstructionSummary, ConstructionTally, TaskRecord } from '../api/types';
 
 /** How many of a construction's versions and traffic classes are qualified and how many are not. */
 export function constructionTallyOf({ versions, trafficClasses }: ConstructionRecord): ConstructionTally {
@@ -35,13 +35,20 @@ export function withExpectations(record: ConstructionRecord): ConstructionRecord
 }
 
 /** Where a task's construction stands: its first stage not yet passed, and each version's verdict. */
-function summaryOf(task: TaskRecord, record: ConstructionRecord): ConstructionSummary {
-  const stage = consoleConstructionStageValues.find(candidate => record.progress[candidate] !== 'passed') ?? 'inclusion';
+function summaryOf(task: TaskRecord, record: ConstructionRecord | ArchivedConstructionRecord): ConstructionSummary {
+  const archived = 'commits' in record;
+  const next = consoleConstructionStageValues.find(candidate => {
+    const status = record.progress[candidate];
+    return status !== undefined && status !== 'passed';
+  });
+  const stage = (archived ? record.next : undefined) ?? next ?? 'inclusion';
+  const summary = { task: { id: task.id, title: task.title }, stage, status: record.progress[stage] ?? 'unrecorded' } as const;
+  if (archived) {
+    return { ...summary, blocks: (record.defectBlocks ?? []).map(block => ({ code: block.id })) };
+  }
   const fix = record.versions.find(version => version.kind === 'fix');
   return {
-    task: { id: task.id, title: task.title },
-    stage,
-    status: record.progress[stage],
+    ...summary,
     blocks: record.groups.filter(group => group.kind === 'block').map(group => {
       if (group.code === undefined) {
         throw new Error(`defect block ${group.id} of ${task.id} has no code`);
@@ -56,6 +63,7 @@ function summaryOf(task: TaskRecord, record: ConstructionRecord): ConstructionSu
 
 /** The constructions of a benchmark's tasks that have one, the latest change first. */
 export function constructionListOf(tasks: readonly TaskRecord[]): ConstructionList {
-  const items = tasks.flatMap(task => task.construction ? [summaryOf(task, task.construction)] : []).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const items = tasks.flatMap(task => task.construction ? [summaryOf(task, task.construction)] : [])
+    .sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '') || a.task.id.localeCompare(b.task.id));
   return { items, included: tasks.filter(task => task.construction?.progress.inclusion === 'passed').length };
 }

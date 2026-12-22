@@ -7,6 +7,7 @@ import { dateTimeOf } from '../../i18n/locales';
 import { consoleConstructionPath } from '../../routes/consoleTasks';
 import { Hint } from '../../ui/hint';
 import table from '../../ui/table.module.css';
+import { NO_VALUE } from '../result/presentation';
 import { VerdictMark } from '../traffic/TrafficMarks';
 import { StageLabel } from './ConstructionStages';
 import styles from './ConstructionTable.module.css';
@@ -31,6 +32,9 @@ function Verdict({ name, qualified }: { name: string; qualified: boolean | undef
 export function ConstructionTable({ benchmarkId, rows }: { benchmarkId: string; rows: ConstructionSummary[] }) {
   const { t } = useTranslation();
   const locale = useLocale();
+  if (rows.length === 0) {
+    return <p className="t-small c-muted">{t('console.construction.listEmpty')}</p>;
+  }
   return (
     <div className={clsx(table.table, styles.table)} role="table" aria-label={t('console.construction.title')}>
       <div className={clsx(table.row, table.head, 't-micro c-faint')} role="row">
@@ -51,7 +55,7 @@ export function ConstructionTable({ benchmarkId, rows }: { benchmarkId: string; 
             <span className={styles.rule} aria-hidden="true" />
             <Verdict name={t('traffic.fix')} qualified={row.fix} />
           </span>
-          <span role="cell" className="t-numeric c-muted">{dateTimeOf(locale, row.updatedAt)}</span>
+          <span role="cell" className="t-numeric c-muted">{row.updatedAt ? dateTimeOf(locale, row.updatedAt) : NO_VALUE}</span>
         </div>
       ))}
     </div>

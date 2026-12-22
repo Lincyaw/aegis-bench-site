@@ -1,5 +1,5 @@
 import { consoleTaskOrderValues, consoleTaskSpreadValues } from '../api/schema';
-import type { CombinationScope, ConsoleTaskQuery, TaskOrder } from '../api/types';
+import type { CombinationScope, ConsoleTaskQuery, ConstructionLiveRun, TaskOrder } from '../api/types';
 import { parseChoice, parseIndex, parseOffset, pathWithSearch, searchOf, type AddressTable } from './address';
 import { EMPTY_COMPARISON, parseComparisonView, type ComparisonView } from './comparison';
 import { benchmarkSectionPath, parseCombinationScope } from './console';
@@ -28,6 +28,92 @@ export function parseTaskQuery(params: URLSearchParams): ConsoleTaskQuery {
 
 export function consoleTasksPath(benchmarkId: string): string {
   return benchmarkSectionPath(benchmarkId, 'tasks');
+}
+
+export const CONSTRUCTION_GROUP_PARAM = 'traffic';
+export const CONSTRUCTION_RUN_PARAM = 'construction';
+export const CONSTRUCTION_ATTEMPT_PARAM = 'agent';
+export const CONSTRUCTION_EVENT_PARAM = 'event';
+export const CONSTRUCTION_TRAJECTORY_PARAM = 'trajectory';
+const CONSTRUCTION_CHECKS_PARAM = 'checks';
+const CONSTRUCTION_EVIDENCE_PARAM = 'evidence';
+
+export type ConstructionEvidence =
+  | { kind: 'agent'; attemptId: string; index: number; invocation?: number }
+  | { kind: 'checks'; round: number };
+
+export type ConstructionSideDetail = 'trajectory' | 'checks' | 'output' | ConstructionEvidence;
+
+/** The trajectory picker and its heading must describe the same attempt, even if a later round has begun. */
+export function constructionTrajectory(run: ConstructionLiveRun, params: URLSearchParams) {
+  const attempts = run.agentAttempts.toSorted((a, b) => a.startedAt.localeCompare(b.startedAt));
+  const requested = params.get(CONSTRUCTION_ATTEMPT_PARAM);
+  const selected = attempts.find(attempt => attempt.id === requested)
+    ?? attempts.findLast(attempt => attempt.active) ?? attempts.at(-1);
+  return { attempts, requested, selected };
+}
+
+export function constructionDetailRound(run: ConstructionLiveRun, params: URLSearchParams, detail?: ConstructionSideDetail) {
+  if (typeof detail === 'object') {
+    return detail.kind === 'checks' ? detail.round : run.agentAttempts.find(attempt => attempt.id === detail.attemptId)?.round;
+  }
+  return detail === 'trajectory' ? constructionTrajectory(run, params).selected?.round : run.round;
+}
+
+/** Identifies the activity row even when its tool invocation is outside the recent events. */
+export function constructionEvidenceKey(evidence: ConstructionEvidence): string {
+  return evidence.kind === 'checks' ? `checks:${evidence.round}` : `agent:${evidence.index}:${evidence.attemptId}`;
+}
+
+export function parseConstructionSideDetail(params: URLSearchParams): ConstructionSideDetail | undefined {
+  if (params.has('output')) {
+    return 'output';
+  }
+  const evidence = params.get(CONSTRUCTION_EVIDENCE_PARAM);
+  if (evidence !== null) {
+    const check = /^checks:(\d+)$/u.exec(evidence);
+    const round = Number(check?.[1]);
+    if (Number.isSafeInteger(round)) {
+      return { kind: 'checks', round };
+    }
+    const agent = /^agent:([1-9]\d*):([1-9]\d*)?:(.+)$/u.exec(evidence);
+    const index = Number(agent?.[1]);
+    const invocation = agent?.[2] === undefined ? undefined : Number(agent[2]);
+    if (!agent?.[3] || !Number.isSafeInteger(index) || (invocation !== undefined && !Number.isSafeInteger(invocation))) {
+      throw new Error(`no construction evidence ${evidence}`);
+    }
+    return { kind: 'agent', index, invocation, attemptId: agent[3] };
+  }
+  if (params.has(CONSTRUCTION_CHECKS_PARAM)) {
+    return 'checks';
+  }
+  return params.has(CONSTRUCTION_TRAJECTORY_PARAM) || params.has(CONSTRUCTION_EVENT_PARAM) || params.has(CONSTRUCTION_ATTEMPT_PARAM)
+    ? 'trajectory' : undefined;
+}
+
+export function constructionSideSearch(params: URLSearchParams, runId: string, detail: ConstructionSideDetail | undefined): URLSearchParams {
+  const next = new URLSearchParams(params);
+  next.set(CONSTRUCTION_RUN_PARAM, runId);
+  next.delete('output');
+  if (detail !== 'trajectory' || params.get(CONSTRUCTION_RUN_PARAM) !== runId) {
+    next.delete('evaluation');
+  }
+  next.delete(CONSTRUCTION_ATTEMPT_PARAM);
+  next.delete(CONSTRUCTION_EVENT_PARAM);
+  next.delete(CONSTRUCTION_TRAJECTORY_PARAM);
+  next.delete(CONSTRUCTION_CHECKS_PARAM);
+  next.delete(CONSTRUCTION_EVIDENCE_PARAM);
+  if (detail === 'output') {
+    next.set('output', '1');
+  } else if (detail === 'trajectory') {
+    next.set(CONSTRUCTION_TRAJECTORY_PARAM, '1');
+  } else if (detail === 'checks') {
+    next.set(CONSTRUCTION_CHECKS_PARAM, '1');
+  } else if (detail) {
+    next.set(CONSTRUCTION_EVIDENCE_PARAM, detail.kind === 'checks' ? constructionEvidenceKey(detail)
+      : `agent:${detail.index}:${detail.invocation ?? ''}:${detail.attemptId}`);
+  }
+  return next;
 }
 
 /**

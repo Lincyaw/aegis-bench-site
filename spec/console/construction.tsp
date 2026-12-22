@@ -1,4 +1,5 @@
 import "@typespec/http";
+import "./construction-archive.tsp";
 import "./session.tsp";
 import "./construction-live.tsp";
 
@@ -6,11 +7,12 @@ using Http;
 
 namespace AegisBench.Console;
 
-/** The steps of building a task, in order. Agent trial runs are not part of construction; they are the task's runs. */
+/** The steps of building a task, in order. Construction archives can record a trial stage. */
 enum ConstructionStage {
   build,
   verify,
   traffic,
+  trials,
   inclusion,
 }
 
@@ -26,6 +28,8 @@ model ConstructionProgress {
   build: ConstructionStatus;
   verify: ConstructionStatus;
   traffic: ConstructionStatus;
+  /** Recorded by construction archives that include trial runs. */
+  trials?: ConstructionStatus;
   inclusion: ConstructionStatus;
 }
 
@@ -254,7 +258,7 @@ model ConstructionTally {
 
 model TaskConstruction {
   task: TaskRef;
-  construction?: ConstructionRecord;
+  construction?: ConstructionRecord | ArchivedConstructionRecord;
 
   /** Present with the construction record */
   tally?: ConstructionTally;
@@ -287,7 +291,7 @@ model ConstructionSummary {
   /** The reference fix's verdict, once it has been checked */
   fix?: boolean;
 
-  updatedAt: utcDateTime;
+  updatedAt?: utcDateTime;
 }
 
 /** The constructions of a benchmark's tasks, the latest change first, with how many tasks have been included. */

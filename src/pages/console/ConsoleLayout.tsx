@@ -3,7 +3,7 @@ import { clsx } from 'clsx';
 import { Suspense, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet, useLocation, useMatches } from 'react-router-dom';
-import { useConsoleBenchmarks, useConsoleSession, useSettings, useSignOut } from '../../api/consoleClient';
+import { useConsoleBenchmarks, useConsoleSession, useConstructionRuns, useSettings, useSignOut } from '../../api/consoleClient';
 import type { ConsoleUser } from '../../api/types';
 import { BrandMark } from '../../components/shell/BrandMark';
 import { LanguageSwitch } from '../../components/shell/LanguageSwitch';
@@ -124,6 +124,7 @@ export function ConsoleSidebar({ benchmarkId, publicSite, open, rail, onRail, on
   const path = sitePath(locale, pathname);
   const current = benchmarkSectionOf(path);
   const benchmark = benchmarks.find(candidate => candidate.id === benchmarkId);
+  const board = useConstructionRuns(benchmarkId ?? '');
   return (
     <nav className={styles.sidebar} data-state={open ? 'open' : 'closed'} aria-label={t('console.mainNav')}>
       <Select
@@ -162,7 +163,9 @@ export function ConsoleSidebar({ benchmarkId, publicSite, open, rail, onRail, on
                       <LocaleLink className={styles.item} to={benchmarkSectionPath(benchmarkId, item.section)} aria-current={item.section === current ? 'page' : undefined} onClick={onNavigate}>
                         <NavIconOf icon={item.icon} />
                         <span className="t-label">{t(item.label)}</span>
-                        {item.count && benchmark && <span className="t-micro c-faint">{groupedNumber(locale, item.count(benchmark))}</span>}
+                        {item.section === 'tasks' && board.monitored
+                          ? board.data && <span className="t-micro c-faint">{groupedNumber(locale, board.data.tasks.length)}</span>
+                          : item.count && benchmark && <span className="t-micro c-faint">{groupedNumber(locale, item.count(benchmark))}</span>}
                       </LocaleLink>
                     </RailHint>
                   </li>

@@ -15,6 +15,7 @@ import { BackButton, ButtonLink, IconButton, SegmentedControl, TextLink } from '
 import { CloseIcon, GraphIcon, TableIcon } from '../../../ui/icons';
 import { HintedHeading } from '../../../ui/content';
 import { DetailSplit, DropdownDetail } from '../../../ui/split';
+import { TaskConstructionArchive } from './TaskConstructionArchive';
 import styles from './TaskConstructionPage.module.css';
 
 /**
@@ -27,6 +28,9 @@ export function TaskConstructionPage() {
   const [params, setParams] = useSearchParams();
   const benchmark = useConsoleBenchmark(benchmarkId);
   const { task, construction, tally } = useTaskConstruction(benchmarkId, taskId);
+  if ((construction && 'commits' in construction) || (!construction && benchmark.constructionMonitor)) {
+    return <TaskConstructionArchive task={task} construction={construction} />;
+  }
   const view = parseConstructionView(params);
   const rows = { offset: view.rowOffset ?? pageStartOf(construction?.versions, view.version, CONSTRUCTION_ROW_PAGE_SIZE), size: CONSTRUCTION_ROW_PAGE_SIZE };
   const columns = { offset: view.columnOffset ?? pageStartOf(construction?.trafficClasses, view.traffic, CONSTRUCTION_COLUMN_PAGE_SIZE), size: CONSTRUCTION_COLUMN_PAGE_SIZE };

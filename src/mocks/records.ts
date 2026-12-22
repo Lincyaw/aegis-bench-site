@@ -1,6 +1,6 @@
 import type { AsyncBuffer } from 'hyparquet';
 import type {
-  BenchmarkFile, Catalog, FootprintFile, HuntRecord, Member, PublishedRelease, ReplayPanelBlock, ReportDraftRecord, RunFact, RunFile, Settings, SignalsFile, StepAnnotation,
+  BenchmarkFile, Catalog, ConstructionMonitorFile, FootprintFile, HuntRecord, Member, PublishedRelease, ReplayPanelBlock, ReportDraftRecord, RunFact, RunFile, Settings, SignalsFile, StepAnnotation,
   TaskFileRecord, TaskRecord, Trajectory, WorldFile,
 } from '../api/types';
 
@@ -30,6 +30,7 @@ export interface BenchmarkIndexes {
   runs: RunFact[];
   hunts: HuntRecord[];
   releases: PublishedRelease[];
+  monitor?: ConstructionMonitorFile;
 }
 
 /** A run's facts and the benchmark it belongs to. */
@@ -125,7 +126,9 @@ export async function openRecords(read: DataReader, open: FileOpener): Promise<v
       readJson<RunFact[]>(dataDirectoryPathOf(id, 'runs.json')), readJson<HuntRecord[]>(dataDirectoryPathOf(id, 'hunts.json')),
       readJson<PublishedRelease[]>(dataDirectoryPathOf(id, 'releases.json')),
     ]);
-    return { record, tasks, runs, hunts, releases };
+    const monitor = record.blocks.constructionMonitor
+      ? await readJson<ConstructionMonitorFile>(dataDirectoryPathOf(id, 'construction.json')) : undefined;
+    return { record, tasks, runs, hunts, releases, monitor };
   }));
   const runs = new Map(benchmarks.flatMap(benchmark => benchmark.runs.map(fact => [fact.id, { benchmarkId: benchmark.record.id, fact }] as const)));
   indexes = { catalog, members, settings, reports, benchmarks, runs };

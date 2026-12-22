@@ -80,6 +80,20 @@ export function checkIndexes(catalog: Catalog, benchmark: BenchmarkIndexes, dire
   checkAgainst('RunIndexFile', at('runs.json'), runs);
   checkAgainst('HuntListFile', at('hunts.json'), hunts);
   checkAgainst('ReleaseListFile', at('releases.json'), releases);
+  const { monitor } = benchmark;
+  if (monitor) {
+    const file = at('construction.json');
+    checkAgainst('ConstructionMonitorFile', file, monitor);
+    for (const { id } of monitor.board.runs) {
+      const snapshot = monitor.details[id];
+      expect(snapshot?.run.id === id, file, `missing or mismatched construction ${id}`);
+      for (const [attempt, log] of Object.entries(snapshot?.logs ?? {})) {
+        expect(log.events.every((event, i) => !i || event.index > log.events[i - 1].index), file, `unordered events in ${id}/${attempt}`);
+        const index = log.submission?.eventIndex;
+        expect(index === undefined || log.events.some(event => event.index === index), file, `missing submission event in ${id}/${attempt}`);
+      }
+    }
+  }
   expect(record.id === directoryName, at('benchmark.json'), `id ${record.id} is not the directory's name`);
   expect(catalog.stages.some(stage => stage.id === record.stageId), at('benchmark.json'), `stage ${record.stageId} is not in catalog.json`);
   const { scoring, blocks } = record;

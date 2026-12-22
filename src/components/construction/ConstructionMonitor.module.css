@@ -1,0 +1,44 @@
+.monitor {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 0 var(--space-3) var(--space-3);
+  border-bottom: var(--rule-hairline);
+}
+.header { display: grid; gap: var(--space-2); min-width: 0; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); min-width: 0; }
+.toolbar + .toolbar { justify-content: space-between; }
+.toolbar h2 { margin: 0; }
+.toolbar > span { overflow-wrap: anywhere; }
+.toolbar > button { max-inline-size: 100%; }
+
+.activityList { display: grid; gap: var(--space-1); min-width: 0; margin: 0; padding: var(--space-1) 0 0; border-top: var(--rule-hairline); list-style: none; }
+.activity {
+  position: relative;
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) minmax(0, 2fr) max-content;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  font: var(--type-small);
+}
+.activity:is(:hover, [data-selected]) { background: var(--bg-muted); }
+.activity[data-warning] > :nth-child(3) { color: var(--accent-warning); }
+.activity span > button { z-index: 2; }
+.evidenceAction { position: static; isolation: auto; border-color: transparent; }
+.activity .evidenceAction:is(:hover, :active, [aria-expanded="true"]) { background: transparent; transform: none; }
+.evidenceAction::before { content: none; }
+.evidenceAction::after { position: absolute; inset: 0; z-index: 1; content: ""; }
+.evidence { display: grid; gap: var(--space-3); min-width: 0; overflow-wrap: anywhere; }
+.evidence h3 { margin: 0 0 var(--space-2); }
+.evidence > section + section { padding-top: var(--space-3); border-top: var(--rule-hairline); }
+.outsideEvidence { display: grid; gap: var(--space-1); }
+.outsideEvidence > button { justify-self: end; }
+
+@container (max-width: 28rem) {
+  .activity { grid-template-columns: 4.65rem minmax(0, 1fr) max-content; }
+  .activity > :nth-child(3) { grid-area: 2 / 2 / auto / -1; }
+  .activity > button { grid-area: 1 / 3; }
+}

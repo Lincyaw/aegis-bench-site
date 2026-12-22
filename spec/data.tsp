@@ -16,6 +16,7 @@ using AegisBench.Console;
  *   settings.json                             SettingsFile
  *   reports.json                              ReportDraftListFile
  *   benchmarks/<benchmark>/benchmark.json     BenchmarkFile
+ *   benchmarks/<benchmark>/construction.json  ConstructionMonitorFile, for a recorded construction monitor
  *   benchmarks/<benchmark>/tasks.json         TaskListFile
  *   benchmarks/<benchmark>/tasks/<task>/…     the task's Harbor directory, files as they are
  *   benchmarks/<benchmark>/tables/<task>/…    Parquet copies of task files the site reads as tables, at the files' paths
@@ -161,6 +162,9 @@ model FileViewRecord {
 
 /** The pages whose parts differ by benchmark, each with the blocks it is made of for this benchmark. */
 model BenchmarkBlocks {
+  /** Show the recorded construction board in the console. */
+  constructionMonitor?: boolean;
+
   /** Optional default detail view, independent of whether the attempt passed. */
   initialRunTab?: InitialRunTab;
 
@@ -286,7 +290,7 @@ model TaskRecord {
   verifier: LabeledValue[];
 
   /** The construction record, when the authoring pipeline has supplied one. */
-  construction?: ConstructionRecord;
+  construction?: ConstructionRecord | ArchivedConstructionRecord;
 
   /** Every file of the task's Harbor directory */
   files: TaskFileRecord[];
@@ -423,6 +427,24 @@ model RunFact {
 
   /** The checks the run failed */
   failedChecks: string[];
+}
+
+/** benchmarks/<benchmark>/construction.json: one observation, with details keyed by construction id. */
+model ConstructionMonitorFile {
+  board: ConstructionRunList;
+  details: Record<ConstructionSnapshot>;
+}
+
+model ConstructionSnapshot {
+  run: ConstructionLiveRun;
+  output: ConstructionOutput[];
+  /** Each attempt's events in increasing index order. */
+  logs: Record<ConstructionLogSnapshot>;
+}
+
+model ConstructionLogSnapshot {
+  events: ConstructionLogEvent[];
+  submission?: ConstructionSubmission;
 }
 
 /** benchmarks/<benchmark>/runs/<run>/run.json: the rest of a run's record; runs.json holds its facts, trajectory.json its steps. */
