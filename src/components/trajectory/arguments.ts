@@ -22,6 +22,9 @@ export interface ArgumentRow {
 /** Arguments that name a file a reader can place. */
 const PATH_ARGUMENTS = ['file_path', 'path'];
 
+/** When a step has no prose, prefer a command from any call over a file or a description. */
+export const PREVIEW_ARGUMENTS = ['command', 'cmd', 'input', ...PATH_ARGUMENTS, 'query', 'description'];
+
 const source = (language: ArgumentSource): ArgumentRender => ({ kind: 'source', language });
 
 /**

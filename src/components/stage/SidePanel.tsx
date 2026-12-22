@@ -6,15 +6,13 @@ import type { PlanScene, TrajectoryStep } from '../../api/types';
 import { IconButton } from '../../ui/controls';
 import { NodeId } from '../../ui/name';
 import { CloseIcon, FileIcon, PlanIcon, StepListIcon } from '../../ui/icons';
-import { AtifFields } from '../trajectory/AtifStep';
-import { textOf } from '../trajectory/steps';
+import { AtifFields, AtifStepSummary } from '../trajectory/AtifStep';
 import type { StageSideTab } from '../../routes/consoleReplay';
 import styles from './SidePanel.module.css';
 
 /*
  * The stage's side panel: the trajectory, the plan the agent kept, and the node the stage shows, each a tab that
- * opens and closes as an editor's do. A step's row names its calls or previews its message. The current step opens
- * to every field as recorded.
+ * opens and closes as an editor's do. The current step opens to every field as recorded.
  */
 
 export interface SidePanelProps {
@@ -39,12 +37,10 @@ const TAB_ICONS: Record<StageSideTab, ReactNode> = {
 };
 
 function StepRow({ step, current, onStep }: { step: TrajectoryStep; current: boolean; onStep: (step: number) => void }) {
-  const text = step.tool_calls?.map(call => call.function_name).join(', ') || textOf(step.message).trim().split('\n')[0] || step.source;
   return (
     <li className={styles.step} data-current={current || undefined}>
       <button type="button" className={styles.row} aria-current={current ? 'step' : undefined} onClick={() => onStep(step.step_id)}>
-        <span className={clsx(styles.stepId, 't-mono c-faint')}>{step.step_id}</span>
-        <span className={clsx(styles.intent, 't-small')} data-message={step.tool_calls?.length ? undefined : ''}>{text}</span>
+        <AtifStepSummary step={step} />
       </button>
       {current && (
         <div className={styles.detail}>
@@ -59,7 +55,7 @@ export function SidePanel({ tab, steps, current, plan, node, open, onTab, onClos
   const { t } = useTranslation();
   const rows = useRef<HTMLOListElement>(null);
   useEffect(() => {
-    rows.current?.querySelector('li[data-current]')?.scrollIntoView({ block: 'nearest' });
+    rows.current?.querySelector('li[data-current]')?.scrollIntoView({ block: 'start' });
   }, [current, tab]);
   return (
     <aside className={styles.panel} aria-label={t('console.replay.stage.side.open')}>

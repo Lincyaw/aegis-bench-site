@@ -1,11 +1,12 @@
 import { clsx } from 'clsx';
-import { Suspense, useDeferredValue, useEffect, useRef, useState } from 'react';
+import { Suspense, useDeferredValue, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { trajectoryDisplayValues } from '../../api/schema';
 import type { RunTrace, TimelineLegend, TimelineStep, TrajectoryDisplay, TrajectoryPage } from '../../api/types';
 import { TRAJECTORY_PAGE_SIZE, trajectoryPageStartOf, type TracePosition } from '../../routes/runRecords';
 import { Loading } from '../../ui/content';
 import { ArrowIcon, IconButton, SegmentedControl } from '../../ui/controls';
+import { useDetailLayout } from '../../ui/detailLayout';
 import { InfoHint } from '../../ui/hint';
 import { useLegendPanel } from '../../ui/legendPanel';
 import { REDUCED_MOTION_QUERY, useMediaQuery } from '../../ui/media';
@@ -85,29 +86,12 @@ export function StepList({ source, timeline, legend, legendKey, evidence, select
   const { items: _items, total: _total, ...trajectoryFields } = page;
   const firstShown = page.items[0]?.step_id;
   const lastShown = page.items.at(-1)?.step_id;
-  const selectedRow = useRef<HTMLLIElement>(null);
-  const reduceMotion = useMediaQuery(REDUCED_MOTION_QUERY);
-  useEffect(() => {
-    selectedRow.current?.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
-  }, [selected, firstShown, reduceMotion]);
   const stepIds = timeline.map(step => step.stepId);
   const position = stepIds.indexOf(selected ?? -1);
   const go = (offset: number) => onSelect(stepIds[Math.min(stepIds.length - 1, Math.max(0, (position < 0 ? 0 : position) + offset))]);
   const list = (
     <>
-      <ol className={styles.steps} key={firstShown}>
-        {page.items.map(step => {
-          const open = step.step_id === selected;
-          return (
-            <li key={step.step_id} ref={open ? selectedRow : undefined} className={clsx(styles.step, evidence.includes(step.step_id) && styles.evidence)}>
-              <button type="button" className={styles.stepHead} onClick={() => onSelect(open ? undefined : step.step_id)} aria-pressed={open}>
-                <AtifStepSummary step={step} mark={timeline.find(entry => entry.stepId === step.step_id)?.mark} />
-              </button>
-              <DropdownDetail open={open}><Suspense fallback={<Loading />}><StepRecord source={source} stepId={step.step_id} /></Suspense></DropdownDetail>
-            </li>
-          );
-        })}
-      </ol>
+      <StepRows key={firstShown} source={source} items={page.items} timeline={timeline} evidence={evidence} selected={selected} onSelect={onSelect} />
       {page.total > TRAJECTORY_PAGE_SIZE && (
         <Pager
           label={t('runs.stepRange', { from: firstShown, to: lastShown, total: page.total })}
@@ -141,6 +125,42 @@ export function StepList({ source, timeline, legend, legendKey, evidence, select
       </div>
       {fieldsOpen && <AtifFields record={trajectoryFields} />}
     </div>
+  );
+}
+
+/** A long inline record can fill several screens. Bring its start into view inside the run pane, even when moving down. */
+function StepRows({ source, items, timeline, evidence, selected, onSelect }: Pick<StepListProps, 'timeline' | 'evidence' | 'selected' | 'onSelect'> & {
+  source: TrajectorySource; items: TrajectoryPage['items'];
+}) {
+  const layout = useDetailLayout();
+  const selectedHead = useRef<HTMLButtonElement>(null);
+  const reduceMotion = useMediaQuery(REDUCED_MOTION_QUERY);
+  useLayoutEffect(() => {
+    const head = selectedHead.current;
+    if (!head) {
+      return;
+    }
+    // Closing the previous record can move the clicked step several screens above the pane.
+    // Put it back in view before paint so only the short movement to the reading line is animated.
+    if (layout === 'dropdown' && !reduceMotion && head.getBoundingClientRect().bottom < 0) {
+      head.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
+    head.scrollIntoView({ block: layout === 'dropdown' ? 'start' : 'nearest', behavior: reduceMotion ? 'instant' : 'smooth' });
+  }, [selected, layout, reduceMotion]);
+  return (
+    <ol className={styles.steps}>
+      {items.map(step => {
+        const open = step.step_id === selected;
+        return (
+          <li key={step.step_id} className={clsx(styles.step, evidence.includes(step.step_id) && styles.evidence)}>
+            <button ref={open ? selectedHead : undefined} type="button" className={styles.stepHead} onClick={() => onSelect(open ? undefined : step.step_id)} aria-pressed={open}>
+              <AtifStepSummary step={step} mark={timeline.find(entry => entry.stepId === step.step_id)?.mark} />
+            </button>
+            <DropdownDetail open={open}><Suspense fallback={<Loading />}><StepRecord source={source} stepId={step.step_id} /></Suspense></DropdownDetail>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 

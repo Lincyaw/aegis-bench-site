@@ -1,14 +1,22 @@
-/* A step's row: its fields side by side, the message taking the width that is left. */
-.summary { display: flex; flex: 1; align-items: baseline; gap: var(--space-2); min-width: 0; }
-.id { flex: none; min-width: 5ch; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* The preview shares a row with the tool names until the column gets too narrow to read it. */
+.summary { display: flex; flex: 1; container: step / inline-size; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); min-width: 0; }
+.id { flex: none; min-width: 3ch; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .source { flex: none; max-width: 26%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .calls { display: inline-flex; align-items: baseline; gap: var(--space-1); max-width: 44%; min-width: 0; }
 /* The chip is outlined, so it stays clear on every surface its row takes: plain, hovered or opened. */
 .call { min-width: 0; overflow: hidden; padding: 0 var(--space-1); border: var(--rule-emphasis); border-radius: var(--radius-sm); color: var(--text-main); text-overflow: ellipsis; white-space: nowrap; }
 .passed { color: var(--accent-success); }
 .failed { color: var(--accent-warning); }
-/* The message is cut to the width the row leaves it, so its length never widens the row. */
-.message { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; contain: inline-size; }
+.preview { flex: 1; min-width: 0; }
+.preview:empty { display: none; }
+.excerpt { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.excerpt:not(:only-child) { -webkit-line-clamp: 1; }
+.excerpt + .excerpt { color: var(--text-muted); }
+@container step (width < 30rem) {
+  .id { min-width: 0; }
+  .calls { max-width: 100%; flex-wrap: wrap; }
+  .preview { flex-basis: 100%; }
+}
 
 /* A record's fields: names in a column of their own, values beside them; a nested record steps in under its name. */
 .fields { display: grid; container: atif / inline-size; grid-template-columns: fit-content(42%) minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin: 0; }

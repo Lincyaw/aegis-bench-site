@@ -4,7 +4,7 @@ import type { TimelineMark, TrajectoryStep } from '../../api/types';
 import { languageOf } from '../../ui/highlight';
 import { NodeId, PathText } from '../../ui/name';
 import { ArgumentCode } from './ArgumentCode';
-import { argumentRenderOf, fileOf, type ArgumentRender } from './arguments';
+import { argumentRenderOf, fileOf, PREVIEW_ARGUMENTS, type ArgumentRender } from './arguments';
 import { textOf } from './steps';
 import styles from './AtifStep.module.css';
 
@@ -29,7 +29,46 @@ interface Rendering {
   nodeFields: string[];
 }
 
-/** A step's row: its step_id, source, each tool call's function_name and the first line of its message; the server's mark colours a submission's calls. */
+/** Keep long reasoning and scripts out of the row's accessible name. The open record has the full text. */
+const PREVIEW_LENGTH = 240;
+
+function Excerpt({ name, text }: { name: string; text: string }) {
+  const prose = name === 'message' || name === 'reasoning_content' || name === 'description';
+  return (
+    <span className={clsx(styles.excerpt, prose ? 't-small' : 't-mono')} title={name}>
+      {text.length > PREVIEW_LENGTH ? `${text.slice(0, PREVIEW_LENGTH)}…` : text}
+    </span>
+  );
+}
+
+/** Use the agent's own words first. Some turns record only a tool call, sometimes without even a description. */
+function StepPreview({ step }: { step: TrajectoryStep }) {
+  const message = textOf(step.message).trim();
+  const prose = message || step.reasoning_content?.trim();
+  if (prose) {
+    return <Excerpt name={message ? 'message' : 'reasoning_content'} text={prose} />;
+  }
+  for (const name of PREVIEW_ARGUMENTS) {
+    for (const { arguments: args } of step.tool_calls ?? []) {
+      const value = args[name];
+      const command = name === 'command' || name === 'cmd';
+      const text = typeof value === 'string' ? value.trim()
+        : command && Array.isArray(value) && value.length > 0 && value.every(word => typeof word === 'string') ? JSON.stringify(value) : '';
+      if (text) {
+        const description = command && typeof args.description === 'string' && args.description.trim();
+        return (
+          <>
+            {description && description !== text && <Excerpt name="description" text={description} />}
+            <Excerpt name={name} text={text} />
+          </>
+        );
+      }
+    }
+  }
+  return null;
+}
+
+/** A step's row keeps the original call names and the server's mark on each submission. */
 export function AtifStepSummary({ step, mark }: { step: TrajectoryStep; mark?: TimelineMark }) {
   const { t } = useTranslation();
   return (
@@ -44,7 +83,7 @@ export function AtifStepSummary({ step, mark }: { step: TrajectoryStep; mark?: T
         </span>
       ) : null}
       {step.observation?.results.some(result => result.extra?.truncated === true) && <span className="t-micro c-muted">{t('runs.truncated')}</span>}
-      <span className={clsx(styles.message, 't-small')}>{textOf(step.message).split('\n')[0]}</span>
+      <span className={styles.preview}><StepPreview step={step} /></span>
     </span>
   );
 }
