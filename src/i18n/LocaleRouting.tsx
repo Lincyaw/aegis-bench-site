@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState, type ComponentProps } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useState, type ComponentProps } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { Link, NavLink, Navigate, Outlet, ScrollRestoration, useLocation } from 'react-router-dom';
 import { I18N } from './i18n';
@@ -13,7 +13,7 @@ import { TrailContext } from './trail';
 export function LocaleRoot({ locale }: { locale: Locale }) {
   const [trail] = useState(() => new Map<string, string>());
   const { pathname, search } = useLocation();
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.lang = locale;
     document.title = I18N[locale].t('site.title');
   }, [locale]);

@@ -1,0 +1,49 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  height: var(--nav-height);
+  padding: 0 var(--space-6);
+  border-bottom: var(--rule-hairline);
+  background: var(--bg-glass);
+  backdrop-filter: blur(var(--blur-glass));
+}
+.name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.header nav, .controls { flex: none; }
+.tabs { --tab-gap: var(--space-6); }
+.tab { display: flex; align-items: center; height: var(--nav-height); color: var(--text-muted); transition: color var(--duration-base); }
+.tab:hover, .tab[aria-current], .network:hover { color: var(--text-main); }
+.controls { display: flex; align-items: center; gap: var(--space-1); margin-inline-start: auto; }
+.network { display: flex; align-items: center; gap: var(--space-2); padding-left: var(--space-4); margin-left: var(--space-2); border-left: var(--rule-hairline); color: var(--text-muted); }
+.footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); margin-top: var(--space-96); padding-block: var(--space-6) var(--space-10); border-top: var(--rule-hairline); }
+.short, .tab > svg { display: none; }
+.landing { --section-gap: var(--space-64); padding-top: var(--space-10); }
+.landing > article { grid-template-columns: minmax(0, 1fr); }
+.landing > header + article { margin-top: var(--section-gap); }
+.landing > article > h1 { max-width: var(--measure); margin-bottom: var(--space-6); font: var(--type-hero); letter-spacing: var(--tracking-display); }
+.landing img { max-width: 100%; height: auto; }
+
+@media (max-width: 760px) {
+  .header { gap: var(--space-3); padding: 0 var(--space-3); }
+  .tabs { --tab-gap: var(--space-3); }
+  .tab, .name { font: var(--type-small); }
+  .name { font-weight: 600; }
+  .tab:first-child, .long { display: none; }
+  .short { display: inline; }
+  .controls { gap: 0; }
+  .network { margin-left: 0; padding-left: var(--space-1); border: 0; }
+  .footer { margin-top: var(--space-64); }
+  .landing { --section-gap: var(--space-10); padding-top: var(--space-8); }
+}
+
+/* Below this width two text tabs and the language controls would leave no room for the name. */
+@media (max-width: 379px) {
+  .header { gap: var(--space-2); padding-inline: var(--space-2); }
+  .tabs { --tab-gap: 0; }
+  .tab { width: var(--control-medium); justify-content: center; }
+  .tab > span { display: none; }
+  .tab > svg { display: block; }
+}

@@ -12,7 +12,7 @@ import { PRESENTATIONS } from './presentations';
  * The site's editorial documents: one body per benchmark page and one per report, each in every language, at
  * content/benchmarks/<benchmark>/<locale>.mdx and content/reports/<slug>/<locale>.md or .mdx.
  */
-const DOCUMENT_LOADERS = import.meta.glob<MDXContent>(['/content/benchmarks/*/*.mdx', '/content/reports/*/*.{md,mdx}'], { import: 'default' });
+const DOCUMENT_LOADERS = import.meta.glob<MDXContent>(['/content/benchmarks/*/*.mdx', '/content/benchmarks/*/landing/*.mdx', '/content/reports/*/*.{md,mdx}'], { import: 'default' });
 const DOCUMENT_HEADINGS = import.meta.glob<Toc>(['/content/benchmarks/*/*.mdx', '/content/reports/*/*.{md,mdx}'], { import: 'tableOfContents', eager: true });
 const REPORT_FRONTMATTER = import.meta.glob<unknown>('/content/reports/*/*.{md,mdx}', { import: 'frontmatter', eager: true });
 const REPORT_PATH = /^\/content\/reports\/([^/]+)\/([^/]+)\.mdx?$/;
@@ -108,6 +108,12 @@ export function benchmarkDocumentPath(benchmarkId: string, locale: Locale): stri
     throw new Error(`no page document for ${benchmarkId} in ${locale}`);
   }
   return path;
+}
+
+/** An optional, fully authored home page, independent of the catalogue document in the same language. */
+export function benchmarkLandingPath(benchmarkId: string, locale: Locale): string | undefined {
+  const path = `/content/benchmarks/${benchmarkId}/landing/${locale}.mdx`;
+  return path in DOCUMENTS ? path : undefined;
 }
 
 /** A document's sections: its second-level headings with their anchors. */

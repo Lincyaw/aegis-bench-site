@@ -1,10 +1,11 @@
 import { clsx } from 'clsx';
-import { Suspense, type ReactNode } from 'react';
+import { Suspense, useContext, type ReactNode } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { useTranslation } from 'react-i18next';
 import { useBenchmark, useRun } from '../api/client';
 import { ApiError, HuggingFaceUnreachableError } from '../api/errors';
 import type { RunDetail } from '../api/types';
+import { useBenchmarkLinks } from '../components/benchmark/links';
 import { ModelLabel } from '../components/model/ModelBadge';
 import { NO_VALUE, formatCost } from '../components/result/presentation';
 import { OutcomeBadge } from '../components/run/Outcome';
@@ -13,8 +14,8 @@ import { RunTimeline, TimelineLegendGroup } from '../components/run/RunTimeline'
 import { LocaleLink } from '../i18n/LocaleRouting';
 import { useLocale } from '../i18n/localeContext';
 import { groupedNumber } from '../i18n/locales';
-import { runRecordsPath } from '../routes/runRecords';
 import content from '../ui/content.module.css';
+import { BenchmarkContext } from './benchmarkContext';
 import styles from './runBlocks.module.css';
 
 /*
@@ -68,13 +69,20 @@ export function RunBlock({ run, children }: { run: string; children: (detail: Ru
 }
 
 export function RunOf({ run, children }: { run: string; children: (detail: RunDetail) => ReactNode }) {
-  return children(useRun(run));
+  const { t } = useTranslation();
+  const benchmark = useContext(BenchmarkContext);
+  const detail = useRun(run);
+  if (benchmark && detail.benchmark.id !== benchmark.id) {
+    return <span className="t-small c-bad">{t('reports.run.missing', { run })}</span>;
+  }
+  return children(detail);
 }
 
 /** A run as a report cites it, with the legend of its outcome and its timeline's marks in the benchmark's words. */
 export function RunSummary({ detail }: { detail: RunDetail }) {
   const { t } = useTranslation();
   const benchmark = useBenchmark(detail.benchmark.id);
+  const links = useBenchmarkLinks(benchmark.id);
   return (
     <span className={clsx(content.panel, styles.card)} data-half={benchmark.stage.half}>
       <span className={styles.head}>
@@ -88,7 +96,7 @@ export function RunSummary({ detail }: { detail: RunDetail }) {
       <RunTimeline timeline={detail.timeline} />
       <span className={styles.foot}>
         <span className="t-small"><span className="t-mono c-faint">{detail.task.id}</span> {detail.task.title}</span>
-        <LocaleLink className="t-small" to={runRecordsPath(detail.benchmark.id, { task: detail.task.id, run: detail.id, tab: 'trajectory' })}>{t('reports.run.open')}</LocaleLink>
+        <LocaleLink className="t-small" to={links.runs({ task: detail.task.id, run: detail.id, tab: 'trajectory' })}>{t('reports.run.open')}</LocaleLink>
       </span>
     </span>
   );

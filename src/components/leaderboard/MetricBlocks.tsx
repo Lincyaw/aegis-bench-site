@@ -118,7 +118,7 @@ export function MetricRow({ entry, block, card, links, group, pinned, active, on
       <span role="cell" className={clsx(styles.rank, 't-numeric c-muted')}>{rank ?? NO_VALUE}</span>
       <span role="cell" className={styles.identity}>
         <Hint content={name}>
-          <LocaleLink to={links.model(model.id)} className={clsx(styles.link, 't-label')}>
+          <LocaleLink to={links.model(model.id, group)} className={clsx(styles.link, 't-label')}>
             <VendorBadge model={model} /><span className={styles.name}>{model.name}</span>
           </LocaleLink>
         </Hint>

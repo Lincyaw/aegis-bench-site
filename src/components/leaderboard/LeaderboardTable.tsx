@@ -19,7 +19,7 @@ export function LeaderboardTable({ links, entries, metric, view = 'combination' 
     <div className={clsx(table.table, styles.table)} role="table" aria-label={t('leaderboard.title')}>
       <div className={clsx(table.row, table.head, 't-micro c-faint')} role="row">
         <span role="columnheader">{t('leaderboard.column.rank')}</span>
-        <span role="columnheader">{t(view === 'harness' ? 'leaderboard.column.bestModel' : 'leaderboard.column.model')}</span>
+        <span role="columnheader">{t(view === 'harness' ? 'leaderboard.column.bestModel' : links.entry === 'standalone' ? 'benchmarks.column.model' : 'leaderboard.column.model')}</span>
         <span role="columnheader">{t(view === 'model' ? 'leaderboard.column.bestHarness' : 'leaderboard.column.harness')}</span>
         <span role="columnheader">{metric.name}</span><span role="columnheader">{t('leaderboard.column.runs')}</span><span role="columnheader">{t('leaderboard.column.cost')}</span>
         <span role="columnheader">{t('leaderboard.column.evaluated')}</span><span role="columnheader"><span className="visually-hidden">{t('leaderboard.column.records')}</span></span>

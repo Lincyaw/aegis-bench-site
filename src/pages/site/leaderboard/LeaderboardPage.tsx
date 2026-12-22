@@ -78,6 +78,7 @@ export function Ranking({ benchmark, query, choose, children }: {
             <InfoHint label={t('ui.about', { subject: benchmark.metric.name })}>
               <p>{benchmark.scorecard ? benchmark.summary : t('leaderboard.note', { metric: benchmark.metric.name, count: benchmark.runsPerTask })}</p>
               <p>{t(`leaderboard.method.${view}`)}</p>
+              {!benchmark.scorecard && <p>{t(links.entry === 'standalone' ? 'benchmarkSite.modelResults' : 'leaderboard.entryHint')}</p>}
             </InfoHint>
           </span>
         </div>
@@ -108,7 +109,7 @@ export function Board({ benchmark, view, model }: { benchmark: BenchmarkSummary;
         {model && <ScopeChip name={scope?.name ?? model} to={links.leaderboard({ view })} />}
         <span>{t(benchmark.metric.higherIsBetter ? 'leaderboard.descending' : 'leaderboard.ascending', { metric: benchmark.metric.name })}</span>
         <span role="status">{pages.isFetchingNextPage ? t('leaderboard.loadingMore') : t(model ? 'leaderboard.matching' : 'leaderboard.loaded', { shown: entries.length, total, ranked })}</span>
-        <span className={styles.entryHint}>{t('leaderboard.entryHint')}</span>
+        <span className={styles.entryHint}>{t(links.entry === 'standalone' ? 'benchmarkSite.modelResults' : 'leaderboard.entryHint')}</span>
       </div>
       {entries.length > 0
         ? <LeaderboardTable links={links} entries={entries} metric={benchmark.metric} view={view} />

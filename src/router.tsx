@@ -28,16 +28,18 @@ import { ChangelogPage } from './pages/console/workspace/ChangelogPage';
 import { WorkbenchPage } from './pages/console/workspace/WorkbenchPage';
 import { SiteLayout } from './pages/site/SiteLayout';
 import { PageError, PendingPage } from './pages/site/SitePages';
+import { BenchmarkHomePage } from './pages/site/benchmarks/BenchmarkHomePage';
 import { BenchmarkPage } from './pages/site/benchmarks/BenchmarkPage';
+import { BenchmarkSite } from './pages/site/benchmarks/BenchmarkSite';
 import { BenchmarksPage } from './pages/site/benchmarks/BenchmarksPage';
-import { LeaderboardPage } from './pages/site/leaderboard/LeaderboardPage';
+import { BenchmarkLeaderboardPage, LeaderboardPage } from './pages/site/leaderboard/LeaderboardPage';
 import { ModelPage } from './pages/site/models/ModelPage';
 import { ReportPage, ReportsPage } from './pages/site/reports/ReportsPage';
 import { RunRecordsPage } from './pages/site/runs/RunRecordsPage';
 import { TaskFilesPage } from './pages/site/tasks/TaskFilesPage';
 import { nestedRoute, type RouteHandle } from './routes/address';
 import { CONSOLE_PATH, CONSOLE_ROUTES, SIGN_IN_PATH } from './routes/console';
-import { SITE_ROUTES } from './routes/site';
+import { BENCHMARK_SITE_ROUTES, SITE_ROUTES } from './routes/site';
 
 /** A route of the site as the locale roots nest it. */
 function siteRoute(pattern: string): string {
@@ -57,6 +59,20 @@ export function sitePages(): RouteObject[] {
       // The landing page brings three.js and anime.js, so it loads on its own.
       lazy: async () => ({ Component: (await import('./pages/site/landing/LandingPage')).LandingPage }),
       hydrateFallbackElement: null,
+    },
+    {
+      path: siteRoute(BENCHMARK_SITE_ROUTES.benchmark),
+      element: <BenchmarkSite />,
+      errorElement: <PageError />,
+      children: [{
+        errorElement: <PageError />,
+        children: [
+          { index: true, element: <BenchmarkHomePage /> },
+          { path: nestedRoute(BENCHMARK_SITE_ROUTES.benchmark, BENCHMARK_SITE_ROUTES.runRecords), element: <RunRecordsPage />, handle: { fillsWindow: true } satisfies RouteHandle },
+          { path: nestedRoute(BENCHMARK_SITE_ROUTES.benchmark, BENCHMARK_SITE_ROUTES.taskFiles), element: <TaskFilesPage />, handle: { fillsWindow: true } satisfies RouteHandle },
+          { path: nestedRoute(BENCHMARK_SITE_ROUTES.benchmark, BENCHMARK_SITE_ROUTES.leaderboard), element: <BenchmarkLeaderboardPage /> },
+        ],
+      }],
     },
     {
       element: <SiteLayout />,

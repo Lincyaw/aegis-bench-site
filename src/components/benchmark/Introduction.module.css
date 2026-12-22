@@ -1,0 +1,19 @@
+.intro { display: grid; align-items: center; gap: var(--space-64); padding-block: var(--space-6) var(--space-64); border-bottom: var(--rule-hairline); }
+.pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.text { display: grid; justify-items: start; gap: var(--space-5); max-width: var(--measure-intro); overflow-wrap: anywhere; }
+.title { font: var(--type-hero); letter-spacing: var(--tracking-display); }
+.name { color: var(--half-ink); }
+.edition, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); }
+.actions { padding-top: var(--space-2); }
+.feature { min-width: 0; }
+.feature > svg { display: block; max-width: 100%; }
+
+@media (max-width: 1100px) {
+  .intro { gap: var(--space-8); }
+}
+@media (max-width: 760px) {
+  .intro { grid-template-columns: minmax(0, 1fr); padding-block: 0 var(--space-8); }
+  .text { gap: var(--space-4); }
+  .text > dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; column-gap: var(--space-4); }
+  .actions { gap: var(--space-2); }
+}

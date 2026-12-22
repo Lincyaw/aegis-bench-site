@@ -13,7 +13,7 @@ export interface BenchmarkLinks {
   runs(query?: Partial<RunRecordsQuery>): string;
   files(taskId: string, file?: string, reading?: Partial<TaskFilesView>): string;
   leaderboard(query?: Partial<Omit<LeaderboardQuery, 'bench'>>): string;
-  model(modelId: string): string;
+  model(modelId: string, group?: string): string;
 }
 
 export function catalogueLinks(benchmarkId: string): BenchmarkLinks {
@@ -37,6 +37,6 @@ export function standaloneLinks(benchmarkId: string): BenchmarkLinks {
     runs: (query = {}) => pathWithSearch(records, searchOf(RUN_RECORDS_PARAMS, query)),
     files: (taskId, path, reading) => pathWithSearch(generatePath(BENCHMARK_SITE_ROUTES.taskFiles, { benchmarkId, taskId }), searchOf(TASK_FILES_PARAMS, { path, ...reading })),
     leaderboard,
-    model: model => leaderboard({ model, view: 'model' }),
+    model: (model, group) => leaderboard({ model, group }),
   };
 }

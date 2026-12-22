@@ -7,6 +7,7 @@ import { BenchmarkContext } from '../../../articles/benchmarkContext';
 import { BenchmarkCitation, LeaderboardBlock, RecentRunsBlock } from '../../../articles/benchmarkBlocks';
 import { benchmarkDocumentPath, documentSections } from '../../../articles/library';
 import { benchmarkCrumbs } from '../../../components/benchmark/crumbs';
+import { BenchmarkFacts } from '../../../components/benchmark/Introduction';
 import { SectionBar } from '../../../components/benchmark/SectionBar';
 import { CITATION_ANCHOR } from '../../../components/citation/Citation';
 import { LifecycleMiniMap } from '../../../components/lifecycle/LifecycleMap';
@@ -16,8 +17,8 @@ import { stageName } from '../../../components/result/presentation';
 import { useLocale } from '../../../i18n/localeContext';
 import { spelledNumber } from '../../../i18n/locales';
 import { runRecordsPath } from '../../../routes/runRecords';
-import { leaderboardPath } from '../../../routes/site';
-import { FactList, Tag } from '../../../ui/content';
+import { benchmarkHomePath, leaderboardPath } from '../../../routes/site';
+import { Tag } from '../../../ui/content';
 import { ButtonLink, TextLink } from '../../../ui/controls';
 import { Breadcrumbs } from '../../../ui/navigation';
 import { useHandPageSections } from '../pageSections';
@@ -55,16 +56,12 @@ export function BenchmarkHero({ benchmark }: { benchmark: BenchmarkDetail }) {
         <h1 className="t-display">{benchmark.name}</h1>
         <p className="t-lead c-muted">{benchmark.summary}</p>
         <p className={styles.version}><Tag>{benchmark.version}</Tag><span className="t-micro c-faint">{t('benchmarks.updated', { date: benchmark.updatedOn })} · {t(HALF_LABELS[stage.half])} · {stageName(stage)}</span></p>
-        <FactList layout="stacked" facts={[
-          { label: t('benchmarks.facts.tasks'), value: t('benchmarks.tasks', { count: benchmark.taskCount }) },
-          { label: t('benchmarks.facts.metric'), value: benchmark.metric.name },
-          { label: t('benchmarks.facts.combinations'), value: t('benchmarks.combinations', { count: benchmark.combinationCount }) },
-          { label: t('benchmarks.facts.runsPerTask'), value: t('benchmarks.times', { count: benchmark.runsPerTask }) },
-        ]} />
+        <BenchmarkFacts benchmark={benchmark} />
         <div className={styles.actions}>
           <ButtonLink variant="solid" to={leaderboardPath({ bench: benchmark.id })}>{t('benchmarks.fullLeaderboard')}</ButtonLink>
           <ButtonLink variant="line" to={runRecordsPath(benchmark.id)}>{t('benchmarks.allRuns')}</ButtonLink>
           <TextLink className="t-small" href={`#${CITATION_ANCHOR}`}>{t('benchmarks.cite')}</TextLink>
+          <TextLink className="t-small" to={benchmarkHomePath(benchmark.id)}>{t('benchmarkSite.open', { name: benchmark.name })}</TextLink>
         </div>
       </div>
       <div className={styles.stagePanel}>
