@@ -9,6 +9,7 @@ import {
 } from '../../../api/client';
 import { combinationKey } from '../../../api/constraints';
 import { benchmarkCrumbs } from '../../../components/benchmark/crumbs';
+import { useBenchmarkLinks } from '../../../components/benchmark/links';
 import { TaskGroupSelect } from '../../../components/benchmark/TaskGroupSelect';
 import type { ComparisonSource } from '../../../components/comparison/comparison';
 import { COMPARISON_LEGEND_KEY } from '../../../components/comparison/ComparisonLegend';
@@ -23,10 +24,10 @@ import { EVERY_CHOICE, searchOf } from '../../../routes/address';
 import { COMPARISON_NAVIGATE_OPTIONS, intentsOf } from '../../../routes/comparison';
 import {
   OUTCOME_FILTERS, RUN_RECORDS_PARAMS, RUN_RECORD_VIEWS, TASK_MODES, TASK_PAGE_SIZE, defaultRunId, parseRunRecordsQuery,
-  runRecordsLevel, runRecordsPath, withCombination, withDetail, withFilter, withMode, withRecordsView, withRun, withSearch, withTask,
+  runRecordsLevel, withCombination, withDetail, withFilter, withMode, withRecordsView, withRun, withSearch, withTask,
   type RunRecordsLevel, type RunRecordsQuery,
 } from '../../../routes/runRecords';
-import { INSTRUCTION_PATH, benchmarkPath, taskFilesPath } from '../../../routes/site';
+import { INSTRUCTION_PATH } from '../../../routes/site';
 import { Loading } from '../../../ui/content';
 import { BackButton, Button, ScopeChip, SearchField, SegmentedControl, Select, SmallPill, TextLink } from '../../../ui/controls';
 import { NARROW_QUERY, useMediaQuery } from '../../../ui/media';
@@ -125,10 +126,11 @@ export function RunToolbar({ benchmark, query, onQuery, recent }: {
 }) {
   const { t } = useTranslation();
   const combinations = useCombinations(benchmark.id);
+  const links = useBenchmarkLinks(benchmark.id);
   return (
     <header className={styles.toolbar}>
       <h1 className="visually-hidden">{t('runs.pageTitle', { benchmark: benchmark.name })}</h1>
-      <Breadcrumbs className={styles.crumbs} crumbs={benchmarkCrumbs(t, benchmark, [{ label: t('benchmarks.runRecords') }])} />
+      <Breadcrumbs className={styles.crumbs} crumbs={benchmarkCrumbs(t, benchmark, [{ label: t('benchmarks.runRecords') }], links)} />
       <SegmentedControl
         label={t('runs.records.label')} value={query.by}
         choices={RUN_RECORD_VIEWS.map(view => ({ value: view, label: t(`runs.records.${view}`) }))}
@@ -147,7 +149,7 @@ export function RunToolbar({ benchmark, query, onQuery, recent }: {
           onChange={value => onQuery(withFilter(query, { combination: value === EVERY_CHOICE ? undefined : value, outcome: query.outcome }))}
         />
       )}
-      {query.outcome ? <ScopeChip name={t(`runs.filter.${query.outcome}`)} to={runRecordsPath(benchmark.id, { ...query, outcome: undefined })} /> : (
+      {query.outcome ? <ScopeChip name={t(`runs.filter.${query.outcome}`)} to={links.runs({ ...query, outcome: undefined })} /> : (
         <Select
           className={styles.filter} variant="quiet"
           label={t('runs.outcomeFilter')}
@@ -201,6 +203,7 @@ export function TaskArea({ benchmark, taskId, query, level, onQuery, onCompare }
   benchmark: BenchmarkDetail; taskId: string; query: RunRecordsQuery; level: RunRecordsLevel; onQuery: (query: RunRecordsQuery) => void; onCompare: (query: RunRecordsQuery) => void;
 }) {
   const { t } = useTranslation();
+  const links = useBenchmarkLinks(benchmark.id);
   // The runs in view stay while another filter's load.
   const combination = useDeferredValue(query.combination);
   const outcome = useDeferredValue(query.outcome);
@@ -219,7 +222,7 @@ export function TaskArea({ benchmark, taskId, query, level, onQuery, onCompare }
             <AttemptCounts tally={task.tally} matched={outcome ? visible.length : undefined} />
             <span className="t-micro c-muted"><PassRateText rate={task.passRate} /></span>
           </>}
-          <TextLink className="t-micro" to={taskFilesPath(benchmark.id, task.id)}>{t('tasks.files')}</TextLink>
+          <TextLink className="t-micro" to={links.files(task.id)}>{t('tasks.files')}</TextLink>
         </>}
         <SegmentedControl
           label={t('runs.mode.label')} value={query.mode}
@@ -258,12 +261,13 @@ export function TaskArea({ benchmark, taskId, query, level, onQuery, onCompare }
 /** The chosen run in full; on a narrow window it leads back to the runs it was chosen from. */
 export function RunDetailColumn({ benchmark, runId, query, back, onQuery }: { benchmark: BenchmarkDetail; runId: string; query: RunRecordsQuery; back: string | undefined; onQuery: (query: RunRecordsQuery) => void }) {
   const { t } = useTranslation();
+  const links = useBenchmarkLinks(benchmark.id);
   return (
     <Pane label={t('runs.detailLabel')} className={styles.detail}>
       {back && <BackButton className={styles.detailBack} onClick={() => onQuery(withRun(query, undefined))}>{back}</BackButton>}
-      <HuggingFaceBoundary resetKey={runId} context={runId} backTo={benchmarkPath(benchmark.id)} backLabel={t('runs.backToBenchmark', { benchmark: benchmark.name })}>
+      <HuggingFaceBoundary resetKey={runId} context={runId} backTo={links.home} backLabel={t('runs.backToBenchmark', { benchmark: benchmark.name })}>
         <Suspense fallback={<Loading />}>
-          <RunDetailPanel runId={runId} legend={benchmark.timelineLegend} view={query} onView={view => onQuery(withDetail(query, view))} />
+          <RunDetailPanel benchmarkId={benchmark.id} runId={runId} legend={benchmark.timelineLegend} view={query} onView={view => onQuery(withDetail(query, view))} />
         </Suspense>
       </HuggingFaceBoundary>
     </Pane>
@@ -276,9 +280,10 @@ export function TaskComparePane({ benchmark, taskId, entrants, query, onCompare 
 }) {
   const { t } = useTranslation();
   const intents = intentsOf(query, onCompare);
+  const links = useBenchmarkLinks(benchmark.id);
   const useComparison = (runIds: string[]) => useTaskComparison(benchmark.id, taskId, runIds);
   const source: ComparisonSource = {
-    useComparison, useTrajectories, runPath: runId => runRecordsPath(benchmark.id, { task: taskId, run: runId, group: query.group, combination: query.combination, outcome: query.outcome }),
+    useComparison, useTrajectories, runPath: runId => links.runs({ task: taskId, run: runId, group: query.group, combination: query.combination, outcome: query.outcome }),
   };
   return (
     <Pane label={t('compare.label')} className={styles.compareArea}>

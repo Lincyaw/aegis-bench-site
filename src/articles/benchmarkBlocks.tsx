@@ -3,6 +3,7 @@ import { Suspense, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRecentRuns } from '../api/client';
 import { LocaleLink } from '../i18n/LocaleRouting';
+import { useBenchmarkLinks } from '../components/benchmark/links';
 import { Citation } from '../components/citation/Citation';
 import { LeaderboardTable } from '../components/leaderboard/LeaderboardTable';
 import { CombinationLabel } from '../components/model/ModelBadge';
@@ -12,8 +13,6 @@ import { HuggingFaceBoundary } from '../components/run/HuggingFace';
 import { OutcomeText } from '../components/run/Outcome';
 import { OUTCOME_LEGEND_KEY, OutcomeLegend } from '../components/run/OutcomeLegend';
 import { RunTimeline, TimelineLegendGroup } from '../components/run/RunTimeline';
-import { runRecordsPath } from '../routes/runRecords';
-import { leaderboardPath } from '../routes/site';
 import { Loading } from '../ui/content';
 import { TextLink } from '../ui/controls';
 import { GoArrowIcon } from '../ui/icons';
@@ -32,10 +31,11 @@ export function BenchmarkCitation({ children }: { children: ReactNode }) {
 export function LeaderboardBlock({ top = 5 }: { top?: number }) {
   const { t } = useTranslation();
   const benchmark = useCurrentBenchmark();
+  const links = useBenchmarkLinks(benchmark.id);
   return (
     <div className={styles.block}>
-      <LeaderboardTable benchmarkId={benchmark.id} entries={benchmark.topFive.slice(0, top)} metric={benchmark.metric} />
-      <TextLink className="t-small" to={leaderboardPath({ bench: benchmark.id })}>{t('benchmarks.fullLeaderboard')}</TextLink>
+      <LeaderboardTable links={links} entries={benchmark.topFive.slice(0, top)} metric={benchmark.metric} />
+      <TextLink className="t-small" to={links.leaderboard()}>{t('benchmarks.fullLeaderboard')}</TextLink>
     </div>
   );
 }
@@ -48,6 +48,7 @@ export function LeaderboardBlock({ top = 5 }: { top?: number }) {
 export function RecentRunsBlock() {
   const { t } = useTranslation();
   const benchmark = useCurrentBenchmark();
+  const links = useBenchmarkLinks(benchmark.id);
   return (
     <div className={styles.block}>
       <div className={styles.runsArea}>
@@ -61,7 +62,7 @@ export function RecentRunsBlock() {
           </Suspense>
         </HuggingFaceBoundary>
       </div>
-      <TextLink className="t-small" to={runRecordsPath(benchmark.id)}>{t('benchmarks.allRuns')}</TextLink>
+      <TextLink className="t-small" to={links.runs()}>{t('benchmarks.allRuns')}</TextLink>
     </div>
   );
 }
@@ -69,6 +70,7 @@ export function RecentRunsBlock() {
 export function RecentRunsTable({ benchmarkId }: { benchmarkId: string }) {
   const { t } = useTranslation();
   const recentRuns = useRecentRuns(benchmarkId);
+  const links = useBenchmarkLinks(benchmarkId);
   const { metric } = useCurrentBenchmark();
   return (
     <div className={clsx(table.table, styles.runs)} role="table" aria-label={t('benchmarks.recentRuns')}>
@@ -79,7 +81,7 @@ export function RecentRunsTable({ benchmarkId }: { benchmarkId: string }) {
         <span role="columnheader">{t('benchmarks.column.steps')}</span><span role="columnheader">{t('benchmarks.column.duration')}</span><span role="columnheader"><span className="visually-hidden">{t('benchmarks.column.trajectory')}</span></span>
       </div>
       {recentRuns.map(run => (
-        <LocaleLink key={run.runId} role="row" className={clsx(table.row, table.link)} to={runRecordsPath(benchmarkId, { task: run.task.id, run: run.runId, tab: 'trajectory' })}>
+        <LocaleLink key={run.runId} role="row" className={clsx(table.row, table.link)} to={links.runs({ task: run.task.id, run: run.runId, tab: 'trajectory' })}>
           <span role="cell" className={styles.identity}>
             <CombinationLabel model={run.model} harness={run.harness} />
             <span className="t-micro c-faint">{t('benchmarks.attempt', { attempt: run.attempt })}</span>

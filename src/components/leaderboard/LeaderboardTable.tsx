@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { combinationKey } from '../../api/constraints';
 import type { LeaderboardEntry, LeaderboardView, Metric } from '../../api/types';
 import { LocaleLink } from '../../i18n/LocaleRouting';
-import { runRecordsPath } from '../../routes/runRecords';
+import type { BenchmarkLinks } from '../../routes/benchmarkLinks';
 import { GoArrowIcon } from '../../ui/icons';
 import { InfoHint } from '../../ui/hint';
 import table from '../../ui/table.module.css';
@@ -13,7 +13,7 @@ import { ScoreBar } from '../result/ScoreBar';
 import styles from './LeaderboardTable.module.css';
 
 /** The model name opens the model, the rest of a row opens the combination's run records. */
-export function LeaderboardTable({ benchmarkId, entries, metric, view = 'combination' }: { benchmarkId: string; entries: LeaderboardEntry[]; metric: Metric; view?: LeaderboardView }) {
+export function LeaderboardTable({ links, entries, metric, view = 'combination' }: { links: BenchmarkLinks; entries: LeaderboardEntry[]; metric: Metric; view?: LeaderboardView }) {
   const { t } = useTranslation();
   return (
     <div className={clsx(table.table, styles.table)} role="table" aria-label={t('leaderboard.title')}>
@@ -27,11 +27,11 @@ export function LeaderboardTable({ benchmarkId, entries, metric, view = 'combina
       {entries.map(entry => {
         const key = combinationKey(entry.model.id, entry.harness.id);
         // A combination's row opens its own runs task by task.
-        const runs = runRecordsPath(benchmarkId, { by: 'model', combination: key });
+        const runs = links.runs({ by: 'model', combination: key });
         return (
           <div key={key} role="row" className={clsx(table.row, table.link)}>
             <span role="cell" className="t-numeric c-muted" aria-label={t('models.rank', { rank: entry.rank })}>{entry.rank}</span>
-            <span role="cell" className={styles.model}><ModelLink model={entry.model} /></span>
+            <span role="cell" className={styles.model}><ModelLink model={entry.model} to={links.model(entry.model.id)} /></span>
             <span role="cell" className={clsx(styles.harness, 't-small c-muted')}>{entry.harness.name}</span>
             <span role="cell" className={styles.score}>
               <ScoreBar score={entry.score} />

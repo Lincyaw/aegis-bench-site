@@ -2,11 +2,11 @@ import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useBenchmark, useTask, useTaskEntryPages, useTaskFile, useTaskFileRows } from '../../../api/client';
 import { benchmarkCrumbs } from '../../../components/benchmark/crumbs';
+import { useBenchmarkLinks } from '../../../components/benchmark/links';
 import { directoryPagesOf } from '../../../components/task/files';
 import { TaskFileBrowser, type TaskFileSource } from '../../../components/task/TaskFileBrowser';
 import { searchOf } from '../../../routes/address';
-import { runRecordsPath } from '../../../routes/runRecords';
-import { ENTRY_PAGE_SIZE, TASK_FILES_PARAMS, parseTaskFilesView, taskFilesPath } from '../../../routes/site';
+import { ENTRY_PAGE_SIZE, TASK_FILES_PARAMS, parseTaskFilesView } from '../../../routes/site';
 import { Breadcrumbs } from '../../../ui/navigation';
 import styles from './TaskFilesPage.module.css';
 
@@ -16,6 +16,7 @@ export function TaskFilesPage() {
   const { benchmarkId = '', taskId = '' } = useParams();
   const [search, setSearch] = useSearchParams();
   const benchmark = useBenchmark(benchmarkId);
+  const links = useBenchmarkLinks(benchmark.id);
   const task = useTask(benchmark.id, taskId);
   const source: TaskFileSource = {
     useDirectory: directory => directoryPagesOf(
@@ -30,11 +31,11 @@ export function TaskFilesPage() {
     <div className={styles.workspace} data-half={benchmark.stage.half}>
       <header className={styles.toolbar}>
         <h1 className="visually-hidden">{t('tasks.pageTitle', { task: `${task.id} ${task.title}` })}</h1>
-        <Breadcrumbs crumbs={benchmarkCrumbs(t, benchmark, [{ label: t('benchmarks.runRecords'), to: runRecordsPath(benchmark.id, { task: task.id }) }, { label: `${task.id} ${task.title}` }])} />
+        <Breadcrumbs crumbs={benchmarkCrumbs(t, benchmark, [{ label: t('benchmarks.runRecords'), to: links.runs({ task: task.id }) }, { label: `${task.id} ${task.title}` }], links)} />
       </header>
       <TaskFileBrowser
         className={styles.browser} source={source} about={t('tasks.harbor')} huggingFaceUrl={task.huggingFaceUrl}
-        open={view.path} reading={view} addressOf={(file, reading) => taskFilesPath(benchmark.id, task.id, file, reading)}
+        open={view.path} reading={view} addressOf={(file, reading) => links.files(task.id, file, reading)}
         onOpen={file => setSearch(searchOf(TASK_FILES_PARAMS, { path: file }), { replace: true, preventScrollReset: true })}
       />
     </div>

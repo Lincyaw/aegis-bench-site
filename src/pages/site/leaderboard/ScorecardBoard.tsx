@@ -4,10 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { useScorecard, type BenchmarkSummary, type ScorecardOptions } from '../../../api/client';
 import { combinationKey } from '../../../api/constraints';
 import { TaskGroupSelect } from '../../../components/benchmark/TaskGroupSelect';
+import { useBenchmarkLinks } from '../../../components/benchmark/links';
 import { LEADERBOARD_BLOCKS } from '../../../components/leaderboard/blocks';
 import { scorecardCsv } from '../../../components/leaderboard/metricValues';
 import { combinationName } from '../../../components/result/presentation';
-import { leaderboardPath, type LeaderboardQuery } from '../../../routes/site';
+import type { LeaderboardQuery } from '../../../routes/site';
 import { ScopeChip, Select, SmallPill } from '../../../ui/controls';
 import { InfoHint } from '../../../ui/hint';
 import { CloseIcon } from '../../../ui/icons';
@@ -18,6 +19,7 @@ export function ScorecardBoard({ benchmark, options, query, choose }: {
 }) {
   const { t } = useTranslation();
   const { group, model, view, pin } = query;
+  const links = useBenchmarkLinks(benchmark.id);
   const card = useScorecard(benchmark.id, view, model, group);
   const [highlight, setHighlight] = useState<string>();
   const pinned = card.entries.find(entry => combinationKey(entry.model.id, entry.harness.id) === pin);
@@ -34,10 +36,12 @@ export function ScorecardBoard({ benchmark, options, query, choose }: {
   return (
     <div data-half={benchmark.stage.half}>
       <div className={styles.controls}>
-        <Select label={t('scorecard.dataset')} value={benchmark.id} choices={options.datasets.map(data => ({ value: data.id, label: data.version }))}
-          onChange={bench => choose({ bench, group: undefined, pin: undefined })} />
+        {links.entry === 'catalogue' && (
+          <Select label={t('scorecard.dataset')} value={benchmark.id} choices={options.datasets.map(data => ({ value: data.id, label: data.version }))}
+            onChange={bench => choose({ bench, group: undefined, pin: undefined })} />
+        )}
         {options.filter && <TaskGroupSelect filter={options.filter} group={group} onChange={next => choose({ group: next })} />}
-        {model && <ScopeChip name={card.scope?.name ?? model} to={leaderboardPath({ bench: benchmark.id, view, group })} />}
+        {model && <ScopeChip name={card.scope?.name ?? model} to={links.leaderboard({ view, group })} />}
         {name && (
           <SmallPill aria-label={t('scorecard.unpin', { name })} className={styles.fixed} onClick={() => choose({ pin: undefined })}>
             <span>{t('scorecard.pinned', { name })}</span><CloseIcon />
@@ -57,7 +61,7 @@ export function ScorecardBoard({ benchmark, options, query, choose }: {
           {card.blocks.map(block => {
             const Block = LEADERBOARD_BLOCKS[block.type];
             return (
-              <Block key={block.metric} block={block} card={card} benchmarkId={benchmark.id} group={group}
+              <Block key={block.metric} block={block} card={card} links={links} group={group}
                 active={highlight ?? (pinned && pin)} pinned={pin} onHighlight={setHighlight} onPin={key => choose({ pin: key })} />
             );
           })}

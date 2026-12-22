@@ -4,8 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { combinationKey } from '../../api/constraints';
 import type { Scorecard, ScorecardEntry, ScorecardMetric } from '../../api/types';
 import { LocaleLink } from '../../i18n/LocaleRouting';
-import { runRecordsPath } from '../../routes/runRecords';
-import { modelPath } from '../../routes/site';
+import type { BenchmarkLinks } from '../../routes/benchmarkLinks';
 import { FactList, HintedHeading } from '../../ui/content';
 import { Hint, InfoHint, ToggleHint } from '../../ui/hint';
 import { GoArrowIcon } from '../../ui/icons';
@@ -15,7 +14,7 @@ import { formatMetric } from './metricValues';
 import styles from './MetricBlocks.module.css';
 
 export interface MetricBlockProps {
-  benchmarkId: string;
+  links: BenchmarkLinks;
   group?: string;
   card: Scorecard;
   block: ScorecardMetric;
@@ -92,7 +91,7 @@ export function MetricRows(props: MetricBlockProps & { mark: (entry: ScorecardEn
   );
 }
 
-export function MetricRow({ entry, block, card, benchmarkId, group, pinned, active, onHighlight, onPin, children }: MetricBlockProps & { entry: ScorecardEntry; children: ReactNode }) {
+export function MetricRow({ entry, block, card, links, group, pinned, active, onHighlight, onPin, children }: MetricBlockProps & { entry: ScorecardEntry; children: ReactNode }) {
   const { t } = useTranslation();
   const { model, harness, completed, results } = entry;
   const { rank, value, eligible, estimated, weight } = results[block.metric];
@@ -100,7 +99,7 @@ export function MetricRow({ entry, block, card, benchmarkId, group, pinned, acti
   const name = combinationName(model, harness);
   const pressed = pinned === key;
   const shown = formatMetric(value, block.format, card.currency);
-  const runs = runRecordsPath(benchmarkId, { by: 'model', combination: key, group });
+  const runs = links.runs({ by: 'model', combination: key, group });
   const detail = (
     <>
       <span className="t-label">{name}</span>
@@ -119,7 +118,7 @@ export function MetricRow({ entry, block, card, benchmarkId, group, pinned, acti
       <span role="cell" className={clsx(styles.rank, 't-numeric c-muted')}>{rank ?? NO_VALUE}</span>
       <span role="cell" className={styles.identity}>
         <Hint content={name}>
-          <LocaleLink to={modelPath(model.id)} className={clsx(styles.link, 't-label')}>
+          <LocaleLink to={links.model(model.id)} className={clsx(styles.link, 't-label')}>
             <VendorBadge model={model} /><span className={styles.name}>{model.name}</span>
           </LocaleLink>
         </Hint>

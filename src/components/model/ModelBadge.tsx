@@ -40,7 +40,7 @@ export function CombinationScopeChip({ entrants, scope, to }: { entrants: Combin
   return <ScopeChip name={harness ? combinationName(model, harness) : model.name} to={to} />;
 }
 
-/** A model's badge and name, linking to the model's page. */
-export function ModelLink({ model }: { model: ModelRef }) {
-  return <LocaleLink className={clsx(styles.model, 't-label')} to={modelPath(model.id)}><VendorBadge model={model} /><span>{model.name}</span></LocaleLink>;
+/** A model's badge and name, linking to its page or to its results in the active benchmark. */
+export function ModelLink({ model, to = modelPath(model.id) }: { model: ModelRef; to?: string }) {
+  return <LocaleLink className={clsx(styles.model, 't-label')} to={to}><VendorBadge model={model} /><span>{model.name}</span></LocaleLink>;
 }

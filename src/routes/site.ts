@@ -17,6 +17,15 @@ export const CONTACT_PATH = `${ABOUT_PATH}#${CONTACT_ANCHOR}`;
 
 /** The patterns the router matches on the site, each the path its builders write with the ids named. */
 const BENCHMARK_ROUTE = `${BENCHMARKS_PATH}/:benchmarkId`;
+const BENCHMARK_HOME = '/b/:benchmarkId';
+/** A benchmark's own public site, independent of the catalogue and the console. */
+export const BENCHMARK_SITE_ROUTES = {
+  benchmark: BENCHMARK_HOME,
+  runRecords: `${BENCHMARK_HOME}/runs`,
+  taskFiles: `${BENCHMARK_HOME}/tasks/:taskId`,
+  leaderboard: `${BENCHMARK_HOME}/leaderboard`,
+} as const;
+
 export const SITE_ROUTES = {
   benchmarks: BENCHMARKS_PATH,
   benchmark: BENCHMARK_ROUTE,
@@ -30,6 +39,11 @@ export const SITE_ROUTES = {
 
 export function benchmarkPath(benchmarkId: string): string {
   return generatePath(SITE_ROUTES.benchmark, { benchmarkId });
+}
+
+/** The trailing slash is the address served by a static host's directory index. */
+export function benchmarkHomePath(benchmarkId: string): string {
+  return `${generatePath(BENCHMARK_SITE_ROUTES.benchmark, { benchmarkId })}/`;
 }
 
 /** The anchor of a stage's group on the benchmarks page. */
