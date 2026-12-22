@@ -5,7 +5,7 @@ import { languageOf } from '../../ui/highlight';
 import { NodeId, PathText } from '../../ui/name';
 import { ArgumentCode } from './ArgumentCode';
 import { argumentRenderOf, fileOf, PREVIEW_ARGUMENTS, type ArgumentRender } from './arguments';
-import { textOf } from './steps';
+import { textOf, toolLabels } from './steps';
 import styles from './AtifStep.module.css';
 
 /*
@@ -68,7 +68,7 @@ function StepPreview({ step }: { step: TrajectoryStep }) {
   return null;
 }
 
-/** A step's row keeps the original call names and the server's mark on each submission. */
+/** The row shows the tools used in this step and the server's mark on a submission. */
 export function AtifStepSummary({ step, mark }: { step: TrajectoryStep; mark?: TimelineMark }) {
   const { t } = useTranslation();
   return (
@@ -77,8 +77,8 @@ export function AtifStepSummary({ step, mark }: { step: TrajectoryStep; mark?: T
       <span className={clsx(styles.source, 't-mono c-muted')}>{step.source}</span>
       {step.tool_calls?.length ? (
         <span className={styles.calls}>
-          {step.tool_calls.map(call => (
-            <span key={call.tool_call_id} className={clsx(styles.call, mark === 'submitPassed' && styles.passed, mark === 'submitFailed' && styles.failed, 't-mono')}>{call.function_name}</span>
+          {toolLabels(step.tool_calls.map(call => call.function_name)).map(({ name, label }) => (
+            <span key={name} className={clsx(styles.call, mark === 'submitPassed' && styles.passed, mark === 'submitFailed' && styles.failed, 't-mono')}>{label}</span>
           ))}
         </span>
       ) : null}

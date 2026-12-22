@@ -10,6 +10,13 @@ export function textOf(content: TrajectoryStep['message'] | undefined): string {
   return typeof content === 'string' ? content : content.map(part => (part.type === 'text' ? part.text : `[${part.type}]`)).join('\n');
 }
 
+/** One label per tool in order of first use. The full step keeps every call in its recorded order. */
+export function toolLabels(names: string[]) {
+  return [...Map.groupBy(names, name => name)].map(([name, calls]) => ({
+    name, label: calls.length === 1 ? name : `${name} (${calls.length})`,
+  }));
+}
+
 /** The category an annotation names, which the benchmark must declare. */
 export function categoryOf(categories: AnnotationCategory[], annotation: StepAnnotation): AnnotationCategory {
   const category = categories.find(candidate => candidate.id === annotation.category);

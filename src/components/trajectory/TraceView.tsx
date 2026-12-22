@@ -13,6 +13,7 @@ import { useLegendPanel } from '../../ui/legendPanel';
 import { DetailSplit, DropdownDetail } from '../../ui/split';
 import { AtifFields } from './AtifStep';
 import { StepCalls, StepRecord } from './StepRecord';
+import { toolLabels } from './steps';
 import { KIND_COLOURS, TICK_ROOM, attributeOf, clockOf, extentOf, formatSpan, kindsOf, minimumWindow, ticksOf, traceRowsOf, windowAround, type Window } from './trace';
 import type { TrajectorySource } from './TrajectoryView';
 import styles from './TraceView.module.css';
@@ -86,7 +87,10 @@ export function TraceView({ source, position, onView, onSteps }: {
         : <AtifFields record={chosenSpan} />}
     </div>
   );
-  const spanTitle = (span: TraceSpan) => t('runs.trace.forStep', { step: span.stepId, name: span.name });
+  // Only step spans have names assembled from a list of tools. Nested span names are recorded verbatim.
+  const spanName = (span: TraceSpan) => span.parentId === undefined && span.name.includes(', ')
+    ? toolLabels(span.name.split(', ')).map(tool => tool.label).join(', ') : span.name;
+  const spanTitle = (span: TraceSpan) => t('runs.trace.forStep', { step: span.stepId, name: spanName(span) });
   return (
     <div className={styles.trace}>
       <div className={styles.toolbar}>
@@ -174,7 +178,7 @@ export function TraceView({ source, position, onView, onSteps }: {
                       <button type="button" className={clsx(styles.label, 't-mono')} aria-label={spanTitle(span)}
                         onClick={() => choose(span.spanId === chosen ? undefined : span)}>
                         <span className="c-faint">{span.stepId}</span>
-                        <span>{span.name}</span>
+                        <span>{spanName(span)}</span>
                       </button>
                     </span>
                     <span className={styles.track} role="cell">
