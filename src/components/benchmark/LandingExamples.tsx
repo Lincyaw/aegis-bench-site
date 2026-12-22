@@ -30,7 +30,7 @@ export function TaskLink({ task, links }: { task: TaskSummary; links: BenchmarkL
   return (
     <LocaleLink className={styles.task} to={links.runs({ task: task.id })}>
       <span className={clsx(styles.subject, 't-label')}><span className="t-mono c-faint">{task.id}</span>{task.title}</span>
-      <span className="t-small c-muted">{t('runs.tally', task.tally)}</span>
+      <span className="t-small c-muted">{t('runs.tally', { ...task.tally, count: task.tally.runs })}</span>
       <span className="t-small"><PassRateText rate={task.passRate} /></span>
       <span className={clsx(styles.action, 't-small')}>{t('benchmarkSite.run')}<GoArrowIcon /></span>
     </LocaleLink>

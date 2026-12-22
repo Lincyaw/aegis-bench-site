@@ -73,7 +73,11 @@ export function FinalReply({ run, onStep, file }: OutputBlockProps) {
   }
   return (
     <DetailSection title={t('runs.output.finalReply')} aside={t('runs.step', { step: finalReply.step })}>
-      <div className={content.panel}>{squeezed ? <ClampedText className="t-body">{finalReply.text}</ClampedText> : <p className="t-body">{finalReply.text}</p>}</div>
+      <div className={content.panel}>
+        {squeezed
+          ? <ClampedText className="t-body">{finalReply.text}</ClampedText>
+          : <p className={clsx(styles.reply, 't-body')}>{finalReply.text}</p>}
+      </div>
       <TextLink className="t-micro" onClick={() => onStep(finalReply.step)}>{t('runs.output.inTrajectory')}</TextLink>
     </DetailSection>
   );

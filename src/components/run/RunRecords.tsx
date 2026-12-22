@@ -55,7 +55,7 @@ export function AttemptCounts({ tally, matched }: { tally: TaskSummary['tally'];
   return (
     <span className={clsx(styles.tally, 't-micro c-muted')}>
       {matched !== undefined && <span>{t('runs.matched', { count: matched })}</span>}
-      <span>{t('runs.tally', tally)}</span>
+      <span>{t('runs.tally', { ...tally, count: tally.runs })}</span>
       {tally.counted < tally.runs && <InfoHint label={t('runs.countingRule')}>{t('runs.excluded', { count: tally.runs - tally.counted })}</InfoHint>}
     </span>
   );

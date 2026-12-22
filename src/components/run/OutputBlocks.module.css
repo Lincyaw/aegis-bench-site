@@ -5,3 +5,4 @@
 .path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chevron { display: grid; flex: none; color: var(--text-faint); transition: transform var(--duration-base) var(--ease-out); }
 .file[aria-expanded="true"] .chevron { transform: rotate(90deg); }
+.reply { white-space: pre-wrap; overflow-wrap: anywhere; }
