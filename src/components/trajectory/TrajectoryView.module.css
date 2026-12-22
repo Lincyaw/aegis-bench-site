@@ -2,13 +2,14 @@
 .view { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 /* The choice of display keeps its own width at the head of the view. */
 .view > [role="group"] { justify-self: start; }
+.controls, .steps { animation: var(--content-enter); }
 .controls { display: flex; align-items: center; gap: var(--space-3); }
 .controls > :nth-child(3) { flex: 1; overflow-x: auto; scrollbar-width: none; }
 .position { flex: none; }
 
 .steps { display: grid; grid-template-columns: minmax(0, 1fr); border-top: var(--rule-hairline); }
 /* Clears the run detail tabs that stay at the top of the pane. */
-.step { border-bottom: var(--rule-hairline); scroll-margin-top: var(--anchor-gap); }
+.step { border-bottom: var(--rule-hairline); scroll-margin-top: var(--anchor-gap); transition: background-color var(--duration-fast) var(--ease-out); }
 .step:has(> .stepHead[aria-pressed="true"]) { background: var(--bg-tint); }
 .evidence { box-shadow: inset var(--size-border-thick) 0 0 var(--accent-warning); }
 .stepHead { display: flex; width: 100%; padding: var(--space-3); text-align: left; transition: background-color var(--duration-base); }

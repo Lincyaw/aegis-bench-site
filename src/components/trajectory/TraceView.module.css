@@ -1,5 +1,6 @@
 /* A trace: its toolbar, the run's overview strip, the waterfall of the window chosen there, and the chosen span's fields. */
-.trace { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+.trace { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); animation: var(--content-enter); }
+.record { display: grid; gap: var(--space-3); min-width: 0; animation: var(--content-enter); }
 .detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .legend { margin-left: auto; }

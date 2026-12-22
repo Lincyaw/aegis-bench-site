@@ -11,6 +11,7 @@
   background: var(--bg-glass);
   backdrop-filter: blur(var(--blur-glass));
 }
+.header + main > * { animation: var(--page-enter, var(--content-enter)); }
 .name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .logo { width: var(--space-5); height: var(--space-5); object-fit: contain; vertical-align: middle; margin-inline-end: var(--space-2); }
 .header nav, .controls { flex: none; }

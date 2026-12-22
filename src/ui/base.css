@@ -66,6 +66,7 @@
   /* One lap of the gradient that runs round a hovered control's edge. */
   --duration-sweep: 2.4s;
   --ease-out: cubic-bezier(.3, .8, .2, 1);
+  --content-enter: content-enter var(--duration-base) var(--ease-out);
   /* A selection arriving at its choice: a damped spring (ω 14, ζ 0.75), 0.58s, overshooting 2.8% before it settles. */
   --duration-spring: .58s;
   /* Discrete reveals advance by glyphs for commands and by lines for their output. */
@@ -183,6 +184,11 @@ button { padding: 0; border: 0; background: none; font: inherit; color: inherit;
 .loop-edge:hover::before { opacity: 1; animation: loop-sweep var(--duration-sweep) linear infinite; }
 .loop-edge:is([aria-pressed="true"], [aria-current="true"], [aria-expanded="true"])::before { opacity: 1; }
 .loop-edge:active { transform: scale(.97); }
+
+/* A short arrival for replaced content. Leave the surrounding controls and scroll containers in place. */
+@keyframes content-enter {
+  from { opacity: .2; translate: 0 var(--space-1); }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }

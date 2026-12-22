@@ -21,7 +21,7 @@ export function StepRecord({ source, stepId }: { source: TrajectorySource; stepI
   const { t } = useTranslation();
   const locale = useLocale();
   const { step, agent } = useStepRecord(source, stepId);
-  return <>
+  return <div className={styles.record} key={stepId}>
     {step.observation?.results.map(({ extra }, index) => {
       if (extra?.truncated !== true || typeof extra.model_visible_characters !== 'number' || typeof extra.recorded_characters !== 'number') {
         return null;
@@ -31,7 +31,7 @@ export function StepRecord({ source, stepId }: { source: TrajectorySource; stepI
       })}</p>;
     })}
     <AtifFields record={step} agent={agent} />
-  </>;
+  </div>;
 }
 
 /** A span has no tool-call identifier. Keep each call's own id beside its arguments when a step has several. */

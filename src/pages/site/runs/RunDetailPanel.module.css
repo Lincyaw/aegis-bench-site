@@ -3,7 +3,9 @@
 /* The tabs stay at the top of the pane while its content scrolls. */
 .tabs { --tab-gap: var(--space-6); --tab-padding: var(--space-3) 0; position: sticky; top: 0; z-index: 1; border-bottom: var(--rule-hairline); background: var(--bg-page); }
 
-.content { display: grid; gap: var(--space-8); padding-top: var(--space-5); }
+.content { display: grid; align-content: start; min-height: min(100dvh, var(--pinned-room, 0)); gap: var(--space-8); padding-top: var(--space-5); }
+/* The trajectory animates its own views, leaving its display switch in place. */
+.root > header, .content > :not([role="status"], [data-display]) { animation: var(--content-enter); }
 
 @media (max-width: 760px) {
   .tabs { top: var(--nav-height); }

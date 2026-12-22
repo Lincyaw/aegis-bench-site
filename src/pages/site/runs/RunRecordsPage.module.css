@@ -1,5 +1,5 @@
 /* The page fills the window below the nav; only its panes scroll. */
-.workspace { display: flex; flex-direction: column; height: calc(100dvh - var(--nav-height)); padding: 0 var(--space-6) var(--space-4); }
+.workspace { --page-enter: none; display: flex; flex-direction: column; height: calc(100dvh - var(--nav-height)); padding: 0 var(--space-6) var(--space-4); }
 
 /* The toolbar wraps once its controls outgrow the window, the legend keeping to the end of its row. */
 .toolbar { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3) 0; }
@@ -26,6 +26,10 @@
 .taskArea { display: grid; grid-column: span 2; grid-template-columns: subgrid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
 .taskHead { display: flex; flex-wrap: wrap; grid-column: 1 / -1; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: var(--rule-hairline); }
 .taskHead > :last-child { margin-left: auto; }
+/* The browser keeps the same frame while a new view, a selected task or a comparison replaces its contents. */
+.toolbar, .browser > :not(.taskArea, .detail), .taskHead > :first-child, .taskArea .combination, .compareArea, .detailBack {
+  animation: var(--content-enter);
+}
 
 .combination { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-bottom: var(--rule-hairline); }
 .comboName { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; overflow-wrap: anywhere; }

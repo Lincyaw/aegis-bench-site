@@ -1,6 +1,8 @@
+import type { MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { RunDetail, TimelineLegend } from '../../api/types';
 import type { RunTab, RunView } from '../../routes/runRecords';
+import { NARROW_QUERY, REDUCED_MOTION_QUERY, navHeight } from '../../ui/media';
 import { Tab, TabRow } from '../../ui/navigation';
 import { TrajectoryView, type TrajectorySource } from '../trajectory/TrajectoryView';
 import { FailureTab, GradingTab, InputTab, OutputTab } from './RunDetail';
@@ -15,8 +17,33 @@ export function RunTabRow<Tabs extends string>({ run, tabs, current, label, labe
     failure: run.failure && t('runs.grading.checkCount', { count: run.failure.failedChecks.length }),
     trajectory: t('benchmarks.steps', { count: run.metrics.steps }),
   };
+  // Measure before a shorter tab can clamp the scroll position. A step or check link manages its own destination.
+  const revealStart = ({ currentTarget: row, target }: MouseEvent<HTMLDivElement>) => {
+    if (!(target instanceof Element) || !target.closest('[role="tab"][aria-selected="false"]')) {
+      return;
+    }
+    const panel = row.nextElementSibling;
+    const pane = row.closest('[role="region"]');
+    if (!pane || !(panel instanceof HTMLElement) || !panel.matches('[role="tabpanel"]')) {
+      return;
+    }
+    const narrow = matchMedia(NARROW_QUERY).matches;
+    const bounds = narrow ? { top: navHeight(), bottom: window.innerHeight } : pane.getBoundingClientRect();
+    const { top, bottom } = row.getBoundingClientRect();
+    // Scroll offsets settle on whole pixels, while a line of type can end at a fractional coordinate.
+    if (top - bounds.top > 1) {
+      panel.style.removeProperty('--pinned-room');
+      return;
+    }
+    const covered = Math.floor(bottom - panel.getBoundingClientRect().top);
+    panel.style.setProperty('--pinned-room', `${Math.max(0, bounds.bottom - bottom)}px`);
+    if (covered > 0) {
+      const scroller = narrow ? window : pane;
+      scroller.scrollBy({ top: -covered, behavior: matchMedia(REDUCED_MOTION_QUERY).matches ? 'auto' : 'smooth' });
+    }
+  };
   return (
-    <TabRow current={current} className={className} role="tablist" aria-label={label}>
+    <TabRow current={current} className={className} role="tablist" aria-label={label} onClickCapture={revealStart}>
       {tabs.map(tab => <Tab key={tab} id={tab} current={current} count={counts[tab]} onSelect={() => onSelect(tab)}>{labelOf(tab)}</Tab>)}
     </TabRow>
   );
@@ -33,10 +60,10 @@ export function RunViewTab({ run, tab, view, legend, legendKey, source, filePath
   const onStep = (step: number) => onView({ tab: 'trajectory', step });
   const onCheck = (check: string | undefined) => onView({ tab: 'grading', check });
   switch (tab) {
-    case 'input': return <InputTab run={run} filePath={filePath} />;
-    case 'output': return <OutputTab run={run} onStep={onStep} file={view.file} onFile={file => onView({ tab: 'output', file })} />;
+    case 'input': return <InputTab key={run.id} run={run} filePath={filePath} />;
+    case 'output': return <OutputTab key={run.id} run={run} onStep={onStep} file={view.file} onFile={file => onView({ tab: 'output', file })} />;
     case 'grading': return <GradingTab key={run.id} run={run} filePath={filePath} constructionPath={constructionPath} check={view.check} onCheck={onCheck} />;
-    case 'failure': return <FailureTab run={run} onCheck={onCheck} onStep={onStep} />;
+    case 'failure': return <FailureTab key={run.id} run={run} onCheck={onCheck} onStep={onStep} />;
     case 'trajectory': return (
       <TrajectoryView
         key={run.id}

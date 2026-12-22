@@ -8,6 +8,7 @@ import { Loading } from '../../ui/content';
 import { ArrowIcon, IconButton, SegmentedControl } from '../../ui/controls';
 import { InfoHint } from '../../ui/hint';
 import { useLegendPanel } from '../../ui/legendPanel';
+import { REDUCED_MOTION_QUERY, useMediaQuery } from '../../ui/media';
 import { Pager } from '../../ui/navigation';
 import { DetailSplit, DropdownDetail } from '../../ui/split';
 import { OutcomeLegend } from '../run/OutcomeLegend';
@@ -36,7 +37,7 @@ export function TrajectoryView({ source, display, position, onView, ...steps }: 
 }) {
   const { t } = useTranslation();
   return (
-    <div className={styles.view}>
+    <div className={styles.view} data-display={display}>
       <SegmentedControl
         label={t('runs.display.label')} choices={trajectoryDisplayValues.map(value => ({ value, label: t(`runs.display.${value}`) }))}
         value={display} onChange={value => onView(position, value)}
@@ -85,15 +86,16 @@ export function StepList({ source, timeline, legend, legendKey, evidence, select
   const firstShown = page.items[0]?.step_id;
   const lastShown = page.items.at(-1)?.step_id;
   const selectedRow = useRef<HTMLLIElement>(null);
+  const reduceMotion = useMediaQuery(REDUCED_MOTION_QUERY);
   useEffect(() => {
-    selectedRow.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }, [selected, firstShown]);
+    selectedRow.current?.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+  }, [selected, firstShown, reduceMotion]);
   const stepIds = timeline.map(step => step.stepId);
   const position = stepIds.indexOf(selected ?? -1);
   const go = (offset: number) => onSelect(stepIds[Math.min(stepIds.length - 1, Math.max(0, (position < 0 ? 0 : position) + offset))]);
   const list = (
     <>
-      <ol className={styles.steps}>
+      <ol className={styles.steps} key={firstShown}>
         {page.items.map(step => {
           const open = step.step_id === selected;
           return (
