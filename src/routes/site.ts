@@ -22,7 +22,8 @@ const BENCHMARK_HOME = '/b/:benchmarkId';
 export const BENCHMARK_SITE_ROUTES = {
   benchmark: BENCHMARK_HOME,
   runRecords: `${BENCHMARK_HOME}/runs`,
-  taskFiles: `${BENCHMARK_HOME}/tasks/:taskId`,
+  // Older links put the task in the path. Shared links now use the same directory index for every task.
+  taskFiles: `${BENCHMARK_HOME}/tasks/:taskId?`,
   leaderboard: `${BENCHMARK_HOME}/leaderboard`,
 } as const;
 
@@ -44,6 +45,10 @@ export function benchmarkPath(benchmarkId: string): string {
 /** The trailing slash is the address served by a static host's directory index. */
 export function benchmarkHomePath(benchmarkId: string): string {
   return `${generatePath(BENCHMARK_SITE_ROUTES.benchmark, { benchmarkId })}/`;
+}
+
+export function benchmarkFilesPath(benchmarkId: string): string {
+  return `${generatePath(BENCHMARK_SITE_ROUTES.taskFiles, { benchmarkId, taskId: null })}/`;
 }
 
 /** The anchor of a stage's group on the benchmarks page. */
@@ -121,7 +126,7 @@ export interface TaskFilesView extends TableReadingView {
 }
 
 /** The task's files page opens on its tree alone unless its address names a file. */
-export const TASK_FILES_PARAMS: AddressTable<TaskFilesView> = { path: undefined, ...TABLE_READING_PARAMS };
+export const TASK_FILES_PARAMS: AddressTable<TaskFilesView & { task?: string }> = { task: undefined, path: undefined, ...TABLE_READING_PARAMS };
 
 export function parseTaskFilesView(params: URLSearchParams): TaskFilesView {
   return { path: params.get('path') ?? undefined, ...parseTableReading(params) };

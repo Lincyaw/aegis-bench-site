@@ -47,6 +47,7 @@ mock 的 service worker 只能在 HTTPS 或 localhost 下运行。从别的机�
 |---|---|---|
 | 独立首页 | `/b/<id>/` | [Bench D](https://profile.aoyangfang.top/aegis-bench-site/b/bench-d/) · [Bench E](https://profile.aoyangfang.top/aegis-bench-site/b/bench-e/) |
 | 任务与运行 | `/b/<id>/runs/` | [查看某次运行的第 3 步](https://profile.aoyangfang.top/aegis-bench-site/b/bench-e/runs/?task=task-001&run=bench-e.task-001.yi-x.1&tab=trajectory&step=3) |
+| 任务文件 | `/b/<id>/tasks/?task=<任务编号>` | [查看任务原文](https://profile.aoyangfang.top/aegis-bench-site/b/bench-e/tasks/?task=task-001&path=instruction.md) |
 | 排行榜 | `/b/<id>/leaderboard/` | [Bench D 排行榜](https://profile.aoyangfang.top/aegis-bench-site/b/bench-d/leaderboard/) |
 
 英文路径前加 `/en`。以上路径均相对于站点的部署目录。构建时会为这些入口生成静态 HTML，分享预览采用基准名称和当前发布版本的对应语言摘要。没有发布记录的基准不生成入口。

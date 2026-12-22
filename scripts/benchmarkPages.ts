@@ -7,6 +7,7 @@ import { I18N } from '../src/i18n/i18n';
 import { LOCALES, localizedPath } from '../src/i18n/locales';
 import { DATA_DIRECTORY, dataDirectoryPathOf } from '../src/mocks/records';
 import { standaloneLinks } from '../src/routes/benchmarkLinks';
+import { benchmarkFilesPath } from '../src/routes/site';
 
 /**
  * A static host serves these direct links with a 200. Link previews can read the public release's title and
@@ -32,6 +33,7 @@ export function writeBenchmarkPages(outDir: string) {
       const pages = [
         { path: links.home, title: name },
         { path: links.runs(), title: `${I18N[locale].t('benchmarkSite.records')} · ${name}` },
+        { path: benchmarkFilesPath(id), title: `${I18N[locale].t('tasks.files')} · ${name}` },
         { path: links.leaderboard(), title: `${I18N[locale].t('leaderboard.title')} · ${name}` },
       ];
       for (const { path, title } of pages) {

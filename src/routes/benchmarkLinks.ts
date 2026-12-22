@@ -2,7 +2,7 @@ import { generatePath } from 'react-router-dom';
 import { pathWithSearch, searchOf } from './address';
 import { RUN_RECORDS_PARAMS, runRecordsPath, type RunRecordsQuery } from './runRecords';
 import {
-  BENCHMARK_SITE_ROUTES, LEADERBOARD_PARAMS, TASK_FILES_PARAMS, benchmarkHomePath, benchmarkPath, leaderboardPath, modelPath, taskFilesPath,
+  BENCHMARK_SITE_ROUTES, LEADERBOARD_PARAMS, TASK_FILES_PARAMS, benchmarkFilesPath, benchmarkHomePath, benchmarkPath, leaderboardPath, modelPath, taskFilesPath,
   type LeaderboardQuery,
 } from './site';
 import type { TableReadingView } from './tables';
@@ -36,7 +36,7 @@ export function standaloneLinks(benchmarkId: string): BenchmarkLinks {
     entry: 'standalone',
     home: benchmarkHomePath(benchmarkId),
     runs: (query = {}) => pathWithSearch(records, searchOf(RUN_RECORDS_PARAMS, query)),
-    files: (taskId, path, reading) => pathWithSearch(generatePath(BENCHMARK_SITE_ROUTES.taskFiles, { benchmarkId, taskId }), searchOf(TASK_FILES_PARAMS, { path, ...reading })),
+    files: (task, path, reading) => pathWithSearch(benchmarkFilesPath(benchmarkId), searchOf(TASK_FILES_PARAMS, { ...reading, task, path })),
     leaderboard,
     model: (model, group) => leaderboard({ model, group }),
   };

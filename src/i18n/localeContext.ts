@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, type NavigateOptions } from 'react-router-dom';
 import { localizedPath, type Locale } from './locales';
 
 /** The locale of the route being shown; the locale roots of the router provide it. */
@@ -14,8 +14,8 @@ export function useLocale(): Locale {
 }
 
 /** Navigates to a site path in the current locale. */
-export function useLocalizedNavigate(): (path: string) => void {
+export function useLocalizedNavigate(): (path: string, options?: NavigateOptions) => void {
   const locale = useLocale();
   const navigate = useNavigate();
-  return path => navigate(localizedPath(locale, path));
+  return (path, options) => navigate(localizedPath(locale, path), options);
 }

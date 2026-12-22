@@ -56,8 +56,9 @@ export function BenchmarkNav({ name, links }: { name: string; links: BenchmarkLi
     { to: links.leaderboard(), label: t('leaderboard.title'), icon: <MetricsIcon /> },
   ];
   const directory = path.endsWith('/') ? path : `${path}/`;
-  const active = pages.find(page => page.to === directory) ?? pages[1];
-  const title = active.to === links.home ? name : `${active.label} · ${name}`;
+  const current = pages.find(page => page.to === directory);
+  const active = current ?? pages[1];
+  const title = active.to === links.home ? name : `${current?.label ?? t('tasks.files')} · ${name}`;
   useEffect(() => {
     document.title = title;
     return () => {
