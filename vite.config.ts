@@ -10,6 +10,7 @@ import remarkGfm from 'remark-gfm';
 import remarkMdxFrontmatter from 'remark-mdx-frontmatter';
 import sirv from 'sirv';
 import { defineConfig, type Plugin } from 'vite';
+import { writeBenchmarkPages } from './scripts/benchmarkPages';
 import { MOCK_ORIGIN } from './scripts/mockAddress';
 import { API_ROOT } from './src/api/server';
 import { DATA_DIRECTORY } from './src/mocks/records';
@@ -42,6 +43,7 @@ const dataInPlace: Plugin = {
       throw new Error('the build writes into no directory');
     }
     cpSync('public', outDir, { recursive: true, filter: source => source !== `public/${DATA_DIRECTORY}` });
+    writeBenchmarkPages(outDir);
   },
   configurePreviewServer(server) {
     server.middlewares.use(`${server.config.base}${DATA_DIRECTORY}`, sirv(`public/${DATA_DIRECTORY}`, { dev: true }));
