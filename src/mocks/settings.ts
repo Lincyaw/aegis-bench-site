@@ -6,6 +6,9 @@ let settings: Settings | undefined;
 
 export function currentSettings(): Settings {
   settings ??= structuredClone(openedIndexes().settings);
+  if (!settings) {
+    throw new Error('A public benchmark has no workspace settings');
+  }
   return settings;
 }
 

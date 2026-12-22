@@ -48,7 +48,7 @@ export interface Indexes {
 
   /** What the console opens with: its members, its settings and its report drafts */
   members: Member[];
-  settings: Settings;
+  settings?: Settings;
   reports: ReportDraftRecord[];
   benchmarks: BenchmarkIndexes[];
   runs: Map<string, LocatedRun>;
@@ -138,22 +138,26 @@ export function readJson<Value>(path: string): Promise<Value> {
 }
 
 /** Reads the catalog and every benchmark's indexes; the server answers no request before this has finished. */
-export async function openRecords(read: DataReader, open: FileOpener, scope?: () => RecordScope | undefined): Promise<void> {
+export async function openRecords(read: DataReader, open: FileOpener, scope?: () => RecordScope | undefined, publicOnly = false): Promise<void> {
   texts.clear();
   values.clear();
   reader = read;
   opener = open;
   requestScope = scope;
   const [catalog, members, settings, reports] = await Promise.all([
-    readJson<Catalog>('catalog.json'), readJson<Member[]>('members.json'), readJson<Settings>('settings.json'), readJson<ReportDraftRecord[]>('reports.json'),
+    readJson<Catalog>('catalog.json'), publicOnly ? [] : readJson<Member[]>('members.json'),
+    publicOnly ? undefined : readJson<Settings>('settings.json'), publicOnly ? [] : readJson<ReportDraftRecord[]>('reports.json'),
   ]);
+  if (publicOnly && catalog.benchmarks.length !== 1) {
+    throw new Error('A standalone site needs exactly one benchmark in catalog.json');
+  }
   const benchmarks = await Promise.all(catalog.benchmarks.map(async id => {
     const [record, tasks, runs, hunts, releases] = await Promise.all([
       readJson<BenchmarkFile>(dataDirectoryPathOf(id, 'benchmark.json')), readJson<TaskRecord[]>(dataDirectoryPathOf(id, 'tasks.json')),
-      readJson<RunFact[]>(dataDirectoryPathOf(id, 'runs.json')), readJson<HuntRecord[]>(dataDirectoryPathOf(id, 'hunts.json')),
+      readJson<RunFact[]>(dataDirectoryPathOf(id, 'runs.json')), publicOnly ? [] : readJson<HuntRecord[]>(dataDirectoryPathOf(id, 'hunts.json')),
       readJson<PublishedRelease[]>(dataDirectoryPathOf(id, 'releases.json')),
     ]);
-    const monitor = record.blocks.constructionMonitor
+    const monitor = !publicOnly && record.blocks.constructionMonitor
       ? await readJson<ConstructionMonitorFile>(dataDirectoryPathOf(id, 'construction.json')) : undefined;
     return { record, tasks, runs, hunts, releases, monitor };
   }));

@@ -503,6 +503,9 @@ export function fileReadsOf(benchmark: BenchmarkIndexes): { reads: (() => Promis
 await openRecords(dataReaderAt(directory), fileOpenerAt(directory));
 const { catalog, members, settings, reports, benchmarks, runs } = openedIndexes();
 checkAgainst('Catalog', 'catalog.json', catalog);
+if (!settings) {
+  throw new Error('The workspace needs settings.json');
+}
 await checkConsoleFiles(members, settings, reports, new Set(runs.keys()));
 benchmarks.forEach((benchmark, index) => checkIndexes(catalog, benchmark, catalog.benchmarks[index]));
 catalog.models.forEach(model => expect(benchmarks.some(benchmark => benchmark.runs.some(fact => fact.modelId === model.id)
