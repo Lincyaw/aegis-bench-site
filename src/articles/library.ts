@@ -2,11 +2,12 @@ import type { PresmiumDocument } from '@lincyaw/presmium/vite';
 import type { Toc } from '@stefanprobst/rehype-extract-toc';
 import type { MDXContent } from 'mdx/types';
 import { lazy, type LazyExoticComponent } from 'react';
-import type { z } from 'zod';
+import { z } from 'zod';
 import { ReportFrontmatter } from '../api/reportFrontmatter';
 import { isLocale, type Locale } from '../i18n/locales';
 import type { PageSection } from '../ui/navigation';
 import { PRESENTATIONS } from './presentations';
+import { SiteAddress } from './siteAddress';
 
 /**
  * The site's editorial documents: one body per benchmark page and one per report, each in every language, at
@@ -114,6 +115,21 @@ export function benchmarkDocumentPath(benchmarkId: string, locale: Locale): stri
 export function benchmarkLandingPath(benchmarkId: string, locale: Locale): string | undefined {
   const path = `/content/benchmarks/${benchmarkId}/landing/${locale}.mdx`;
   return path in DOCUMENTS ? path : undefined;
+}
+
+/** A project can register its own site before it contributes any scores or data to the catalogue. */
+const SiteFile = z.strictObject({
+  name: z.string().trim().min(1),
+  url: z.union([SiteAddress, z.strictObject({ 'zh-CN': SiteAddress, en: SiteAddress })]),
+});
+const SITE_FILES = import.meta.glob<unknown>('/content/benchmarks/*/site.json', { import: 'default', eager: true });
+const SITES = Object.entries(SITE_FILES).map(([path, value]) => ({
+  id: path.split('/')[3],
+  ...SiteFile.parse(value),
+}));
+
+export function benchmarkSites(locale: Locale) {
+  return SITES.map(({ id, name, url }) => ({ id, name, href: typeof url === 'string' ? url : url[locale] }));
 }
 
 /** A document's sections: its second-level headings with their anchors. */

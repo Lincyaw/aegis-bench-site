@@ -5,7 +5,7 @@ import { useBenchmark, useStages, type BenchmarkDetail } from '../../../api/clie
 import { Document } from '../../../articles/Document';
 import { BenchmarkContext } from '../../../articles/benchmarkContext';
 import { BenchmarkCitation, LeaderboardBlock, RecentRunsBlock } from '../../../articles/benchmarkBlocks';
-import { benchmarkDocumentPath, documentSections } from '../../../articles/library';
+import { benchmarkDocumentPath, benchmarkSites, documentSections } from '../../../articles/library';
 import { benchmarkCrumbs } from '../../../components/benchmark/crumbs';
 import { BenchmarkFacts } from '../../../components/benchmark/Introduction';
 import { SectionBar } from '../../../components/benchmark/SectionBar';
@@ -48,6 +48,8 @@ export function BenchmarkHero({ benchmark }: { benchmark: BenchmarkDetail }) {
   const { t } = useTranslation();
   const locale = useLocale();
   const stages = useStages();
+  const site = benchmarkSites(locale).find(project => project.id === benchmark.id);
+  const home = site ? { href: site.href, external: true } : { to: benchmarkHomePath(benchmark.id) };
   const { stage } = benchmark;
   return (
     <section className={clsx('page', styles.hero)}>
@@ -61,7 +63,7 @@ export function BenchmarkHero({ benchmark }: { benchmark: BenchmarkDetail }) {
           <ButtonLink variant="solid" to={leaderboardPath({ bench: benchmark.id })}>{t('benchmarks.fullLeaderboard')}</ButtonLink>
           <ButtonLink variant="line" to={runRecordsPath(benchmark.id)}>{t('benchmarks.allRuns')}</ButtonLink>
           <TextLink className="t-small" href={`#${CITATION_ANCHOR}`}>{t('benchmarks.cite')}</TextLink>
-          <TextLink className="t-small" to={benchmarkHomePath(benchmark.id)}>{t('benchmarkSite.open', { name: benchmark.name })}</TextLink>
+          <TextLink className="t-small" {...home}>{t('benchmarkSite.open', { name: benchmark.name })}</TextLink>
         </div>
       </div>
       <div className={styles.stagePanel}>

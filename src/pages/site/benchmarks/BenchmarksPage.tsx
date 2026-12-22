@@ -1,12 +1,15 @@
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { useBenchmarks, useStages } from '../../../api/client';
+import { benchmarkSites } from '../../../articles/library';
 import { BenchmarkRow } from '../../../components/benchmark/BenchmarkList';
 import { BuildingDot, HalfDot, LifecycleMap } from '../../../components/lifecycle/LifecycleMap';
 import { HALF_LABELS, benchmarkStageLabels, benchmarksAt } from '../../../components/lifecycle/stages';
 import { stageName } from '../../../components/result/presentation';
+import { useLocale } from '../../../i18n/localeContext';
 import { stageAnchor } from '../../../routes/site';
 import { HintedHeading, Tag } from '../../../ui/content';
+import { TextLink } from '../../../ui/controls';
 import { InfoHint } from '../../../ui/hint';
 import styles from './BenchmarksPage.module.css';
 
@@ -15,6 +18,7 @@ export function BenchmarksPage() {
   const { t } = useTranslation();
   const stages = useStages();
   const benchmarks = useBenchmarks();
+  const sites = benchmarkSites(useLocale());
   const covered = stages.filter(stage => stage.benchmarks.length > 0);
   const building = stages.filter(stage => stage.benchmarks.length === 0);
   return (
@@ -27,6 +31,11 @@ export function BenchmarksPage() {
             <li><BuildingDot />{t('benchmarks.building')}</li>
             <li><InfoHint label={t('ui.about', { subject: t('landing.lifecycle') })}>{t('benchmarks.mapHint')}</InfoHint></li>
           </ul>
+          {sites.length > 0 && (
+            <nav aria-label={t('benchmarkSite.directory')} className={styles.legend}>
+              {sites.map(site => <TextLink key={site.id} className="t-small" href={site.href} external>{t('benchmarkSite.open', { name: site.name })}</TextLink>)}
+            </nav>
+          )}
         </div>
         <div className={styles.map}><LifecycleMap stages={stages} labels={benchmarkStageLabels(stages)} /></div>
       </section>

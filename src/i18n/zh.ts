@@ -86,6 +86,7 @@ export const zh = {
     scene: { request: '原始需求', tasks: '可验收的任务', build: '构建', test: '测试', package: '打包', deploy: '部署', alert: '告警' },
   },
   benchmarkSite: {
+    directory: '评测基准独立站点',
     open: '{{name}} 独立首页',
     overview: '概览',
     records: '任务与运行',

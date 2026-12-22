@@ -86,6 +86,7 @@ export const en: Messages = {
     scene: { request: 'Request', tasks: 'Verifiable tasks', build: 'Build', test: 'Test', package: 'Package', deploy: 'Deploy', alert: 'Alert' },
   },
   benchmarkSite: {
+    directory: 'Benchmark websites',
     open: '{{name}} homepage',
     overview: 'Overview',
     records: 'Tasks and runs',
