@@ -183,7 +183,7 @@ export function checkIndexes(catalog: Catalog, benchmark: BenchmarkIndexes, dire
       expect(!fact || trial.marks.every(mark => mark.step <= fact.steps), at('hunts.json'), `hunt ${hunt.id} marks a step past the end of ${trial.runId}`);
     }
   }
-  expect(releases.filter(release => release.status === 'current').length === 1, at('releases.json'), 'exactly one release must be current');
+  expect(!releases.length || releases.filter(release => release.status === 'current').length === 1, at('releases.json'), 'a published benchmark needs exactly one current release');
   const versions = releases.map(release => release.version);
   expect(new Set(versions).size === versions.length, at('releases.json'), 'a release version appears twice');
   for (const release of releases) {

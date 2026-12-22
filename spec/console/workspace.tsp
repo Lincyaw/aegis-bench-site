@@ -13,7 +13,7 @@ model WorkbenchRow {
   benchmark: ConsoleBenchmark;
   unreviewedFailures: PendingWork;
   executionFailures: PendingWork;
-  current: ReleaseSummary;
+  current?: ReleaseSummary;
   draft?: ReleaseSummary;
 }
 

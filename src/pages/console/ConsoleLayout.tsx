@@ -22,7 +22,7 @@ import { Hint } from '../../ui/hint';
 import { LinkArrowIcon, MenuIcon, SidebarIcon, ThemeIcon } from '../../ui/icons';
 import { useStoredFlag } from '../../ui/storedSize';
 import { toggleTheme } from '../../ui/theme';
-import { BENCHMARK_NAV, WORKSPACE_CHOICE, WORKSPACE_NAV } from './consoleNav';
+import { BENCHMARK_NAV, WORKSPACE_CHOICE, WORKSPACE_NAV, requiresPublication } from './consoleNav';
 import { PublicCounterpartContext, type NamedCounterpart } from './publicSiteLink';
 import styles from './ConsoleLayout.module.css';
 
@@ -38,20 +38,31 @@ export function ConsoleLayout() {
   const session = useConsoleSession();
   const locale = useLocale();
   const { pathname, search } = useLocation();
+  if (!session.user) {
+    return <LocaleNavigate replace to={signInPath(`${sitePath(locale, pathname)}${search}`)} />;
+  }
+  return <SignedInConsole user={session.user} />;
+}
+
+function SignedInConsole({ user }: { user: ConsoleUser }) {
+  const locale = useLocale();
+  const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [named, setNamed] = useState<NamedCounterpart>();
   const matches = useMatches();
   const benchmarkId = matches.at(-1)?.params.benchmarkId;
   const wide = fillsWindow(matches);
   const [rail, setRail] = useStoredFlag(SIDEBAR_RAIL_KEY);
-  if (!session.user) {
-    return <LocaleNavigate replace to={signInPath(`${sitePath(locale, pathname)}${search}`)} />;
+  const benchmark = useConsoleBenchmarks().find(entry => entry.id === benchmarkId);
+  const path = sitePath(locale, pathname);
+  if (benchmark?.published === false && requiresPublication(benchmarkSectionOf(path))) {
+    return <LocaleNavigate replace to={benchmarkSectionPath(benchmark.id, 'overview')} />;
   }
-  const publicSite = named?.page === pathname ? named.to : publicCounterpartOf(sitePath(locale, pathname));
+  const publicSite = benchmark?.published === false ? '/' : named?.page === pathname ? named.to : publicCounterpartOf(path);
   return (
     <PublicCounterpartContext.Provider value={setNamed}>
       <div className={styles.console} data-fills-window={wide ? '' : undefined} data-rail={rail ? '' : undefined}>
-        <ConsoleBar user={session.user} publicSite={publicSite} menuOpen={menuOpen} onMenu={() => setMenuOpen(!menuOpen)} />
+        <ConsoleBar user={user} publicSite={publicSite} menuOpen={menuOpen} onMenu={() => setMenuOpen(!menuOpen)} />
         <ConsoleSidebar benchmarkId={benchmarkId} publicSite={publicSite} open={menuOpen} rail={rail} onRail={setRail} onNavigate={() => setMenuOpen(false)} />
         <main className={styles.main}>
           <Suspense fallback={<Loading />}><Outlet /></Suspense>
@@ -132,7 +143,12 @@ export function ConsoleSidebar({ benchmarkId, publicSite, open, rail, onRail, on
         className={styles.context}
         choices={[{ value: WORKSPACE_CHOICE, label: workspace.name }, ...benchmarks.map(entry => ({ value: entry.id, label: `${entry.name} · ${entry.stage.name}` }))]}
         value={benchmarkId ?? WORKSPACE_CHOICE}
-        onChange={next => { navigate(next === WORKSPACE_CHOICE ? CONSOLE_PATH : benchmarkSwitchPath(next, path, new URLSearchParams(search))); onNavigate(); }}
+        onChange={next => {
+          const destination = benchmarks.find(entry => entry.id === next);
+          navigate(!destination ? CONSOLE_PATH : !destination.published && requiresPublication(current)
+            ? benchmarkSectionPath(next, 'overview') : benchmarkSwitchPath(next, path, new URLSearchParams(search)));
+          onNavigate();
+        }}
       />
       {!benchmarkId && WORKSPACE_NAV.map(group => (
         <div key={group.label ?? ''} className={styles.group}>
@@ -153,7 +169,7 @@ export function ConsoleSidebar({ benchmarkId, publicSite, open, rail, onRail, on
       ))}
       {benchmarkId && (
         <>
-          {BENCHMARK_NAV.map(group => (
+          {BENCHMARK_NAV.filter(group => !group.publishedOnly || benchmark?.published).map(group => (
             <div key={group.label ?? ''} className={styles.group}>
               {group.label && <span className={clsx(styles.groupLabel, 't-micro c-faint')}>{t(group.label)}</span>}
               <ul className={styles.items}>

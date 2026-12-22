@@ -9,6 +9,8 @@ namespace AegisBench.Console;
 /** A benchmark as the console lists it, with the size of its records. */
 model ConsoleBenchmark {
   ...BenchmarkRef;
+  /** Whether this benchmark has a current release on the public site. */
+  published: boolean;
   stage: StageRef;
   version: string;
   summary: string;

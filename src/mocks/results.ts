@@ -2,7 +2,7 @@ import { combinationKey } from '../api/constraints';
 import { consolePendingKindValues } from '../api/schema';
 import type { BenchmarkOverview, CombinationScope, ConsoleBenchmark, Cost, EntrantKey, EntrantResult, LeaderboardEntry, Locale, MetricResult, PendingKind, PendingWork, ResultCounts, RunFact } from '../api/types';
 import { DEFAULT_SCORING, metricsOf } from './aggregation';
-import { benchmarkOf, benchmarkRef, meanCostOf } from './benchmarks';
+import { benchmarkOf, benchmarkRef, hasPublishedBenchmark, meanCostOf } from './benchmarks';
 import { harnessRef, isSameCombination, keepsTo, modelRef, stageRef } from './catalog';
 import { runRowOf } from './consoleRuns';
 import { recordedRunOf, type BenchmarkIndexes } from './records';
@@ -131,7 +131,7 @@ export function consoleBenchmarkOf(benchmarkId: string, locale: Locale): Console
   const { record, tasks, runs, monitor } = benchmarkOf(benchmarkId);
   const { action, change, submitPassed, submitFailed } = record.timelineLegend;
   return {
-    ...benchmarkRef(benchmarkId), stage: stageRef(record.stageId, locale), version: record.version, summary: record.summary[locale],
+    ...benchmarkRef(benchmarkId), published: hasPublishedBenchmark(benchmarkId), stage: stageRef(record.stageId, locale), version: record.version, summary: record.summary[locale],
     metric: { ...record.metric, name: record.metric.name[locale] }, taskCount: tasks.length,
     constructionMonitor: monitor ? 'snapshot' : undefined,
     entrants: rankingOf(benchmarkId).map(ranked => ({ model: modelRef(ranked.modelId, locale), harness: harnessRef(ranked.harnessId, locale) })),

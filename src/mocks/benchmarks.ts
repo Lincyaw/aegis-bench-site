@@ -6,6 +6,11 @@ export function hasBenchmark(benchmarkId: string): boolean {
   return openedIndexes().benchmarks.some(benchmark => benchmark.record.id === benchmarkId);
 }
 
+/** A console benchmark has no public routes until it has a release. */
+export function hasPublishedBenchmark(benchmarkId: string): boolean {
+  return openedIndexes().benchmarks.some(benchmark => benchmark.record.id === benchmarkId && benchmark.releases.length > 0);
+}
+
 /** A benchmark's record, tasks, runs, hunts and releases. */
 export function benchmarkOf(benchmarkId: string): BenchmarkIndexes {
   const benchmark = openedIndexes().benchmarks.find(candidate => candidate.record.id === benchmarkId);
@@ -55,7 +60,7 @@ export function stagesWithBenchmarks(locale: Locale, summaryOf: (id: string) => 
   return catalog.stages.map(stage => ({
     ...stageRef(stage.id, locale),
     summary: stage.summary[locale],
-    benchmarks: benchmarks.filter(benchmark => benchmark.record.stageId === stage.id)
+    benchmarks: benchmarks.filter(benchmark => benchmark.record.stageId === stage.id && hasPublishedBenchmark(benchmark.record.id))
       .map(({ record }) => ({ ...benchmarkRef(record.id), summary: summaryOf(record.id) })),
   }));
 }
@@ -84,7 +89,7 @@ export function benchmarkSummary(benchmarkId: string, showing: BenchmarkShowing,
     ...(scoring && blocks.leaderboard && { scorecard: {
       version: scoring.version, simulated: scoring.simulated,
       datasets: openedIndexes().benchmarks.map(item => item.record)
-        .filter(item => item.id === record.id || (scoring.series && item.scoring?.series === scoring.series))
+        .filter(item => hasPublishedBenchmark(item.id) && (item.id === record.id || (scoring.series && item.scoring?.series === scoring.series)))
         .map(({ id, version }) => ({ id, version })),
       ...(filter && { filter: {
         all: filter.all[locale], values: Object.entries(filter.values).map(([id, name]) => ({ id, name: name[locale] })),

@@ -35,8 +35,10 @@ export function WorkbenchTable({ rows }: { rows: WorkbenchRow[] }) {
               <span className="t-small c-muted">{benchmark.stage.name}</span>
             </span>
             <span role="cell" className={styles.stacked}>
-              <ReleaseVersion release={current} />
-              <span className="t-mono c-faint">{dateTimeOf(locale, current.updatedAt)}</span>
+              {current ? <>
+                <ReleaseVersion release={current} />
+                <span className="t-mono c-faint">{dateTimeOf(locale, current.updatedAt)}</span>
+              </> : <span className="t-small c-faint">{t('console.releases.unpublished')}</span>}
             </span>
             <span role="cell">
               {draft

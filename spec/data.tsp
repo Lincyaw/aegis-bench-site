@@ -614,7 +614,7 @@ model ReportDraftRecord {
   reviews: ReportReview[];
 }
 
-/** benchmarks/<benchmark>/releases.json: the versions the benchmark published, exactly one of them current. */
+/** benchmarks/<benchmark>/releases.json: empty before the first publication, otherwise exactly one version is current. */
 model ReleaseListFile is PublishedRelease[];
 
 model PublishedRelease {

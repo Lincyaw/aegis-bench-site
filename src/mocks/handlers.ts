@@ -2,7 +2,7 @@ import { delay } from 'msw';
 import { combinationKey, queryDefaultOf } from '../api/constraints';
 import type { LeaderboardView } from '../api/types';
 import {
-  benchmarkDetail, benchmarkOf, benchmarkSummary, hasBenchmark, leaderboardView, matchesTaskSearch, stagesWithBenchmarks, taskOf,
+  benchmarkDetail, benchmarkOf, benchmarkSummary, hasPublishedBenchmark, leaderboardView, matchesTaskSearch, stagesWithBenchmarks, taskOf,
 } from './benchmarks';
 import { consoleHandlers } from './consoleHandlers';
 import { modelRef } from './catalog';
@@ -40,11 +40,12 @@ export const publicHandlers = [
 
   http.get('/benchmarks', ({ request, response }) => {
     const locale = localeOf(request);
-    return response(200).json(openedIndexes().catalog.benchmarks.map(benchmarkId => benchmarkSummary(benchmarkId, publishedShowingOf(benchmarkId, locale), locale)), writtenIn(locale));
+    return response(200).json(openedIndexes().catalog.benchmarks.filter(hasPublishedBenchmark)
+      .map(benchmarkId => benchmarkSummary(benchmarkId, publishedShowingOf(benchmarkId, locale), locale)), writtenIn(locale));
   }),
 
   http.get('/benchmarks/{benchmarkId}', async ({ params, request, response }) => {
-    if (!hasBenchmark(params.benchmarkId)) {
+    if (!hasPublishedBenchmark(params.benchmarkId)) {
       return response(404).json({ message: `no benchmark ${params.benchmarkId}` });
     }
     const locale = localeOf(request);
@@ -53,7 +54,7 @@ export const publicHandlers = [
   }),
 
   http.get('/benchmarks/{benchmarkId}/recent-runs', async ({ params, request, response }) => {
-    if (!hasBenchmark(params.benchmarkId)) {
+    if (!hasPublishedBenchmark(params.benchmarkId)) {
       return response(404).json({ message: `no benchmark ${params.benchmarkId}` });
     }
     const locale = localeOf(request);
@@ -63,7 +64,7 @@ export const publicHandlers = [
   }),
 
   http.get('/benchmarks/{benchmarkId}/leaderboard', ({ params, query, request, response }) => {
-    if (!hasBenchmark(params.benchmarkId)) {
+    if (!hasPublishedBenchmark(params.benchmarkId)) {
       return response(404).json({ message: `no benchmark ${params.benchmarkId}` });
     }
     const locale = localeOf(request);
@@ -80,12 +81,12 @@ export const publicHandlers = [
   http.get('/benchmarks/{benchmarkId}/scorecard', ({ params, query, request, response }) => {
     const locale = localeOf(request);
     const view = query.get('view') ?? queryDefaultOf<LeaderboardView>('/benchmarks/{benchmarkId}/scorecard', 'view');
-    const card = hasBenchmark(params.benchmarkId) && scorecardOf(params.benchmarkId, view, locale, query.get('group') ?? undefined, query.get('model') ?? undefined);
+    const card = hasPublishedBenchmark(params.benchmarkId) && scorecardOf(params.benchmarkId, view, locale, query.get('group') ?? undefined, query.get('model') ?? undefined);
     return card ? response(200).json(card, writtenIn(locale)) : response(404).json({ message: `unknown scorecard or group on ${params.benchmarkId}` });
   }),
 
   http.get('/benchmarks/{benchmarkId}/combinations', ({ params, request, response }) => {
-    if (!hasBenchmark(params.benchmarkId)) {
+    if (!hasPublishedBenchmark(params.benchmarkId)) {
       return response(404).json({ message: `no benchmark ${params.benchmarkId}` });
     }
     const locale = localeOf(request);
@@ -93,7 +94,7 @@ export const publicHandlers = [
   }),
 
   http.get('/benchmarks/{benchmarkId}/combinations/{combination}/tasks', async ({ params, query, response }) => {
-    const entrant = hasBenchmark(params.benchmarkId) ? publishedEntrantOf(params.benchmarkId, params.combination) : undefined;
+    const entrant = publishedEntrantOf(params.benchmarkId, params.combination);
     if (!entrant) {
       return response(404).json({ message: `no published combination ${params.combination} in ${params.benchmarkId}` });
     }
@@ -104,7 +105,7 @@ export const publicHandlers = [
   }),
 
   http.get('/benchmarks/{benchmarkId}/tasks', async ({ params, query, response }) => {
-    if (!hasBenchmark(params.benchmarkId)) {
+    if (!hasPublishedBenchmark(params.benchmarkId)) {
       return response(404).json({ message: `no benchmark ${params.benchmarkId}` });
     }
     const q = (query.get('q') ?? '').trim();
@@ -116,12 +117,12 @@ export const publicHandlers = [
   }),
 
   http.get('/benchmarks/{benchmarkId}/tasks/{taskId}', ({ params, response }) => {
-    const task = hasBenchmark(params.benchmarkId) ? publishedTaskSummariesOf(params.benchmarkId).find(summary => summary.id === params.taskId) : undefined;
+    const task = hasPublishedBenchmark(params.benchmarkId) ? publishedTaskSummariesOf(params.benchmarkId).find(summary => summary.id === params.taskId) : undefined;
     return task ? response(200).json(task) : response(404).json({ message: `no task ${params.taskId} in ${params.benchmarkId}` });
   }),
 
   http.get('/benchmarks/{benchmarkId}/tasks/{taskId}/files', async ({ params, query, request, response }) => {
-    const task = hasBenchmark(params.benchmarkId) ? taskOf(params.benchmarkId, params.taskId) : undefined;
+    const task = hasPublishedBenchmark(params.benchmarkId) ? taskOf(params.benchmarkId, params.taskId) : undefined;
     const locale = localeOf(request);
     const directory = query.get('dir') ?? '';
     const entries = task && directoryEntriesOf(task.files, directory, path => entryTagsOf(params.benchmarkId, task, path, locale));
@@ -138,7 +139,7 @@ export const publicHandlers = [
 
   http.get('/benchmarks/{benchmarkId}/tasks/{taskId}/file', async ({ params, query, request, response }) => {
     const path = query.get('path');
-    const task = hasBenchmark(params.benchmarkId) ? taskOf(params.benchmarkId, params.taskId) : undefined;
+    const task = hasPublishedBenchmark(params.benchmarkId) ? taskOf(params.benchmarkId, params.taskId) : undefined;
     const file = task?.files.find(candidate => candidate.path === path);
     if (!task || !file) {
       return response(404).json({ message: `no file "${path}" in ${params.taskId} of ${params.benchmarkId}` });
@@ -154,7 +155,7 @@ export const publicHandlers = [
 
   http.get('/benchmarks/{benchmarkId}/tasks/{taskId}/rows', async ({ params, query, response }) => {
     const path = query.get('path');
-    const file = (hasBenchmark(params.benchmarkId) ? taskOf(params.benchmarkId, params.taskId)?.files : undefined)?.find(candidate => candidate.path === path);
+    const file = (hasPublishedBenchmark(params.benchmarkId) ? taskOf(params.benchmarkId, params.taskId)?.files : undefined)?.find(candidate => candidate.path === path);
     if (!file?.table) {
       return response(404).json({ message: `no file "${path}" read as a table in ${params.taskId} of ${params.benchmarkId}` });
     }
@@ -166,7 +167,7 @@ export const publicHandlers = [
   }),
 
   http.get('/benchmarks/{benchmarkId}/tasks/{taskId}/runs', async ({ params, query, request, response }) => {
-    const task = hasBenchmark(params.benchmarkId) ? taskOf(params.benchmarkId, params.taskId) : undefined;
+    const task = hasPublishedBenchmark(params.benchmarkId) ? taskOf(params.benchmarkId, params.taskId) : undefined;
     if (!task) {
       return response(404).json({ message: `no task ${params.taskId} in ${params.benchmarkId}` });
     }
@@ -185,7 +186,7 @@ export const publicHandlers = [
   }),
 
   http.get('/benchmarks/{benchmarkId}/tasks/{taskId}/comparison', async ({ params, query, request, response }) => {
-    const task = hasBenchmark(params.benchmarkId) ? taskOf(params.benchmarkId, params.taskId) : undefined;
+    const task = hasPublishedBenchmark(params.benchmarkId) ? taskOf(params.benchmarkId, params.taskId) : undefined;
     if (!task) {
       return response(404).json({ message: `no task ${params.taskId} in ${params.benchmarkId}` });
     }

@@ -429,6 +429,7 @@ export const consoleEn: ConsoleMessages = {
     column: { benchmark: 'Benchmark', current: 'Public version', draft: 'Draft', updated: 'Updated' },
     recent: 'Latest releases',
     noDraft: 'No draft',
+    unpublished: 'Unpublished',
     status: { draft: 'Draft', current: 'Public', superseded: 'Replaced' },
     version: 'Version {{version}}',
     restores: 'Restores version {{version}}',

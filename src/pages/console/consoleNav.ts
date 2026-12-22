@@ -39,7 +39,7 @@ export interface BenchmarkSection {
 }
 
 /** A benchmark's sections in the sidebar: its records first, then what it shows the public, under a label. */
-export const BENCHMARK_NAV: { label?: 'console.nav.publication'; sections: BenchmarkSection[] }[] = [
+export const BENCHMARK_NAV: { label?: 'console.nav.publication'; publishedOnly?: true; sections: BenchmarkSection[] }[] = [
   {
     sections: [
       { section: 'overview', label: 'console.nav.overview', icon: 'overview' },
@@ -52,6 +52,7 @@ export const BENCHMARK_NAV: { label?: 'console.nav.publication'; sections: Bench
   },
   {
     label: 'console.nav.publication',
+    publishedOnly: true,
     sections: [
       { section: 'collections', label: 'console.nav.collections', icon: 'collections' },
       { section: 'reports', label: 'console.nav.reports', icon: 'reports' },
@@ -59,3 +60,7 @@ export const BENCHMARK_NAV: { label?: 'console.nav.publication'; sections: Bench
     ],
   },
 ];
+
+export function requiresPublication(section: BenchmarkSectionId | undefined) {
+  return BENCHMARK_NAV.some(group => group.publishedOnly && group.sections.some(item => item.section === section));
+}

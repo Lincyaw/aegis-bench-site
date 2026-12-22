@@ -1,6 +1,6 @@
 import { combinationKey } from '../api/constraints';
 import type { BenchmarkFile, Combination, CombinationRuns, EntrantKey, LeaderboardEntry, Locale, PublicTaskComparison, RecentRun, RunRef, TaskRecord, TaskSummary } from '../api/types';
-import { benchmarkOf, type BenchmarkShowing } from './benchmarks';
+import { benchmarkOf, hasPublishedBenchmark, type BenchmarkShowing } from './benchmarks';
 import { taskComparisonOf } from './comparison';
 import { openedIndexes } from './records';
 import { currentReleaseOf } from './releases';
@@ -28,7 +28,8 @@ export function publishedRecentRunsOf(benchmarkId: string, locale: Locale): Prom
 
 /** The entrant of the current release that a "<model id>-<harness id>" key names, or nothing when the release publishes none by it. */
 export function publishedEntrantOf(benchmarkId: string, key: string): EntrantKey | undefined {
-  return currentReleaseOf(benchmarkId).content.entrants.find(entrant => combinationKey(entrant.modelId, entrant.harnessId) === key);
+  return hasPublishedBenchmark(benchmarkId)
+    ? currentReleaseOf(benchmarkId).content.entrants.find(entrant => combinationKey(entrant.modelId, entrant.harnessId) === key) : undefined;
 }
 
 /** Whether the current release publishes a model and harness pair. */
@@ -38,7 +39,8 @@ export function publishes(benchmarkId: string, { model, harness }: Combination):
 
 /** The benchmarks whose current release publishes one of a model's combinations; the public site has a page for a model while there is one. */
 export function benchmarksPublishingModel(modelId: string): BenchmarkFile[] {
-  return openedIndexes().benchmarks.map(benchmark => benchmark.record).filter(record => currentReleaseOf(record.id).content.entrants.some(entrant => entrant.modelId === modelId));
+  return openedIndexes().benchmarks.map(benchmark => benchmark.record)
+    .filter(record => hasPublishedBenchmark(record.id) && currentReleaseOf(record.id).content.entrants.some(entrant => entrant.modelId === modelId));
 }
 
 /** Whether a run is one of a combination the current release publishes; a run that does not exist is not. */

@@ -1,5 +1,5 @@
 import type { ChangelogEntry, Locale, ReleaseOverview, RevisionChange, Workbench } from '../api/types';
-import { benchmarkOf, benchmarkRef } from './benchmarks';
+import { benchmarkOf, benchmarkRef, hasPublishedBenchmark } from './benchmarks';
 import { revisionsOf } from './consoleTasks';
 import { openedIndexes } from './records';
 import { consoleBenchmarkOf, pendingWorkOf, resultCountsOf } from './results';
@@ -17,7 +17,7 @@ export function recentReleases() {
 
 export function releaseOverview(): ReleaseOverview {
   return {
-    benchmarks: openedIndexes().catalog.benchmarks.map(benchmarkId => {
+    benchmarks: openedIndexes().catalog.benchmarks.filter(hasPublishedBenchmark).map(benchmarkId => {
       const draft = draftOf(benchmarkId);
       return { benchmark: benchmarkRef(benchmarkId), current: releaseSummaryOf(currentReleaseOf(benchmarkId)), ...(draft && { draft: releaseSummaryOf(draft) }) };
     }),
@@ -27,11 +27,12 @@ export function releaseOverview(): ReleaseOverview {
 
 export function workbenchOf(locale: Locale): Workbench {
   const benchmarks = openedIndexes().catalog.benchmarks.map(benchmarkId => {
+    const benchmark = consoleBenchmarkOf(benchmarkId, locale);
     const totals = resultCountsOf(benchmarkOf(benchmarkId).runs);
     const draft = draftOf(benchmarkId);
     return {
-      benchmark: consoleBenchmarkOf(benchmarkId, locale), unreviewedFailures: pendingWorkOf('unreviewedFailures', totals),
-      executionFailures: pendingWorkOf('executionFailures', totals), current: releaseSummaryOf(currentReleaseOf(benchmarkId)), ...(draft && { draft: releaseSummaryOf(draft) }),
+      benchmark, unreviewedFailures: pendingWorkOf('unreviewedFailures', totals), executionFailures: pendingWorkOf('executionFailures', totals),
+      ...(benchmark.published && { current: releaseSummaryOf(currentReleaseOf(benchmarkId)) }), ...(draft && { draft: releaseSummaryOf(draft) }),
     };
   });
   return {

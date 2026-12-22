@@ -1,7 +1,7 @@
 import { delay } from 'msw';
 import { queryDefaultOf } from '../api/constraints';
 import type { TaskOrder } from '../api/types';
-import { benchmarkOf, hasBenchmark } from './benchmarks';
+import { benchmarkOf, hasBenchmark, hasPublishedBenchmark } from './benchmarks';
 import { taskComparisonOf } from './comparison';
 import { collectionModelsOf, collectionsOf, hasCollection, matrixOf } from './consoleCollections';
 import { harnessIdsOf, modelDetailOf, modelResultsOver, modelTasksOf, ranOn } from './consoleModels';
@@ -591,7 +591,7 @@ export const consoleHandlers = [
     }
     const id = query.get('run') ?? '';
     const run = openedIndexes().runs.get(id);
-    if (!run) {
+    if (!run || !hasPublishedBenchmark(params.benchmarkId)) {
       return response(404).json({ message: 'No such run.' });
     }
     return run.benchmarkId === params.benchmarkId
@@ -603,7 +603,7 @@ export const consoleHandlers = [
     if (!sessionUserOf(cookies)) {
       return response(401).json(SIGN_IN_REQUIRED);
     }
-    return hasBenchmark(params.benchmarkId)
+    return hasPublishedBenchmark(params.benchmarkId)
       ? response(200).json(releasesOf(params.benchmarkId).map(releaseSummaryOf))
       : response(404).json({ message: `no benchmark ${params.benchmarkId}` });
   }),
@@ -616,7 +616,7 @@ export const consoleHandlers = [
     if (!mayEdit(user.role)) {
       return response(403).json(refusalFor(user, 'editor'));
     }
-    if (!hasBenchmark(params.benchmarkId)) {
+    if (!hasPublishedBenchmark(params.benchmarkId)) {
       return response(404).json({ message: `no benchmark ${params.benchmarkId}` });
     }
     const existing = draftOf(params.benchmarkId);

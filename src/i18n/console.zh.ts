@@ -428,6 +428,7 @@ export const consoleZh = {
     column: { benchmark: '评测基准', current: '对外版本', draft: '草稿', updated: '更新时间' },
     recent: '最近发布',
     noDraft: '无草稿',
+    unpublished: '未发布',
     status: { draft: '草稿', current: '对外版本', superseded: '已替换' },
     version: '第 {{version}} 版',
     restores: '恢复第 {{version}} 版',
