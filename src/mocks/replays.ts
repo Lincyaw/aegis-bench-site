@@ -26,8 +26,11 @@ export async function replayOf(runId: string, locale: Locale): Promise<RunReplay
   if (!panel) {
     throw new Error(`${record.id} declares world layers but no blocks for the replay's panel`);
   }
-  const [world, footprint, signals, trajectory] = await Promise.all([
-    readWorld(record.id, located.fact.taskId), readFootprint(record, runId), keepsSignals(record) ? readSignals(record, runId) : { series: [], logs: [], spans: [] },
+  const source = located.replay ? located.replay() : Promise.all([
+    readWorld(record.id, located.fact.taskId), readFootprint(record, runId),
+  ]).then(([world, footprint]) => ({ world, footprint }));
+  const [{ world, footprint }, signals, trajectory] = await Promise.all([
+    source, keepsSignals(record) ? readSignals(record, runId) : { series: [], logs: [], spans: [] },
     readTrajectory(record, runId),
   ]);
   const layers = record.worldLayers.map(({ name, statuses, ...layer }) => ({

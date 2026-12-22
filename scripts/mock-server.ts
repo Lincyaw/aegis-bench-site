@@ -1,6 +1,7 @@
 import { serve } from '@hono/node-server';
 import { swaggerUI } from '@hono/swagger-ui';
 import { Hono } from 'hono';
+import { compress } from 'hono/compress';
 import { getResponse } from 'msw';
 import openapi from '../src/api/openapi.json';
 import { API_ROOT } from '../src/api/server';
@@ -36,6 +37,8 @@ const mockServer = [contractHandler(handlers)];
 const app = new Hono();
 app.get(OPENAPI_PATH, context => context.json(openapi));
 app.get(DOCS_PATH, swaggerUI({ url: OPENAPI_PATH }));
+app.use(`${API_ROOT}/console/runs/:runId/replay`, compress());
+app.use(`${API_ROOT}/console/runs/:runId/grading-evidence`, compress());
 app.all(`${API_ROOT}/*`, async context => {
   const response = await getResponse(mockServer, context.req.raw, { baseUrl: new URL(context.req.url).origin });
   if (!response) {

@@ -3,7 +3,7 @@ import { localeValues } from '../api/schema';
 import type { EntrantKey, PublishedRelease, PublishRequest, ReleaseChanges, ReleaseContent, ReleaseDetail, ReleaseExample, ReleaseStatus, ReleaseSummary } from '../api/types';
 import { benchmarkOf, benchmarkRef, taskRefOf } from './benchmarks';
 import { isSameCombination } from './catalog';
-import { openedIndexes, recordedRunOf } from './records';
+import { openedIndexes, recordedRunOf, type BenchmarkIndexes } from './records';
 import { rankingOf } from './results';
 
 /*
@@ -34,12 +34,13 @@ export function recordedReleasesOf(benchmarkId: string): ReleaseRecord[] {
   }));
 }
 
-const store = new Map<string, ReleaseRecord[]>();
+const store = new WeakMap<BenchmarkIndexes, ReleaseRecord[]>();
 
 /** The list a benchmark's releases are kept in, which drafting, publishing and discarding change. */
 export function storedReleasesOf(benchmarkId: string): ReleaseRecord[] {
-  const releases = store.get(benchmarkId) ?? recordedReleasesOf(benchmarkId);
-  store.set(benchmarkId, releases);
+  const benchmark = benchmarkOf(benchmarkId);
+  const releases = store.get(benchmark) ?? recordedReleasesOf(benchmarkId);
+  store.set(benchmark, releases);
   return releases;
 }
 
@@ -187,5 +188,5 @@ export function restoreRelease(release: ReleaseRecord, note: string, author: str
 }
 
 export function discardDraft(draft: ReleaseRecord): void {
-  store.set(draft.benchmarkId, storedReleasesOf(draft.benchmarkId).filter(release => release !== draft));
+  store.set(benchmarkOf(draft.benchmarkId), storedReleasesOf(draft.benchmarkId).filter(release => release !== draft));
 }

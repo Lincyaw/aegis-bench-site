@@ -667,7 +667,8 @@ export const consoleHandlers = [
       return response(401).json(SIGN_IN_REQUIRED);
     }
     const located = openedIndexes().runs.get(params.runId);
-    const evidence = located && (await readRunFile(benchmarkOf(located.benchmarkId).record, params.runId)).gradingEvidence;
+    const evidence = located?.gradingEvidence ? await located.gradingEvidence()
+      : located && (await readRunFile(benchmarkOf(located.benchmarkId).record, params.runId)).gradingEvidence;
     return evidence ? response(200).json(evidence) : response(404).json({ message: `no grading evidence for ${params.runId}` });
   }),
 

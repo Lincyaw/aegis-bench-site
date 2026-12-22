@@ -1,6 +1,6 @@
 import type { AsyncBuffer } from 'hyparquet';
 import type {
-  BenchmarkFile, Catalog, ConstructionMonitorFile, FootprintFile, HuntRecord, Member, PublishedRelease, ReplayPanelBlock, ReportDraftRecord, RunFact, RunFile, Settings, SignalsFile, StepAnnotation,
+  BenchmarkFile, Catalog, ConstructionMonitorFile, FootprintFile, GradingEvidence, HuntRecord, Member, PublishedRelease, ReplayPanelBlock, ReportDraftRecord, RunFact, RunFile, Settings, SignalsFile, StepAnnotation,
   TaskFileRecord, TaskRecord, Trajectory, WorldFile,
 } from '../api/types';
 
@@ -37,6 +37,8 @@ export interface BenchmarkIndexes {
 export interface LocatedRun {
   benchmarkId: string;
   fact: RunFact;
+  gradingEvidence?: () => Promise<GradingEvidence>;
+  replay?: () => Promise<{ world: WorldFile; footprint: FootprintFile }>;
 }
 
 /** The indexes of the whole directory, and every run by its id. */
@@ -49,6 +51,14 @@ export interface Indexes {
   reports: ReportDraftRecord[];
   benchmarks: BenchmarkIndexes[];
   runs: Map<string, LocatedRun>;
+}
+
+type FileSource = () => Promise<string>;
+
+/** A server can select a different index and supply individual files for one request. */
+export interface RecordScope {
+  indexes: Indexes;
+  files: Map<string, FileSource>;
 }
 
 /** Records a benchmark keeps on Hugging Face could not be read from it, as when the reader's network does not reach it. */
@@ -65,13 +75,14 @@ export class HuggingFaceReadError extends Error {
 let reader: DataReader | undefined;
 let opener: FileOpener | undefined;
 let indexes: Indexes | undefined;
+let requestScope: (() => RecordScope | undefined) | undefined;
 
 /*
  * The directory's files do not change while the server runs, so a file read is kept and read again only once it is
  * among the least recently read beyond the limit; a read that failed is tried again.
  */
-const texts = new Map<string, Promise<string>>();
-const values = new Map<string, Promise<unknown>>();
+const texts = new Map<string | FileSource, Promise<string>>();
+const values = new Map<string | FileSource, Promise<unknown>>();
 
 /** The most files of each kind kept read at once, so a directory with thousands of large runs fits in memory. */
 export const MAX_REMEMBERED_FILES = 256;
@@ -91,32 +102,47 @@ export function openedOpener(): FileOpener {
 }
 
 /** A read kept for the path until it fails or falls out of the most recently read files. */
-export function remembered<Value>(cache: Map<string, Promise<Value>>, path: string, read: () => Promise<Value>): Promise<Value> {
-  const cached = cache.get(path) ?? read();
+export function remembered<Key, Value>(cache: Map<Key, Promise<Value>>, key: Key, read: () => Promise<Value>, limit = MAX_REMEMBERED_FILES): Promise<Value> {
+  const cached = cache.get(key) ?? read();
   // A Map keeps insertion order, so setting the path again makes it the most recent and the first key the least.
-  cache.delete(path);
-  cache.set(path, cached);
-  cached.catch(() => cache.delete(path));
-  const oldest = cache.size > MAX_REMEMBERED_FILES ? cache.keys().next().value : undefined;
+  cache.delete(key);
+  cache.set(key, cached);
+  cached.catch(() => {
+    if (cache.get(key) === cached) {
+      cache.delete(key);
+    }
+  });
+  const oldest = cache.size > limit ? cache.keys().next().value : undefined;
   if (oldest !== undefined) {
     cache.delete(oldest);
   }
   return cached;
 }
 
+/** Different views can supply different content for the same path. Cache each supplier separately. */
+export function fileSourceOf(path: string) {
+  const file = requestScope?.()?.files.get(path);
+  return { key: file ?? path, read: file ?? (() => openedReader()(path)) };
+}
+
 export function readText(path: string): Promise<string> {
-  return remembered(texts, path, () => openedReader()(path));
+  const { key, read } = fileSourceOf(path);
+  return remembered(texts, key, read);
 }
 
 /** A JSON file's value; its type is the one spec/data.tsp declares for the file. */
 export function readJson<Value>(path: string): Promise<Value> {
-  return remembered(values, path, () => openedReader()(path).then(text => JSON.parse(text) as unknown)) as Promise<Value>;
+  const { key, read } = fileSourceOf(path);
+  return remembered(values, key, () => read().then(text => JSON.parse(text) as unknown)) as Promise<Value>;
 }
 
 /** Reads the catalog and every benchmark's indexes; the server answers no request before this has finished. */
-export async function openRecords(read: DataReader, open: FileOpener): Promise<void> {
+export async function openRecords(read: DataReader, open: FileOpener, scope?: () => RecordScope | undefined): Promise<void> {
+  texts.clear();
+  values.clear();
   reader = read;
   opener = open;
+  requestScope = scope;
   const [catalog, members, settings, reports] = await Promise.all([
     readJson<Catalog>('catalog.json'), readJson<Member[]>('members.json'), readJson<Settings>('settings.json'), readJson<ReportDraftRecord[]>('reports.json'),
   ]);
@@ -138,7 +164,7 @@ export function openedIndexes(): Indexes {
   if (!indexes) {
     throw new Error('the data directory is not open');
   }
-  return indexes;
+  return requestScope?.()?.indexes ?? indexes;
 }
 
 /** A run an index names, such as a release's example or a hunt's trial, which the directory must have. */

@@ -7,7 +7,7 @@ import type {
 import { benchmarkOf, benchmarkRef, hasBenchmark, matchesTaskSearch, taskOf } from './benchmarks';
 import { harnessRef, isSameCombination, keepsTo, modelRef } from './catalog';
 import { runRowOf } from './consoleRuns';
-import { huggingFacePageOf, readFromDirectory, readTaskFile, readText, taskDirectoryOf } from './records';
+import { huggingFacePageOf, readFromDirectory, readTaskFile, readText, taskDirectoryOf, type BenchmarkIndexes } from './records';
 import { byPassRate, isCounted, passRateOf, rankingIn, resultCountsOf } from './results';
 import { directoryEntriesOf, entryTagsOf, taskFileOf } from './taskFiles';
 
@@ -21,16 +21,17 @@ export function namedTaskOf(benchmarkId: string, taskId: string): TaskRecord | u
   return hasBenchmark(benchmarkId) ? taskOf(benchmarkId, taskId) : undefined;
 }
 
-const factsByTaskCache = new Map<string, Map<string, RunFact[]>>();
+const factsByTaskCache = new WeakMap<BenchmarkIndexes, Map<string, RunFact[]>>();
 
 /** A benchmark's runs, grouped by the task they answered. */
 export function runFactsByTask(benchmarkId: string): Map<string, RunFact[]> {
-  const cached = factsByTaskCache.get(benchmarkId);
+  const benchmark = benchmarkOf(benchmarkId);
+  const cached = factsByTaskCache.get(benchmark);
   if (cached) {
     return cached;
   }
-  const grouped = Map.groupBy(benchmarkOf(benchmarkId).runs, fact => fact.taskId);
-  factsByTaskCache.set(benchmarkId, grouped);
+  const grouped = Map.groupBy(benchmark.runs, fact => fact.taskId);
+  factsByTaskCache.set(benchmark, grouped);
   return grouped;
 }
 

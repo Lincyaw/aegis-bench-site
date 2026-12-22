@@ -14,7 +14,11 @@ npm run check    # 类型检查、oxlint、样式检查、译文检查与数据�
 npm run mock     # 在本地启动 mock 服务：接口 http://127.0.0.1:4010/api，接口文档 http://127.0.0.1:4010/docs
 ```
 
-mock 的 service worker 只能在 HTTPS 或 localhost 下运行。从别的机器用 HTTP 地址打开时，页面不启动 service worker，接口请求由开发或预览服务器转发给 `npm run mock`，所以要同时运行两者，例如 `npm run mock` 加上 `npx vite preview --host`。同一台机器上并排运行两份站点时，用环境变量 `MOCK_PORT` 给每份的 mock 服务和它的预览服务器指定同一个端口。展示真实评测记录的站点用环境变量 `CONSOLE_PASSWORD` 启动 `npm run mock`：中台不再自动登录、不提示演示密码，成员要用这个密码登录。它只管经 mock 服务端的访问；在 localhost 打开时，浏览器里的 mock 仍是演示中台。
+mock 的 service worker 只能在 HTTPS 或 localhost 下运行。从别的机器用 HTTP 地址打开时，页面不启动 service worker，接口请求由开发或预览服务器转发给 `npm run mock`，所以要同时运行两者，例如 `npm run mock` 加上 `npx vite preview --host`。同一台机器上并排运行两份站点时，用环境变量 `MOCK_PORT` 给每份的 mock 服务和它的预览服务器指定同一个端口。
+
+在 HTTPS 或 localhost 上也需要使用服务端接口时，用 `VITE_CONSOLE_SERVER=1 npm run build` 构建，或在启动开发服务器时设置同一变量。服务端用环境变量 `CONSOLE_PASSWORD` 启动 `npm run mock` 后，中台需要登录。此密码只用于服务端，不写入前端构建。默认的静态 demo 仍使用浏览器内的 mock。
+
+接入其他记录来源时，服务端可给 `openRecords` 传入按请求返回 `RecordScope` 的函数，指定本次请求读取的索引和文件。未指定的文件继续从数据目录读取。运行的 `replay` 和 `gradingEvidence` 可按需加载。接口只返回声明的回放和评分记录，数据源的转换逻辑留在服务端。
 
 ## 规范
 

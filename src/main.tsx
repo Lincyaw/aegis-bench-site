@@ -13,9 +13,8 @@ if (!root) {
   throw new Error('index.html has no #root element');
 }
 
-// The demo has no backend: the mock service worker, served from the build's base, answers every /api request. Browsers
-// run service workers only in a secure context (HTTPS or localhost); elsewhere the server that served the page answers.
-if (window.isSecureContext) {
+// A build for the authenticated console always uses its server. The static demo uses its service worker in a secure context.
+if (window.isSecureContext && import.meta.env.VITE_CONSOLE_SERVER !== '1') {
   const { worker } = await import('./mocks/browser');
   await worker.start({ serviceWorker: { url: `${import.meta.env.BASE_URL}mockServiceWorker.js` }, onUnhandledFrame: 'bypass', quiet: true });
 }
