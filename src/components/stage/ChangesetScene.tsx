@@ -5,7 +5,7 @@ import type { ChangesetFile, ChangesetScene, Footprint, RecordedFileChange, Worl
 import { languageOf } from '../../ui/highlight';
 import { CloseIcon, EditIcon, NewFileIcon, RenameIcon } from '../../ui/icons';
 import { ContentView } from '../replay/ContentView';
-import { contentRows, diffRows } from '../replay/panel';
+import { clockTime, contentRows, diffRows } from '../replay/panel';
 import { recordedDiff, textBefore } from './revision';
 import { lineHistory } from './lineHistory';
 import type { SceneProps } from './scene';
@@ -85,6 +85,7 @@ export function ChangesetView(props: ChangesetProps) {
       <ol className={styles.files}>
         {files.map((candidate, number) => {
           const name = labels[number];
+          const event = 'eventIndex' in candidate ? props.footprint.events[candidate.eventIndex] : undefined;
           const parent = candidate.node.split('/').at(-2)?.replace(/^file:/, '');
           const label = parent && labels.indexOf(name) !== labels.lastIndexOf(name) ? `${parent}/${name}` : name;
           return (
@@ -100,6 +101,8 @@ export function ChangesetView(props: ChangesetProps) {
                   {candidate.removed > 0 && <span data-remove="">-{candidate.removed}</span>}
                 </span>
                 {candidate.from !== undefined && candidate.from !== candidate.node && ` · ${t('console.replay.stage.changeset.from', { path: candidate.from })}`}
+                {event?.alignment && <span>{t(`console.replay.stage.changeset.alignment.${event.alignment}`)}</span>}
+                {event?.observedAt && <time dateTime={event.observedAt} title={event.observedAt}>{clockTime(Date.parse(event.observedAt))}</time>}
               </div>
             </li>
           );

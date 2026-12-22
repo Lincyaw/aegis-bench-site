@@ -1,5 +1,11 @@
 namespace AegisBench;
 
+enum ReplayViewMode {
+  footprint,
+  global,
+  stage,
+}
+
 /**
  * A run replayed over the world it acted on. A task's world is a set of layers, such as its code, its services and
  * where they are deployed; every layer is a graph, and edges may cross layers. A run leaves a footprint on the world:
@@ -226,6 +232,12 @@ model WorldEvent {
   toolCallId?: string;
 
   change: WorldChange;
+
+  /** When the recorded change was observed, independently of its position in the trajectory. */
+  observedAt?: utcDateTime;
+
+  /** A content match identifies the step. A snapshot or delivery only locates the change in playback order. */
+  alignment?: "content" | "snapshot" | "delivery";
 }
 
 /** What a run did to its task's world. */

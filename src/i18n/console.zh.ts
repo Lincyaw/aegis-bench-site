@@ -925,6 +925,8 @@ export const consoleZh = {
   replay: {
     open: '回放',
     title: '回放',
+    fileAlignment: '文件与步骤的对应依据',
+    fileAlignmentNote: '内容匹配可将改动定位到具体步骤。仅在快照或交付文件中发现的改动按记录顺序展示，无法确认写入步骤。时间取自文件记录。',
     view: { label: '视图', global: '全局', footprint: '足迹', stage: '舞台' },
     arrangement: { label: '树的排法', tree: '树形', tower: '塔形' },
     layers: '显示的层',
@@ -1100,6 +1102,7 @@ export const consoleZh = {
       },
       changeset: {
         title: '变更集',
+        alignment: { content: '内容匹配', snapshot: '快照 · 步骤未知', delivery: '交付 · 步骤未知' },
         files_one: '{{count}} 个文件',
         files_other: '{{count}} 个文件',
         change: { modified: '修改', added: '新建', deleted: '删除', renamed: '重命名' },

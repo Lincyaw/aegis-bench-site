@@ -89,6 +89,7 @@ model ConsoleRunDetail {
 
   /** Whether the run replays over its task's world: its benchmark declares world layers and its task has a world */
   replayable: boolean;
+  initialReplayView?: ReplayViewMode;
 
   /**
    * Whether the public site shows the run, as the public run endpoint does: its benchmark's current release publishes

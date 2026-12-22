@@ -164,6 +164,9 @@ model BenchmarkBlocks {
   /** Optional default detail view, independent of whether the attempt passed. */
   initialRunTab?: InitialRunTab;
 
+  /** The view opened by the replay action on a run. Defaults to the footprint. */
+  initialReplayView?: ReplayViewMode;
+
   @minItems(1)
   leaderboard?: LeaderboardBlock[];
 

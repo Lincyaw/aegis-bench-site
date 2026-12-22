@@ -929,6 +929,8 @@ export const consoleEn: ConsoleMessages = {
   replay: {
     open: 'Replay',
     title: 'Replay',
+    fileAlignment: 'How files map to steps',
+    fileAlignmentNote: 'A content match identifies the step. Changes found only in a snapshot or the delivered files appear in recorded order. Their exact write step is unknown. Times come from the file records.',
     view: { label: 'View', global: 'Whole world', footprint: 'Footprint', stage: 'Stage' },
     arrangement: { label: 'Tree layout', tree: 'Tree', tower: 'Tower' },
     layers: 'Layers shown',
@@ -1072,7 +1074,7 @@ export const consoleEn: ConsoleMessages = {
       terminal: 'Terminal',
       resizeTerminal: 'Terminal height',
       history: {
-        read: 'R {{step}}', write: 'W {{step}}', range: 'Read lines {{from}}–{{to}}',
+        read: 'Read {{step}}', write: 'Write {{step}}', range: 'Read lines {{from}}–{{to}}',
         lines_one: 'Read {{count}} line', lines_other: 'Read {{count}} lines',
         paths_one: 'Path only · {{count}}', paths_other: 'Paths only · {{count}}',
       },
@@ -1104,6 +1106,7 @@ export const consoleEn: ConsoleMessages = {
       },
       changeset: {
         title: 'Change set',
+        alignment: { content: 'Content match', snapshot: 'Snapshot · step unknown', delivery: 'Delivery · step unknown' },
         files_one: '{{count}} file',
         files_other: '{{count}} files',
         change: { modified: 'Modified', added: 'Added', deleted: 'Deleted', renamed: 'Renamed' },

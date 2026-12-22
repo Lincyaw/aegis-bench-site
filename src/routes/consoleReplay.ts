@@ -1,5 +1,5 @@
 import { generatePath } from 'react-router-dom';
-import { touchKindValues } from '../api/schema';
+import { replayViewModeValues, touchKindValues } from '../api/schema';
 import type { TouchKind } from '../api/types';
 import { parseIndex, pathWithSearch } from './address';
 import { LIST_SEPARATOR } from './comparison';
@@ -9,7 +9,7 @@ import { CONSOLE_ROUTES } from './console';
  * The ways a replay draws its world: only what the run has touched and what holds it, every node, or the stage, which
  * plays each tool call as a developer would see it: files in an editor, commands in a terminal.
  */
-export const REPLAY_VIEWS = ['footprint', 'global', 'stage'] as const;
+export const REPLAY_VIEWS = replayViewModeValues;
 export type ReplayViewMode = (typeof REPLAY_VIEWS)[number];
 
 /**

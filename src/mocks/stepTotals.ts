@@ -69,7 +69,7 @@ export function stepTotalsOf(trajectory: Trajectory, world: World, footprint: Fo
       ...(tokens !== undefined && { tokens }),
       ...(costUsd !== undefined && { costUsd }),
       ...(elapsedSeconds !== undefined && { elapsedSeconds }),
-      statuses: talliesOf(layers, statusesAfter(world, footprint, step.step_id), recording),
+      statuses: recording.size ? talliesOf(layers, statusesAfter(world, footprint, step.step_id), recording) : [],
     };
   });
 }

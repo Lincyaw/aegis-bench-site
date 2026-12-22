@@ -24,6 +24,7 @@ import { consoleTaskPath } from '../../../routes/consoleTasks';
 import { publicRunCounterpartOf } from '../../../routes/publicCounterpart';
 import { FullscreenIcon, IconButton, SegmentedControl, SmallPill, ToggleChip } from '../../../ui/controls';
 import { useFullscreen } from '../../../ui/fullscreen';
+import { InfoHint } from '../../../ui/hint';
 import { TowerIcon, TreeIcon } from '../../../ui/icons';
 import { useLegendPanel } from '../../../ui/legendPanel';
 import { Breadcrumbs } from '../../../ui/navigation';
@@ -214,6 +215,9 @@ export function RunReplayPage() {
             <h1 className="t-heading">{run.task.title}</h1>
             <span className="t-small c-muted">{t('console.run.label', { model: run.model.name, harness: run.harness.name, attempt: run.attempt })}</span>
             <OutcomeBadge outcome={run.outcome} />
+            {footprint.events.some(event => event.alignment) && (
+              <InfoHint label={t('console.replay.fileAlignment')}>{t('console.replay.fileAlignmentNote')}</InfoHint>
+            )}
           </div>
         </div>
         <div className={styles.controls}>

@@ -7,7 +7,7 @@ export interface LineHistory {
 }
 
 /** Carry annotations only across surviving lines. A replacement starts its own history. */
-function revise(lines: Map<number, LineHistory>, file: RecordedFileChange, step: number) {
+function revise(lines: Map<number, LineHistory>, file: RecordedFileChange, step: number | undefined) {
   const next = new Map<number, LineHistory>();
   let offset = 0;
   let index = 0;
@@ -20,8 +20,10 @@ function revise(lines: Map<number, LineHistory>, file: RecordedFileChange, step:
     while (index < sorted.length && sorted[index][0] < edit.oldStart + edit.removed) {
       index++;
     }
-    for (let n = edit.newStart; n < edit.newStart + edit.added; n++) {
-      next.set(n, { write: step });
+    if (step !== undefined) {
+      for (let n = edit.newStart; n < edit.newStart + edit.added; n++) {
+        next.set(n, { write: step });
+      }
     }
     offset += edit.added - edit.removed;
   }
@@ -76,7 +78,7 @@ export function lineHistory(footprint: Footprint, node: string, step: number) {
     }
     if (file) {
       readBefore(event.step);
-      lines = revise(lines, file, event.step);
+      lines = revise(lines, file, event.alignment === 'snapshot' || event.alignment === 'delivery' ? undefined : event.step);
     } else if ((change.type === 'removeNode' && change.node === node)
       || (change.type === 'addNode' && change.node.id === node)
       || (change.type === 'setNode' && change.node === node && change.content !== undefined)) {

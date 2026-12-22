@@ -119,6 +119,7 @@ public/data/
   - `comparison` 是任务的运行对照，中台的任务页和对外的运行记录页共用，可选 `fileChanges`、`checks`、`reply`、`performance`、`decisions`、`trajectory`。
   - `runOutput` 是运行详情的「输出」，可选 `fileChanges`、`reply`、`performance`、`decisions`。可用 `initialRunTab` 选择默认打开的标签页。
   - `replayPanel` 是回放的节点侧栏，见下文「回放」。
+  - `initialReplayView` 选择从运行详情进入回放时的视图，默认为足迹（`footprint`）。也可选全局（`global`）或舞台（`stage`）。从这里进入舞台时会同时打开轨迹。
 - `annotationCategories` 声明标注模型使用的标注类别：编号、中英文名称、含义，以及严重程度（`error`、`warning`、`note`，决定高亮颜色）。声明之后，这个评测基准的每次运行都要有 `annotations.json`，空数组表示没有标出任何步骤。标注由模型生成，站点只负责展示；`npm run check:data` 会检查标注用的类别是否已声明、所标的步骤是否存在于轨迹中。
 - `fileTagKinds` 声明任务文件的标签种类：编号、中英文名称和样式（`accent` 用信息色填底，`dashed` 是虚线框）。每道任务在 `tasks.json` 的 `fileTags` 里给自己的文件和目录打标签，例如 agent 要申请才能看到的数据；目录的标签也属于它里面的文件。任务文件页在被标的条目上显示标签，悬停显示说明；目录里只有部分条目被标时，目录上显示「部分」。
 - `fileViews` 声明表格的读法：路径的 glob 规则对应一种视图，并写明视图读哪几列。`logs` 按时间、来源、级别、正文显示日志，展开一行显示其余各列，写了 `trace` 和 `traceFile` 时可以跳到这条日志所在的调用链；`traces` 按 span 列出，选定一条 traceId 后画成瀑布图。没有规则匹配的表格只有通用表格。
@@ -137,6 +138,7 @@ public/data/
   - 两端在不同层的边就是层与层的关联，例如配置文件到服务、服务到它的 pod；
   - 足迹里的 `touches` 记录每一步碰到的节点和方式（`seen` 只在输出里出现、`read` 读取、`write` 修改），`events` 记录世界的变化（增删节点和边、改变状态、属性或文件内容），由工具调用引起的写明调用的编号。
   - `calls` 记录工具调用的舞台场景。`changesets` 单独记录文件变更，同一次调用可以在终端显示命令，在编辑器显示补丁。两者按 `step` 和 `toolCallId` 对应。只有提交快照时，变更集只写步骤，不猜测调用编号。
+  - 文件变更事件可用 `observedAt` 记录观察时间，用 `alignment` 说明定位依据。内容匹配（`content`）能定位到具体步骤。仅在快照（`snapshot`）或交付文件（`delivery`）中发现的变更仍更新文件和行号，但不把展示步骤标成写入步骤。省略该字段时沿用原有的逐步记录方式。
   - [终端映射约定](spec/replay.tsp)适用于所有框架。转换时按步骤和 `source_call_id` 将返回值关联到 `tool_call_id`。缺少编号时只在该步只有一个调用且归属明确时关联。保留 ATIF 原文，舞台只读取映射后的字段。
     - 每个调用最多对应一个 `StageCall`。终端场景用 `TerminalScene` 记录第一条命令，后续命令按返回顺序写入 `following`，每条都遵循 `TerminalCommand`。只有一条时省略 `following`。
     - `command` 是完整命令，`language` 指定高亮语言，`session` 标识会话。`output` 只放该步返回的文本，去掉已识别的工具包装，保留输出本身的换行和 JSON。无法可靠拆开时保留外层调用和返回文本。只在有记录时写入 `exitCode` 和以秒为单位的 `durationSeconds`。

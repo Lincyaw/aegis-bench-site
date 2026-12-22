@@ -13,6 +13,7 @@
   min-width: 0;
 }
 .hud { display: flex; align-items: center; gap: var(--space-4); min-width: 0; height: var(--space-10); overflow-x: auto; border-bottom: var(--rule-hairline); scrollbar-width: none; }
+.hud:has(> :only-child:empty) { height: 0; border: 0; }
 .body {
   display: grid;
   grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) 0;

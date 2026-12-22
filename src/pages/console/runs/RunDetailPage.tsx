@@ -62,7 +62,9 @@ export function RunDetailPage() {
           <>
             <ButtonLink to={consoleTaskPath(benchmark.id, run.task.id, combination)} variant="quiet">{t('console.run.toTask')}</ButtonLink>
             {run.grading.traffic && <ButtonLink to={consoleConstructionPath(benchmark.id, run.task.id, {})} variant="quiet">{t('console.run.toConstruction')}</ButtonLink>}
-            {run.replayable && <ButtonLink to={consoleRunReplayPath(benchmark.id, run.id, { step: view.step })} variant="quiet">{t('console.replay.open')}</ButtonLink>}
+            {run.replayable && <ButtonLink to={consoleRunReplayPath(benchmark.id, run.id, {
+              step: view.step, view: run.initialReplayView, side: run.initialReplayView === 'stage' ? 'trajectory' : undefined,
+            })} variant="quiet">{t('console.replay.open')}</ButtonLink>}
             <ButtonLink to={consoleTaskPath(benchmark.id, run.task.id, { tab: 'compare', compared: [run.id] })} variant="line">{t('console.run.compare')}</ButtonLink>
           </>
         )}
