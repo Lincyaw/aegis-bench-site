@@ -81,7 +81,7 @@ export function checkIndexes(catalog: Catalog, benchmark: BenchmarkIndexes, dire
   checkAgainst('HuntListFile', at('hunts.json'), hunts);
   checkAgainst('ReleaseListFile', at('releases.json'), releases);
   const { monitor } = benchmark;
-  if (monitor) {
+  if (monitor && monitor !== 'live') {
     const file = at('construction.json');
     checkAgainst('ConstructionMonitorFile', file, monitor);
     for (const { id } of monitor.board.runs) {

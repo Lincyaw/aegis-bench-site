@@ -18,7 +18,7 @@ mock 的 service worker 只能在 HTTPS 或 localhost 下运行。从别的机�
 
 在 HTTPS 或 localhost 上也需要使用服务端接口时，用 `VITE_CONSOLE_SERVER=1 npm run build` 构建，或在启动开发服务器时设置同一变量。服务端用环境变量 `CONSOLE_PASSWORD` 启动 `npm run mock` 后，中台需要登录。此密码只用于服务端，不写入前端构建。默认的静态 demo 仍使用浏览器内的 mock。
 
-接入其他记录来源时，服务端可给 `openRecords` 传入按请求返回 `RecordScope` 的函数，指定本次请求读取的索引和文件。未指定的文件继续从数据目录读取。运行的 `replay` 和 `gradingEvidence` 可按需加载。接口只返回声明的回放和评分记录，数据源的转换逻辑留在服务端。
+接入其他记录来源时，服务端可给 `openRecords` 传入按请求返回 `RecordScope` 的函数，指定本次请求读取的索引和文件。未指定的文件继续从数据目录读取。运行的 `replay` 和 `gradingEvidence` 可按需加载。服务端可用 `consoleRunHandler` 补充流量样例，用 `consoleTaskResultsHandler` 读取验证记录。提供实时构造接口时，可在对应的 `BenchmarkIndexes` 上设置 `monitor: 'live'`。数据源的转换逻辑留在服务端。
 
 ## 规范
 

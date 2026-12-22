@@ -11,7 +11,8 @@ const RECENT = `${ATTEMPT}/recent`;
 const NOT_RECORDED = { message: 'No matching construction record' };
 
 export function constructionMonitorOf(benchmarkId: string) {
-  return openedIndexes().benchmarks.find(item => item.record.id === benchmarkId)?.monitor;
+  const monitor = openedIndexes().benchmarks.find(item => item.record.id === benchmarkId)?.monitor;
+  return monitor === 'live' ? undefined : monitor;
 }
 
 /** Before assignment the construction id stands in for the task id. */

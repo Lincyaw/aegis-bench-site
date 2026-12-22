@@ -1,6 +1,6 @@
 import { delay } from 'msw';
 import { queryDefaultOf } from '../api/constraints';
-import type { TaskOrder } from '../api/types';
+import type { ConsoleRunDetail, TaskOrder, TrafficRequestGroup, ValidationRun } from '../api/types';
 import { benchmarkOf, hasBenchmark, hasPublishedBenchmark } from './benchmarks';
 import { taskComparisonOf } from './comparison';
 import { collectionModelsOf, collectionsOf, hasCollection, matrixOf } from './consoleCollections';
@@ -27,6 +27,48 @@ import { taskFileOf } from './taskFiles';
 import { rowConditionsOf, tableRowsOf } from './tables';
 import { traceOf, trajectoryOf } from './trajectories';
 import { SIGN_IN_REQUIRED, sessionUserOf } from './session';
+
+/** A server may attach recorded requests without replacing the run or its publication checks. */
+export function consoleRunHandler(readTraffic?: (run: Omit<ConsoleRunDetail, 'published'>, request: Request) => Promise<TrafficRequestGroup[] | undefined>) {
+  return http.get('/console/runs/{runId}', async ({ cookies, params, request, response }) => {
+    if (!sessionUserOf(cookies)) {
+      return response(401).json(SIGN_IN_REQUIRED);
+    }
+    const locale = localeOf(request);
+    const run = await consoleRunOf(params.runId, locale);
+    await delay(100);
+    if (!run) {
+      return response(404).json({ message: `no run ${params.runId}` });
+    }
+    const trafficSamples = await readTraffic?.(run, request) ?? run.trafficSamples;
+    return response(200).json({ ...run, trafficSamples, published: publishesRun(params.runId) }, writtenIn(locale));
+  });
+}
+
+/** Read validations separately when the server provides a version history outside the task file. */
+export function consoleTaskResultsHandler(readValidations?: (benchmarkId: string, taskId: string, request: Request) => Promise<Response | undefined>) {
+  return http.get('/console/benchmarks/{benchmarkId}/tasks/{taskId}/results', async ({ cookies, params, query, request, response }) => {
+    if (!sessionUserOf(cookies)) {
+      return response(401).json(SIGN_IN_REQUIRED);
+    }
+    const task = namedTaskOf(params.benchmarkId, params.taskId);
+    if (!task) {
+      return response(404).json({ message: `no task ${params.taskId} in ${params.benchmarkId}` });
+    }
+    const scope = combinationScopeOf(query);
+    if (rankingIn(params.benchmarkId, scope).length === 0) {
+      return response(404).json({ message: unknownScopeMessage(params.benchmarkId, scope) });
+    }
+    const locale = localeOf(request);
+    const validation = await readValidations?.(params.benchmarkId, task.id, request);
+    if (validation && !validation.ok) {
+      return response(503).json({ message: 'validation records unavailable' });
+    }
+    const results = taskEntrantRunsOf(params.benchmarkId, task, scope, locale);
+    await delay(80);
+    return response(200).json(validation ? { ...results, validations: await validation.json() as ValidationRun[] } : results, writtenIn(locale));
+  });
+}
 
 /** The console's operations on the benchmarks and their releases: only a signed-in session, and editors to change a release. */
 export const consoleHandlers = [
@@ -137,22 +179,7 @@ export const consoleHandlers = [
       : response(404).json({ message: `no task ${params.taskId} in ${params.benchmarkId}` });
   }),
 
-  http.get('/console/benchmarks/{benchmarkId}/tasks/{taskId}/results', async ({ cookies, params, query, request, response }) => {
-    if (!sessionUserOf(cookies)) {
-      return response(401).json(SIGN_IN_REQUIRED);
-    }
-    const task = namedTaskOf(params.benchmarkId, params.taskId);
-    if (!task) {
-      return response(404).json({ message: `no task ${params.taskId} in ${params.benchmarkId}` });
-    }
-    const scope = combinationScopeOf(query);
-    if (rankingIn(params.benchmarkId, scope).length === 0) {
-      return response(404).json({ message: unknownScopeMessage(params.benchmarkId, scope) });
-    }
-    const locale = localeOf(request);
-    await delay(80);
-    return response(200).json(taskEntrantRunsOf(params.benchmarkId, task, scope, locale), writtenIn(locale));
-  }),
+  consoleTaskResultsHandler(),
 
   http.get('/console/benchmarks/{benchmarkId}/tasks/{taskId}/comparison', async ({ cookies, params, query, request, response }) => {
     if (!sessionUserOf(cookies)) {
@@ -652,15 +679,7 @@ export const consoleHandlers = [
     return response(200).json({ ...page, items: page.items.map(fact => runRowOf(params.benchmarkId, fact, locale)) }, writtenIn(locale));
   }),
 
-  http.get('/console/runs/{runId}', async ({ cookies, params, request, response }) => {
-    if (!sessionUserOf(cookies)) {
-      return response(401).json(SIGN_IN_REQUIRED);
-    }
-    const locale = localeOf(request);
-    const run = await consoleRunOf(params.runId, locale);
-    await delay(100);
-    return run ? response(200).json({ ...run, published: publishesRun(params.runId) }, writtenIn(locale)) : response(404).json({ message: `no run ${params.runId}` });
-  }),
+  consoleRunHandler(),
 
   http.get('/console/runs/{runId}/grading-evidence', async ({ cookies, params, response }) => {
     if (!sessionUserOf(cookies)) {

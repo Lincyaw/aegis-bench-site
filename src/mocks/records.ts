@@ -30,7 +30,8 @@ export interface BenchmarkIndexes {
   runs: RunFact[];
   hunts: HuntRecord[];
   releases: PublishedRelease[];
-  monitor?: ConstructionMonitorFile;
+  /** A server that supplies its own monitoring endpoints can opt in without a snapshot file. */
+  monitor?: ConstructionMonitorFile | 'live';
 }
 
 /** A run's facts and the benchmark it belongs to. */
