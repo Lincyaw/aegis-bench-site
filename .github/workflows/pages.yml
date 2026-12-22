@@ -38,6 +38,17 @@ jobs:
       - run: cp dist/index.html dist/404.html
       # Pages only serves files, so the data directory the build leaves in place goes in with them.
       - run: cp -r public/data dist/data
+      # Ship the starter as a ready-to-commit repository and exercise exactly that package on its own base path.
+      - run: npm run create:benchmark -- .scratch/benchmark-starter bench-e
+      - name: Build the standalone example
+        working-directory: .scratch/benchmark-starter
+        run: |
+          mkdir -p ../../dist/downloads
+          zip -qr ../../dist/downloads/benchmark-starter.zip .
+          cp vendor/*.tgz ../../dist/downloads/
+          npm ci
+          npm run build -- --base=${{ steps.pages.outputs.base_path }}/standalone/
+          mv dist ../../dist/standalone
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
