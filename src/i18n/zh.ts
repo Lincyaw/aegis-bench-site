@@ -91,6 +91,7 @@ export const zh = {
     records: '任务与运行',
     browse: '浏览任务',
     allTasks: '查看全部任务',
+    missingTask: '当前版本没有任务 {{task}}。',
     share: '复制当前页面链接',
     network: 'Aegis Bench 综合站',
     explore: '探索全部评测基准',

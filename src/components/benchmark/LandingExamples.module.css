@@ -1,5 +1,7 @@
 .tasks { display: grid; grid-template-columns: minmax(0, 1fr); }
-.tasks > :last-child { justify-self: start; margin-top: var(--space-5); }
+.more { justify-self: start; margin-top: var(--space-5); }
+.attempt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-3) var(--space-6); padding: var(--space-4) var(--space-3); border-bottom: var(--rule-hairline); }
+.attempt > span { flex-wrap: wrap; overflow-wrap: anywhere; }
 .task {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, .65fr) minmax(0, .45fr) auto;
@@ -27,6 +29,11 @@
   .task { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); padding-inline: 0; }
   .task > .subject { grid-column: 1 / -1; }
   .action { grid-column: 2; justify-self: end; }
+  .attempt { grid-template-columns: minmax(0, 1fr) auto; padding-inline: 0; }
+  .attempt > span { grid-column: 1; justify-self: start; }
+  .attempt > a { grid-column: 2; justify-self: end; }
+  .attempt > a:first-of-type { grid-row: 1; }
+  .attempt > a:last-of-type { grid-row: 2; }
   .start, .end { padding: var(--space-4); }
   .step { padding-inline: 0 var(--space-3); }
   .step > svg { opacity: 1; }

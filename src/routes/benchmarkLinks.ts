@@ -3,15 +3,16 @@ import { pathWithSearch, searchOf } from './address';
 import { RUN_RECORDS_PARAMS, runRecordsPath, type RunRecordsQuery } from './runRecords';
 import {
   BENCHMARK_SITE_ROUTES, LEADERBOARD_PARAMS, TASK_FILES_PARAMS, benchmarkHomePath, benchmarkPath, leaderboardPath, modelPath, taskFilesPath,
-  type LeaderboardQuery, type TaskFilesView,
+  type LeaderboardQuery,
 } from './site';
+import type { TableReadingView } from './tables';
 
 /** All destinations a shared benchmark view needs. Only the catalogue has cross-benchmark model pages. */
 export interface BenchmarkLinks {
   entry: 'catalogue' | 'standalone';
   home: string;
   runs(query?: Partial<RunRecordsQuery>): string;
-  files(taskId: string, file?: string, reading?: Partial<TaskFilesView>): string;
+  files(taskId: string, file?: string, reading?: Partial<TableReadingView>): string;
   leaderboard(query?: Partial<Omit<LeaderboardQuery, 'bench'>>): string;
   model(modelId: string, group?: string): string;
 }

@@ -91,6 +91,7 @@ export const en: Messages = {
     records: 'Tasks and runs',
     browse: 'Browse tasks',
     allTasks: 'View all tasks',
+    missingTask: 'Task {{task}} is unavailable in this release.',
     share: 'Copy link to this page',
     network: 'Aegis Bench home',
     explore: 'Explore all benchmarks',

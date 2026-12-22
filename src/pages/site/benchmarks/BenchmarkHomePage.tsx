@@ -2,14 +2,14 @@ import { clsx } from 'clsx';
 import { Document } from '../../../articles/Document';
 import { BenchmarkCitation, LeaderboardBlock, RecentRunsBlock } from '../../../articles/benchmarkBlocks';
 import { useCurrentBenchmark } from '../../../articles/benchmarkContext';
-import { HeroBlock, SceneBlock, TasksBlock, TrajectoryBlock } from '../../../articles/landingBlocks';
+import { HeroBlock, SceneBlock, TaskRunsBlock, TasksBlock, TrajectoryBlock } from '../../../articles/landingBlocks';
 import { benchmarkDocumentPath, benchmarkLandingPath } from '../../../articles/library';
 import { RunCard, RunNumber } from '../../../articles/runBlocks';
 import { useLocale } from '../../../i18n/localeContext';
 import styles from './BenchmarkSite.module.css';
 
 const LANDING_BLOCKS = {
-  Hero: HeroBlock, Scene: SceneBlock, Tasks: TasksBlock, Trajectory: TrajectoryBlock,
+  Hero: HeroBlock, Scene: SceneBlock, Tasks: TasksBlock, TaskRuns: TaskRunsBlock, Trajectory: TrajectoryBlock,
   Leaderboard: LeaderboardBlock, RecentRuns: RecentRunsBlock, Citation: BenchmarkCitation, RunCard, RunNumber,
 };
 

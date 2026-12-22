@@ -1,6 +1,7 @@
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
-import type { RunDetail, TaskSummary, TrajectoryPage } from '../../api/types';
+import { MAX_COMPARED_RUNS } from '../../api/constraints';
+import type { RunDetail, TaskPage, TaskRuns, TaskSummary, TrajectoryPage } from '../../api/types';
 import { LocaleLink } from '../../i18n/LocaleRouting';
 import type { BenchmarkLinks } from '../../routes/benchmarkLinks';
 import { TextLink } from '../../ui/controls';
@@ -13,20 +14,52 @@ import { AtifStepSummary } from '../trajectory/AtifStep';
 import styles from './LandingExamples.module.css';
 
 /** A task opens all of its runs, even if the home page shows only a selection of tasks. */
-export function TaskExamples({ tasks, links }: { tasks: TaskSummary[]; links: BenchmarkLinks }) {
+export function TaskExamples({ tasks, links }: { tasks: TaskPage; links: BenchmarkLinks }) {
   const { t } = useTranslation();
   return (
     <div className={styles.tasks}>
-      {tasks.map(task => (
-        <LocaleLink key={task.id} className={styles.task} to={links.runs({ task: task.id })}>
-          <span className={clsx(styles.subject, 't-label')}><span className="t-mono c-faint">{task.id}</span>{task.title}</span>
-          <span className="t-small c-muted">{t('runs.tally', task.tally)}</span>
-          <span className="t-small"><PassRateText rate={task.passRate} /></span>
-          <span className={clsx(styles.action, 't-small')}>{t('benchmarkSite.run')}<GoArrowIcon /></span>
-        </LocaleLink>
+      {tasks.items.map(task => <TaskLink key={task.id} task={task} links={links} />)}
+      {tasks.total === 0 && <p className="t-small c-muted">{t('runs.noTasks')}</p>}
+      {tasks.items.length < tasks.total && <TextLink className={clsx(styles.more, 't-small')} to={links.runs()}>{t('benchmarkSite.allTasks')}</TextLink>}
+    </div>
+  );
+}
+
+export function TaskLink({ task, links }: { task: TaskSummary; links: BenchmarkLinks }) {
+  const { t } = useTranslation();
+  return (
+    <LocaleLink className={styles.task} to={links.runs({ task: task.id })}>
+      <span className={clsx(styles.subject, 't-label')}><span className="t-mono c-faint">{task.id}</span>{task.title}</span>
+      <span className="t-small c-muted">{t('runs.tally', task.tally)}</span>
+      <span className="t-small"><PassRateText rate={task.passRate} /></span>
+      <span className={clsx(styles.action, 't-small')}>{t('benchmarkSite.run')}<GoArrowIcon /></span>
+    </LocaleLink>
+  );
+}
+
+/** Keep the excerpt small enough for one comparison. The task link still leads to every attempt. */
+export function TaskRunExamples({ records, links }: { records: TaskRuns; links: BenchmarkLinks }) {
+  const { t } = useTranslation();
+  const task = records.task.id;
+  const attempts = records.combinations.flatMap(({ model, harness, runs }) => runs.map(run => ({ model, harness, run }))).slice(0, MAX_COMPARED_RUNS);
+  const compared = attempts.map(({ run }) => run.id);
+  return (
+    <div className={styles.tasks}>
+      <TaskLink task={records.task} links={links} />
+      {attempts.map(({ model, harness, run }) => (
+        <div className={styles.attempt} key={run.id}>
+          <CombinationLabel model={model} harness={harness} />
+          <span className={clsx(styles.action, 't-micro c-muted')}>
+            {t('runs.attempt', { attempt: run.attempt })}<OutcomeBadge outcome={run.outcome} />
+            {!run.counted && t('runs.omitted')}
+          </span>
+          <TextLink className="t-small" to={links.runs({ task, run: run.id, tab: 'grading' })}>{t('runs.tab.grading')}</TextLink>
+          <TextLink className="t-small" to={links.runs({ task, run: run.id, tab: 'trajectory' })}>{t('benchmarks.openTrajectory')}</TextLink>
+        </div>
       ))}
-      {tasks.length === 0 && <p className="t-small c-muted">{t('runs.noTasks')}</p>}
-      <TextLink className="t-small" to={links.runs()}>{t('benchmarkSite.allTasks')}</TextLink>
+      {compared.length > 1 && (
+        <TextLink className={clsx(styles.more, 't-small')} to={links.runs({ task, mode: 'compare', compared })}>{t('runs.mode.compare')}</TextLink>
+      )}
     </div>
   );
 }

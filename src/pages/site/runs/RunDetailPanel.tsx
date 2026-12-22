@@ -35,10 +35,10 @@ export function RunDetailPanel({ benchmarkId, runId, legend, view, onView }: {
       <div className={styles.content} role="tabpanel">
         <HuggingFaceBoundary resetKey={runId}>
           <Suspense fallback={<Loading />}>
-              <RunViewTab
-                run={run} tab={tab} view={view} legend={legend} legendKey={OUTCOME_LEGEND_KEY} source={source} onView={onView}
-                filePath={path => links.files(run.task.id, path)}
-              />
+            <RunViewTab
+              run={run} tab={tab} view={view} legend={legend} legendKey={OUTCOME_LEGEND_KEY} source={source} onView={onView}
+              filePath={path => links.files(run.task.id, path)}
+            />
           </Suspense>
         </HuggingFaceBoundary>
       </div>
