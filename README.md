@@ -126,6 +126,7 @@ public/data/
   - `initialReplayView` 选择从运行详情进入回放时的视图，默认为足迹（`footprint`）。也可选全局（`global`）或舞台（`stage`）。从这里进入舞台时会同时打开轨迹。
   - `constructionMonitor: true` 在中台开启构造看板。静态站从同目录的 `construction.json` 读取一次快照，格式见 `spec/data.tsp` 的 `ConstructionMonitorFile`。看板的每次运行在 `details` 中按运行编号索引，日志按尝试编号索引，事件编号从 1 开始递增。提交文件可用 `submission.eventIndex` 关联到具体步骤。接入实时服务时，由服务在 `ConsoleBenchmark` 中返回 `constructionMonitor: "live"` 开启轮询。
 - `tasks.json` 中的 `construction` 可提供完整构造矩阵，或按 `spec/console/construction-archive.tsp` 提供归档的提交、缺陷分组和流量。归档版本按记录顺序显示，`kind` 为 `restoreOnly` 的版本在分组详情中单列。历史流量可标记 `historical: true`，不计入当前版本的覆盖情况。
+- 任务的验证运行 `validations` 可附带 `evaluationId` 和 `archiveId`。在中台点版本号可查看完整版本和编号。版本历史由其他服务补全时，`revisionCount` 可记录版本总数，不能少于 `revisions` 已列出的版本数。
 - 运行因超时结束时可将 `metrics.endReason` 记为 `timedOut`。未记录的 `output.submission`、`output.finalReply`、`output.patchUrl`、`input.harness.toolDefinitionsUrl` 和 `grading.codeUrl` 可以省略。未记录提交与提交了空改动分开显示。检查项没有源码或评分文件时可省略 `path`，提供了路径时必须能在任务文件清单中找到。
 - 工具输出被截断时，可在 ATIF 观测结果的 `extra` 中记录 `truncated: true`。同时提供 `recorded_characters` 和 `model_visible_characters` 时，轨迹详情会显示记录的字符总数和模型收到的字符数。
 - 中台的评分页可以逐条检查流量。完整评分用 `grading.traffic.classes[].inputs`，只有样例时可在 `run.json` 中提供 `trafficSamples`。请求可以附带参数和调用链（`calls`），各调用的 `source` 指向实际执行的源码范围。响应可以附带 HTTP 状态码，未记录响应时用 `recorded: false`。

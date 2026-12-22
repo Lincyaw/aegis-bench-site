@@ -728,6 +728,8 @@ export const consoleEn: ConsoleMessages = {
       reviewed: '{{reviewed}} of {{failed}} reviewed',
       noFailure: 'No failures',
       validations: 'Validation runs',
+      evaluationId: 'Evaluation #{{id}}',
+      archiveId: 'Archive #{{id}}',
       expectation: 'Expected outcome',
       excluded: '{{outcome}} · Excluded',
       actual: 'Actual outcome',

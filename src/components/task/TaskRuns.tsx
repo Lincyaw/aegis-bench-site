@@ -7,7 +7,7 @@ import { dateTimeOf } from '../../i18n/locales';
 import { LocaleLink } from '../../i18n/LocaleRouting';
 import { consoleRunPath } from '../../routes/consoleRuns';
 import { Tag } from '../../ui/content';
-import { InfoHint } from '../../ui/hint';
+import { InfoHint, ToggleHint } from '../../ui/hint';
 import table from '../../ui/table.module.css';
 import { ModelLabel } from '../model/ModelBadge';
 import { PassRate } from '../result/PassRate';
@@ -54,10 +54,21 @@ export function EntrantRunsRow({ benchmarkId, entrant }: { benchmarkId: string; 
   );
 }
 
-export function ValidationRow({ run }: { run: ValidationRun }) {
+const VERSION_PREFIX_LENGTH = 12;
+
+/** A task may be validated more than once by the same agent. */
+export function ValidationRows({ runs }: { runs: ValidationRun[] }) {
+  return runs.map(run => (
+    <ValidationRow key={[run.agent, run.version, run.finishedAt, run.evaluationId, run.archiveId].join('/')} run={run} />
+  ));
+}
+
+function ValidationRow({ run }: { run: ValidationRun }) {
   const { t } = useTranslation();
   const locale = useLocale();
   const agent = t(`console.task.runs.agent.${run.agent}`);
+  const more = run.version.length > VERSION_PREFIX_LENGTH || run.evaluationId !== undefined || run.archiveId !== undefined;
+  const version = run.version.length > VERSION_PREFIX_LENGTH ? `${run.version.slice(0, VERSION_PREFIX_LENGTH)}…` : run.version;
   return (
     <li className={styles.validation}>
       <span className={styles.validationAgent}>
@@ -73,7 +84,16 @@ export function ValidationRow({ run }: { run: ValidationRun }) {
         <OutcomeBadge outcome={run.outcome} />
       </span>
       <Tag dashed={!run.expected}>{run.expected ? t('console.task.runs.expected') : t('console.task.runs.unexpected')}</Tag>
-      <span className="t-mono c-faint">{run.version} · {dateTimeOf(locale, run.finishedAt)}</span>
+      <span className="t-mono c-faint">
+        {more ? <ToggleHint content={<>
+          <span className="t-mono">{run.version}</span>
+          {run.evaluationId !== undefined && <span>{t('console.task.runs.evaluationId', { id: run.evaluationId })}</span>}
+          {run.archiveId !== undefined && <span>{t('console.task.runs.archiveId', { id: run.archiveId })}</span>}
+        </>}>
+          <button type="button">{version}{run.archiveId !== undefined && ` · #${run.archiveId}`}</button>
+        </ToggleHint> : version}
+        {' · '}{dateTimeOf(locale, run.finishedAt)}
+      </span>
     </li>
   );
 }

@@ -298,8 +298,12 @@ model TaskRecord {
   /** The tags the task puts on its files, of the kinds benchmark.json declares */
   fileTags?: FileTagRecord[];
 
-  /** Every version the task went through, newest first; the first is the current one */
+  /** Recorded versions, newest first. The first is the current version. */
   revisions: RevisionRecord[];
+
+  /** Total number of versions when a separate source supplies the rest of the history. */
+  @minValue(0)
+  revisionCount?: int32;
 
   validations: ValidationRun[];
 

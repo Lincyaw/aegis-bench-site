@@ -724,6 +724,8 @@ export const consoleZh = {
       reviewed: '{{reviewed}} / {{failed}} 已复核',
       noFailure: '无失败',
       validations: '验证运行',
+      evaluationId: '评测编号 {{id}}',
+      archiveId: '归档编号 {{id}}',
       expectation: '预期结果',
       excluded: '{{outcome}} · 未计入',
       actual: '实际结果',

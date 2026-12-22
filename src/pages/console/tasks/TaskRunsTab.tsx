@@ -6,7 +6,7 @@ import { useTaskCheckResults, useTaskResults } from '../../../api/consoleClient'
 import { combinationKey } from '../../../api/constraints';
 import type { CombinationScope, ConsoleTaskDetail } from '../../../api/types';
 import { OUTCOME_LEGEND_KEY, OutcomeLegend } from '../../../components/run/OutcomeLegend';
-import { EntrantRunsTable, ValidationRow } from '../../../components/task/TaskRuns';
+import { EntrantRunsTable, ValidationRows } from '../../../components/task/TaskRuns';
 import { searchOf } from '../../../routes/address';
 import { consoleRunsPath } from '../../../routes/consoleRuns';
 import { TASK_PAGE_PARAMS, TASK_RUN_VIEWS, type TaskPageView } from '../../../routes/consoleTasks';
@@ -47,7 +47,7 @@ export function EntrantRuns({ task, scope }: { task: ConsoleTaskDetail; scope: C
       <EntrantRunsTable benchmarkId={task.benchmark.id} entrants={results.entrants} />
       <section className={clsx(content.panel, styles.panel)}>
         <HintedHeading rank="h2" className="t-heading" title={t('console.task.runs.validations')} about={t('console.task.runs.validationsNote')} />
-        <ul className={styles.validations}>{results.validations.map(run => <ValidationRow key={run.agent} run={run} />)}</ul>
+        <ul className={styles.validations}><ValidationRows runs={results.validations} /></ul>
       </section>
     </>
   );

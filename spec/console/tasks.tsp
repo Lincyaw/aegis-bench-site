@@ -170,6 +170,8 @@ model ValidationRun {
 
   version: string;
   finishedAt: utcDateTime;
+  evaluationId?: safeint;
+  archiveId?: safeint;
 }
 
 model TaskResults {
@@ -443,7 +445,7 @@ interface ConsoleTasks {
   /** The runs on the task of each combination a scope keeps to, and the runs that check the task itself */
   @get
   @route("/{taskId}/results")
-  results(@path benchmarkId: string, @path taskId: string, ...CombinationScopeQuery, ...LanguageHeader): Localized<TaskResults> | SignInRequiredError | NotFoundError;
+  results(@path benchmarkId: string, @path taskId: string, ...CombinationScopeQuery, ...LanguageHeader): Localized<TaskResults> | SignInRequiredError | NotFoundError | DisplayUnavailableError;
 
   /** Each check against each combination a scope keeps to */
   @get

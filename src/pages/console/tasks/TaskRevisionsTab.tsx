@@ -8,7 +8,7 @@ import { HuggingFaceBoundary } from '../../../components/run/HuggingFace';
 import { TaskLineageGraph } from '../../../components/task/TaskLineageGraph';
 import { RevisionFileList, TaskRevisionComparisonTable } from '../../../components/task/TaskRevisionComparison';
 import { TaskRevisionList } from '../../../components/task/TaskRevisionList';
-import { ValidationRow } from '../../../components/task/TaskRuns';
+import { ValidationRows } from '../../../components/task/TaskRuns';
 import { searchOf } from '../../../routes/address';
 import { consoleRunPath } from '../../../routes/consoleRuns';
 import { REVISION_CHANGE_DETAIL, TASK_PAGE_PARAMS, TASK_REVISION_VIEWS, consoleTaskPath, type TaskPageView } from '../../../routes/consoleTasks';
@@ -93,7 +93,7 @@ function VersionValidation({ benchmarkId, target }: { benchmarkId: string; targe
   return <section className={styles.section}>
     <HintedHeading rank="h2" className="t-heading" title={t('console.task.runs.validations')} about={t('console.task.runs.validationsNote')} />
     {validations.length > 0
-      ? <ul className={styles.validations}>{validations.map(run => <ValidationRow key={run.agent} run={run} />)}</ul>
+      ? <ul className={styles.validations}><ValidationRows runs={validations} /></ul>
       : <p className="t-small c-muted">{t('console.task.revisions.noValidations')}</p>}
   </section>;
 }
