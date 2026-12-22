@@ -27,6 +27,10 @@ export interface OutputBlockProps {
 export function SubmittedFiles({ run, file: opened, onFile }: OutputBlockProps) {
   const { t } = useTranslation();
   const { submission, patchUrl } = run.output;
+  if (!submission) {
+    return patchUrl ? <TextLink className="t-micro" href={patchUrl}>{t('runs.output.downloadPatch')}</TextLink>
+      : <p className="t-small c-muted">{t('runs.output.noSubmission')}</p>;
+  }
   return (
     <DetailSection title={t('runs.output.submission')} about={t('runs.output.note')} aside={t('runs.output.submissionAside', { attempt: submission.attempt, step: submission.step, count: submission.files.length })}>
       <ul className={styles.files}>
@@ -44,7 +48,7 @@ export function SubmittedFiles({ run, file: opened, onFile }: OutputBlockProps) 
           );
         })}
       </ul>
-      <TextLink className="t-micro" href={patchUrl}>{t('runs.output.downloadPatch')}</TextLink>
+      {patchUrl && <TextLink className="t-micro" href={patchUrl}>{t('runs.output.downloadPatch')}</TextLink>}
     </DetailSection>
   );
 }
@@ -52,7 +56,7 @@ export function SubmittedFiles({ run, file: opened, onFile }: OutputBlockProps) 
 /** A changed file's diff, or a note that the patch to download holds it. */
 export function FilePatch({ run, path }: { run: RunDetail; path: string }) {
   const { t } = useTranslation();
-  const file = run.output.submission.files.find(candidate => candidate.path === path);
+  const file = run.output.submission?.files.find(candidate => candidate.path === path);
   if (!file) {
     throw new Error(`run ${run.id} changed no file ${path}`);
   }
@@ -64,6 +68,9 @@ export function FinalReply({ run, onStep, file }: OutputBlockProps) {
   const squeezed = useDetailLayout() === 'split' && file !== undefined;
   const { t } = useTranslation();
   const { finalReply } = run.output;
+  if (!finalReply) {
+    return <p className="t-small c-muted">{t('runs.output.noReply')}</p>;
+  }
   return (
     <DetailSection title={t('runs.output.finalReply')} aside={t('runs.step', { step: finalReply.step })}>
       <div className={content.panel}>{squeezed ? <ClampedText className="t-body">{finalReply.text}</ClampedText> : <p className="t-body">{finalReply.text}</p>}</div>

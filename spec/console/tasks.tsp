@@ -125,7 +125,7 @@ model TaskCheck {
   /** Number of judge samples whose median decides a model-review check */
   samples?: int32;
 
-  code: CheckCode;
+  code?: CheckCode;
 }
 
 model TaskGrading {

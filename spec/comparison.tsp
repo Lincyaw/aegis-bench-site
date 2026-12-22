@@ -87,7 +87,7 @@ model ComparedRun {
   passCount: int32;
 
   /** The last submission, which the grading judged, and how much it changed */
-  submission: {
+  submission?: {
     attempt: int32;
     step: int32;
 
@@ -100,7 +100,7 @@ model ComparedRun {
     deletions: int32;
   };
 
-  finalReply: {
+  finalReply?: {
     step: int32;
     text: string;
   };
@@ -140,8 +140,7 @@ model ComparedFile {
   changes: RunFileChange[];
 
   /**
-   * Whether the runs differ on the file: some left it unchanged, or their changes are not all the same. Absent when it
-   * cannot be told: every run changed the file by the same line counts and some run's patch is not recorded.
+   * Whether the runs differ on the file. Absent if no difference is proven and a submission or patch is missing.
    */
   differs?: boolean;
 }

@@ -130,12 +130,16 @@ export async function taskGradingOf(benchmarkId: string, task: TaskRecord): Prom
   return {
     passRule: record.passRule,
     checks: await Promise.all(task.checks.map(async check => {
+      const { id, title, method, samples } = check;
+      if (check.path === undefined) {
+        return { id, title, method, samples };
+      }
       const file = task.files.find(candidate => candidate.path === check.path);
       if (!file) {
         throw new Error(`check ${check.id} of ${task.id} names ${check.path}, which the task's files do not list`);
       }
       return {
-        id: check.id, title: check.title, method: check.method, ...(check.samples && { samples: check.samples }),
+        id, title, method, samples,
         code: { path: check.path, source: await readTaskFile(record, task.id, file) },
       };
     })),

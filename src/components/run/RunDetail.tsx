@@ -79,8 +79,8 @@ export function InputTab({ run, filePath }: { run: RunDetail; filePath: TaskFile
       <DetailSection title={t('runs.input.environment')}>
         <FactList layout="rows" facts={input.environment} />
       </DetailSection>
-      <DetailSection title={t('runs.input.harness')} about={t('runs.input.harnessNote')} aside={`${input.harness.name} · v${input.harness.version}`}>
-        <TextLink className="t-micro" href={input.harness.toolDefinitionsUrl}>{t('runs.input.toolDefinitions')}</TextLink>
+      <DetailSection title={t('runs.input.harness')} about={input.harness.toolDefinitionsUrl && t('runs.input.harnessNote')} aside={`${input.harness.name} · v${input.harness.version}`}>
+        {input.harness.toolDefinitionsUrl && <TextLink className="t-micro" href={input.harness.toolDefinitionsUrl}>{t('runs.input.toolDefinitions')}</TextLink>}
       </DetailSection>
     </>
   );
@@ -95,7 +95,7 @@ export function OutputTab({ run, onStep, file, onFile }: OutputBlockProps) {
   return (
     <DetailSplit
       title={<span className="t-mono">{file}</span>} onClose={() => onFile(undefined)}
-      detail={file === undefined ? undefined : <FilePatch run={run} path={file} />}
+      detail={file === undefined || !run.output.submission ? undefined : <FilePatch run={run} path={file} />}
       list={(
         <div className={styles.output}>
           {run.outputBlocks.map(block => {
@@ -150,7 +150,7 @@ export function ChecksGrading({ run, filePath, check, onCheck }: GradingBlockPro
             setOnlyFailed(!onlyFailed);
           }}>{t('runs.grading.onlyFailed')}</ToggleChip>
         )}
-        <TextLink className="t-micro" href={grading.codeUrl}>{t('runs.grading.downloadCode')}</TextLink>
+        {grading.codeUrl && <TextLink className="t-micro" href={grading.codeUrl}>{t('runs.grading.downloadCode')}</TextLink>}
       </div>
       <DetailSplit
         title={chosen && <><span className="t-mono c-faint">{chosen.id}</span> {chosen.title}</>} onClose={() => onCheck(undefined)}

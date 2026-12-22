@@ -120,7 +120,7 @@ export function TaskGradingDetail({ grading, points, open, onOpen }: {
   const [search, setSearch] = useState('');
   const requirements = new Map(points.map(point => [point.checkId, point.requirement]));
   const filtered = grading.checks.filter(check => includesCheck(search, check.id, check.title, requirements.get(check.id) ?? ''));
-  const chosen = filtered.find(check => check.id === open);
+  const chosen = filtered.find(check => check.id === open && check.code);
   return (
     <div className={styles.columns}>
       <div className={styles.main}>
@@ -137,10 +137,10 @@ export function TaskGradingDetail({ grading, points, open, onOpen }: {
             list={(
               <ul className={styles.checks}>
                 {filtered.map(check => {
-                  const current = check.id === open;
+                  const current = check === chosen;
                   return (
                     <li key={check.id}>
-                      <button type="button" className={styles.check} aria-expanded={current} onClick={() => onOpen(current ? undefined : check.id)}>
+                      <button type="button" className={styles.check} disabled={!check.code} aria-expanded={current} onClick={() => onOpen(current ? undefined : check.id)}>
                         <span className="t-mono c-faint">{check.id}</span>
                         <span className="t-small">{check.title}</span>
                         <span className={styles.checkMeta}>
@@ -169,6 +169,9 @@ export function TaskGradingDetail({ grading, points, open, onOpen }: {
 
 /** The code a check runs, numbered and coloured by its language. */
 function CheckCode({ check }: { check: TaskGrading['checks'][number] }) {
+  if (!check.code) {
+    return null;
+  }
   return (
     <>
       <span className="t-mono c-muted">{check.code.path}</span>

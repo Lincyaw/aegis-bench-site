@@ -123,7 +123,8 @@ export function checkIndexes(catalog: Catalog, benchmark: BenchmarkIndexes, dire
   expect(tagKinds.size === (record.fileTagKinds?.length ?? 0), at('benchmark.json'), 'a file tag kind id appears twice');
   for (const task of tasks) {
     const paths = new Set(task.files.map(file => file.path));
-    task.checks.filter(check => !paths.has(check.path)).forEach(check => expect(false, at('tasks.json'), `${task.id} check ${check.id} names ${check.path}, which its files do not list`));
+    task.checks.filter(check => check.path !== undefined && !paths.has(check.path))
+      .forEach(check => expect(false, at('tasks.json'), `${task.id} check ${check.id} names ${check.path}, which its files do not list`));
     expect(task.revisions[0]?.version === task.version, at('tasks.json'), `${task.id} is at version ${task.version}, which is not the first of its revisions`);
     for (const tag of task.fileTags ?? []) {
       expect(tagKinds.has(tag.kind), at('tasks.json'), `${task.id} tags its files with kind ${tag.kind}, which benchmark.json does not declare`);

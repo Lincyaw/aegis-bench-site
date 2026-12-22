@@ -306,10 +306,10 @@ model TaskRecord {
   withoutWorld?: boolean;
 }
 
-/** A check of the task's grading, with the path of its code (or, for a model review, its rubric) in the task's directory. */
+/** A check of the task's grading, with a path when its code or rubric is present in the task's directory. */
 model CheckRecord {
   ...OmitProperties<GradingCheck, "passed" | "code" | "observed">;
-  path: string;
+  path?: string;
 }
 
 model TaskFileRecord {

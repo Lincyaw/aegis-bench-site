@@ -1,4 +1,5 @@
 import { clsx } from 'clsx';
+import { useTranslation } from 'react-i18next';
 import type { TimelineMark, TrajectoryStep } from '../../api/types';
 import { languageOf } from '../../ui/highlight';
 import { NodeId, PathText } from '../../ui/name';
@@ -30,6 +31,7 @@ interface Rendering {
 
 /** A step's row: its step_id, source, each tool call's function_name and the first line of its message; the server's mark colours a submission's calls. */
 export function AtifStepSummary({ step, mark }: { step: TrajectoryStep; mark?: TimelineMark }) {
+  const { t } = useTranslation();
   return (
     <span className={styles.summary}>
       <span className={clsx(styles.id, 't-mono c-faint')}>{step.step_id}</span>
@@ -41,6 +43,7 @@ export function AtifStepSummary({ step, mark }: { step: TrajectoryStep; mark?: T
           ))}
         </span>
       ) : null}
+      {step.observation?.results.some(result => result.extra?.truncated === true) && <span className="t-micro c-muted">{t('runs.truncated')}</span>}
       <span className={clsx(styles.message, 't-small')}>{textOf(step.message).split('\n')[0]}</span>
     </span>
   );

@@ -29,8 +29,10 @@
 .rows { border-top: var(--rule-hairline); }
 .rows > div { display: grid; grid-template-columns: 12.5rem 1fr; gap: var(--space-4); padding: var(--space-3) 0; border-bottom: var(--rule-hairline); }
 
-.inline { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-6); }
-.inline > div { display: flex; align-items: baseline; gap: var(--space-2); }
+.inline { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-6); min-width: 0; }
+.inline > div { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; }
+.inline dt { flex: none; }
+.inline dd { min-width: 0; overflow-wrap: anywhere; }
 
 .loading { padding: var(--space-10) 0; }
 

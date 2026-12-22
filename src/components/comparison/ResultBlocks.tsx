@@ -27,11 +27,11 @@ export function FileChanges({ comparison, expanded, onExpand }: BlockProps) {
         aside={<span className="t-micro c-muted">{t('compare.affectedFiles', { count: files.length })}</span>}>
         {runs.map(({ id, submission }) => (
           <Cell key={id}>
-            <span className={styles.figures}>
+            {submission ? <span className={styles.figures}>
               <RunNumeral numeral={numeralOf(comparison, id)} />
               <ChangeSize additions={submission.additions} deletions={submission.deletions} />
               <span className="t-small c-muted">{t('compare.files', { count: submission.changedFiles })}</span>
-            </span>
+            </span> : <span className="t-small c-muted">{t('runs.output.noSubmission')}</span>}
           </Cell>
         ))}
       </BlockHead>
@@ -50,12 +50,14 @@ export function FileChanges({ comparison, expanded, onExpand }: BlockProps) {
                       {change.sameAs && <SameAsTag numeral={numeralOf(comparison, change.sameAs)} />}
                     </span>
                   </Cell>
-                ) : <Cell key={run.id} tone="empty"><span className="t-small">{t('compare.unchanged')}</span></Cell>;
+                ) : <Cell key={run.id} tone="empty"><span className="t-small">{t(run.submission ? 'compare.unchanged' : 'runs.output.noSubmission')}</span></Cell>;
               })}
             </ItemRow>
             {open && (
               <ExpansionRow>
-                {runs.map(run => <ChangeDiff key={run.id} comparison={comparison} path={file.path} change={file.changes.find(candidate => candidate.runId === run.id)} />)}
+                {runs.map(run => run.submission
+                  ? <ChangeDiff key={run.id} comparison={comparison} path={file.path} change={file.changes.find(candidate => candidate.runId === run.id)} />
+                  : <Cell key={run.id} tone="empty"><span className="t-small">{t('runs.output.noSubmission')}</span></Cell>)}
               </ExpansionRow>
             )}
           </Fragment>
@@ -204,8 +206,10 @@ export function Reply({ comparison, expanded, onExpand }: BlockProps) {
   return (
     <BlockHead title={t('compare.blocks.reply.title')} hint={t('compare.blocks.reply.hint')} aside={toggle}>
       {comparison.runs.map(run => <Cell key={run.id}>
-        <span className="t-micro c-muted">{numeralOf(comparison, run.id)} · {t('runs.step', { step: run.finalReply.step })}</span>
-        <p className={clsx(styles.reply, !open && styles.clamped)}>{run.finalReply.text}</p>
+        {run.finalReply ? <>
+          <span className="t-micro c-muted">{numeralOf(comparison, run.id)} · {t('runs.step', { step: run.finalReply.step })}</span>
+          <p className={clsx(styles.reply, !open && styles.clamped)}>{run.finalReply.text}</p>
+        </> : <span className="t-small c-muted">{t('runs.output.noReply')}</span>}
       </Cell>)}
     </BlockHead>
   );

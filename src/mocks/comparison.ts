@@ -30,14 +30,14 @@ export function annotationCategoriesOf(record: BenchmarkFile, locale: Locale): A
 
 export function comparedRunOf(record: BenchmarkFile, { fact, run, trajectory, annotations }: RunRecords, locale: Locale): ComparedRun {
   const huggingFaceUrl = huggingFacePageOf(record, runDirectoryOf(fact.id));
-  const { attempt, step, files } = run.output.submission;
+  const { submission } = run.output;
   return {
     id: fact.id, model: modelRef(fact.modelId, locale), harness: harnessRef(fact.harnessId, locale), attempt: fact.attempt, outcome: fact.outcome,
     metrics: { steps: fact.steps, ...run.metrics, cost: costOf(record.id, fact.cost) }, passCount: run.grading.passCount,
     performance: performanceOf(fact, run), decisions: run.decisions,
-    submission: {
-      attempt, step, changedFiles: files.length,
-      additions: files.reduce((sum, file) => sum + file.additions, 0), deletions: files.reduce((sum, file) => sum + file.deletions, 0),
+    submission: submission && {
+      attempt: submission.attempt, step: submission.step, changedFiles: submission.files.length,
+      additions: submission.files.reduce((sum, file) => sum + file.additions, 0), deletions: submission.files.reduce((sum, file) => sum + file.deletions, 0),
     },
     finalReply: run.output.finalReply,
     timeline: timelineOf(trajectory, record.changeTools), annotations,
@@ -52,22 +52,24 @@ export function comparedRunOf(record: BenchmarkFile, { fact, run, trajectory, an
  * identical change, and a file differs when a run left it alone or the changes are not all the same.
  */
 export function comparedFilesOf(records: RunRecords[]): ComparedFile[] {
-  const paths = [...new Set(records.flatMap(({ run }) => run.output.submission.files.map(file => file.path)))];
+  const submissions = records.flatMap(({ fact, run }) => run.output.submission ? [{ runId: fact.id, files: run.output.submission.files }] : []);
+  const paths = [...new Set(submissions.flatMap(({ files }) => files.map(file => file.path)))];
   return paths.map(path => {
-    const changes = records.flatMap(({ fact, run }) => run.output.submission.files.filter(file => file.path === path).map(({ additions, deletions, patch }) => ({
-      runId: fact.id, additions, deletions, ...(patch && { patch }),
+    const changes = submissions.flatMap(({ runId, files }) => files.filter(file => file.path === path).map(({ additions, deletions, patch }) => ({
+      runId, additions, deletions, ...(patch && { patch }),
     })));
     const patchOf = (change: (typeof changes)[number]) => change.patch && JSON.stringify(change.patch);
     const countsOf = (change: (typeof changes)[number]) => `${change.additions} ${change.deletions}`;
     const patches = changes.map(patchOf);
-    const differs = changes.length < records.length || new Set(changes.map(countsOf)).size > 1 || new Set(patches.filter(patch => patch !== undefined)).size > 1;
+    const differs = changes.length < submissions.length || new Set(changes.map(countsOf)).size > 1 || new Set(patches.filter(patch => patch !== undefined)).size > 1;
+    const complete = submissions.length === records.length && patches.every(patch => patch !== undefined);
     return {
       path,
       changes: changes.map((change, index) => {
         const same = changes.slice(0, index).find(earlier => patchOf(earlier) !== undefined && patchOf(earlier) === patchOf(change) && countsOf(earlier) === countsOf(change));
         return { ...change, ...(same && { sameAs: same.runId }) };
       }),
-      ...((differs || patches.every(patch => patch !== undefined)) && { differs }),
+      ...((differs || complete) && { differs }),
     };
   });
 }

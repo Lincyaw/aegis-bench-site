@@ -1,4 +1,6 @@
 import { useTranslation } from 'react-i18next';
+import { useLocale } from '../../i18n/localeContext';
+import { groupedNumber } from '../../i18n/locales';
 import { TRAJECTORY_PAGE_SIZE, trajectoryPageStartOf } from '../../routes/runRecords';
 import { CopyButton } from '../../ui/controls';
 import { AtifFields } from './AtifStep';
@@ -16,8 +18,20 @@ function useStepRecord(source: TrajectorySource, stepId: number) {
 
 /** A step as the trajectory records it, every field under its own name, read from the page of steps that holds it. */
 export function StepRecord({ source, stepId }: { source: TrajectorySource; stepId: number }) {
+  const { t } = useTranslation();
+  const locale = useLocale();
   const { step, agent } = useStepRecord(source, stepId);
-  return <AtifFields record={step} agent={agent} />;
+  return <>
+    {step.observation?.results.map(({ extra }, index) => {
+      if (extra?.truncated !== true || typeof extra.model_visible_characters !== 'number' || typeof extra.recorded_characters !== 'number') {
+        return null;
+      }
+      return <p key={index} className="t-small c-muted">{t('runs.truncatedOutput', {
+        visible: groupedNumber(locale, extra.model_visible_characters), recorded: groupedNumber(locale, extra.recorded_characters),
+      })}</p>;
+    })}
+    <AtifFields record={step} agent={agent} />
+  </>;
 }
 
 /** A span has no tool-call identifier. Keep each call's own id beside its arguments when a step has several. */

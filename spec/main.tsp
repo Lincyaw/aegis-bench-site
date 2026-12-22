@@ -422,6 +422,9 @@ enum RunEndReason {
   /** The harness ended the run when the agent had used its budget, such as its output tokens or its time */
   budgetExhausted,
 
+  /** The runner stopped the attempt when the time limit elapsed. */
+  timedOut,
+
   /** The agent stopped working before its budget ran out, and the harness asked it to go on as often as it allows */
   agentStopped,
 }
@@ -429,7 +432,7 @@ enum RunEndReason {
 model HarnessInfo {
   ...HarnessRef;
   version: string;
-  toolDefinitionsUrl: url;
+  toolDefinitionsUrl?: url;
 }
 
 /** Everything the model received; identical for every run of the task. */
@@ -479,17 +482,17 @@ enum RunOutputBlock {
 
 /** What the agent produced: its last submission, its final reply and the files the task asks for. */
 model RunOutput {
-  submission: {
+  submission?: {
     attempt: int32;
     step: int32;
     files: FileChange[];
   };
-  finalReply: {
+  finalReply?: {
     step: int32;
     text: string;
   };
   artifacts: Artifact[];
-  patchUrl: url;
+  patchUrl?: url;
 }
 
 /**
@@ -535,7 +538,7 @@ model RunGrading {
   checks: GradingCheck[];
   passCount: int32;
   total: int32;
-  codeUrl: url;
+  codeUrl?: url;
 
   /** The submission on each traffic class of the task, for a benchmark whose tasks are graded by traffic */
   traffic?: TrafficGrading;
