@@ -1,0 +1,19 @@
+<Hero title="在现有代码库中实现新功能" summary="智能体要给账本工具增加 JSON 输出，同时保留原来的表格格式。两次运行采用相同的任务和框架，隐藏测试检验它们提交的改动。">
+  <Trajectory run="bench-e.task-001.yi-x.1" />
+</Hero>
+
+## 任务与运行
+
+<TaskRuns task="task-001" />
+
+## 评估方式
+
+<Flow>
+  <Step title="实现需求">智能体读取需求和代码，在隔离环境中修改仓库并运行测试。</Step>
+  <Step title="提交改动">智能体提交代码和说明文件 report.json，每次运行只能提交一次。</Step>
+  <Step title="验证功能">评测框架在全新环境中检查 JSON 输出、原有表格和测试文件。全部检查通过才计为通过。</Step>
+</Flow>
+
+## 排行榜
+
+<Leaderboard />

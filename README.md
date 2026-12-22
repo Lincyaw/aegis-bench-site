@@ -34,10 +34,48 @@ mock 的 service worker 只能在 HTTPS 或 localhost 下运行。从别的机�
 | `spec/atif.tsp` | 运行轨迹的格式，ATIF-v1.8，按 Harbor 的参考模型（`harbor.models.trajectories`）声明 |
 | `spec/data.tsp` | 数据目录里每种文件的格式，生成发布用的 JSON Schema 和 mock 的类型 |
 | `src/` | 站点代码，按层分目录：设计系统 `ui`、业务组件 `components`、地址 `routes`、对外站点与中台的页面 `pages`；各层的职责和依赖方向见工程规范 |
-| `content/` | 各评测基准的介绍页与研究报告（MD/MDX） |
+| `content/` | 各评测基准的介绍页、独立首页与研究报告（MD/MDX） |
 | `public/data/` | mock 服务端读取的评测记录：评测基准、任务、运行、轨迹、轨迹分析与发布记录 |
 | `scripts/` | 仓库自带的检查脚本（译文、数据）与本地 mock 服务 |
 | `examples/` | 接入示例：Bench E 数据的离线生成程序，演示怎样从代码推出世界和足迹（见「接入新的评测基准」） |
+
+## 单个评测基准的独立入口
+
+同一个站点可以分别宣传已发布的评测基准。聚合站保留原有的 `/benchmarks/<id>` 介绍页，页首的独立首页链接可进入该基准。独立导航中点击基准名回到它的首页，点击 Aegis Bench 标识回到综合站。复制链接按钮保留当前语言、筛选、任务、运行和选中的轨迹步骤。
+
+| 页面 | 站内路径 | 示例 |
+|---|---|---|
+| 独立首页 | `/b/<id>/` | [Bench D](https://profile.aoyangfang.top/aegis-bench-site/b/bench-d/) · [Bench E](https://profile.aoyangfang.top/aegis-bench-site/b/bench-e/) |
+| 任务与运行 | `/b/<id>/runs/` | [查看某次运行的第 3 步](https://profile.aoyangfang.top/aegis-bench-site/b/bench-e/runs/?task=task-001&run=bench-e.task-001.yi-x.1&tab=trajectory&step=3) |
+| 排行榜 | `/b/<id>/leaderboard/` | [Bench D 排行榜](https://profile.aoyangfang.top/aegis-bench-site/b/bench-d/leaderboard/) |
+
+英文路径前加 `/en`。以上路径均相对于站点的部署目录。构建时会为这些入口生成静态 HTML，分享预览采用基准名称和当前发布版本的对应语言摘要。没有发布记录的基准不生成入口。
+
+### 编排独立首页
+
+在 `content/benchmarks/<id>/landing/` 下创建 `zh-CN.mdx` 或 `en.mdx`，按语言分别设置。每份文件控制整页正文，包括首屏。没有配置的语言使用基准简介、环节示意图和原有的同语言介绍页。修改内容后重新构建即可，无需修改路由或复制评测记录。
+
+例如，Bench E 把可点击的轨迹放在首屏，接着列出任务。下面的块可以调整顺序、删减，或替换为自己的 MDX 内容。
+
+```mdx
+<Hero title="在现有代码库中实现新功能">
+  <Trajectory run="bench-e.task-001.yi-x.1" from={1} />
+</Hero>
+
+## 任务与运行
+
+<TaskRuns task="task-001" />
+
+## 排行榜
+
+<Leaderboard top={3} />
+```
+
+- `Hero` 的 `title`、`summary` 分别默认为基准名和当前版本简介。可在其中放 `<Scene />`、轨迹或自己的内容，也可以省略整个 `Hero` 并用 Markdown 一级标题开篇。
+- `Tasks` 默认展示前 4 个任务，点击任务可查看该题的运行记录、评分、轨迹和同题对照。导航中的「任务与运行」始终提供完整列表。
+- `TaskRuns` 按任务编号展示该题的运行记录。首页最多显示一次同题对照容纳的运行数，每次运行都有评分和轨迹链接，点击任务可查看其余运行。
+- `Trajectory` 使用本基准已发布的运行编号，从 `from` 指定的步骤起展示最多 5 步，默认从第 1 步开始。每一步都能直达完整轨迹中的相应位置。
+- 还可使用 `Leaderboard`、`RecentRuns`、`RunCard`、`RunNumber`、`Citation` 和介绍页的其他内容块。可对照 [Bench D 首页](content/benchmarks/bench-d/landing/zh-CN.mdx) 和 [Bench E 首页](content/benchmarks/bench-e/landing/zh-CN.mdx)。
 
 ## 运行记录
 
@@ -181,7 +219,7 @@ public/data/
 站点没有后端：mock 服务端运行在浏览器的 service worker 里，直接读站点 `data/` 下的文件。接入一个评测基准只需要准备数据，不用改代码；数据检查通过后，本地运行 `npm run dev` 就能查看，推送到 main 就会发布。
 
 1. **准备数据。** 在 `public/data/catalog.json` 的 `benchmarks` 里加上评测基准的目录名，运行用到的模型和框架也要在其中登记，模型指明它的厂商；厂商写明品牌色，有标识的把单色 SVG 放在 `public/vendors/` 下并写明路径；再按上文「数据」一节的目录结构准备 `benchmarks/<评测基准>/` 下的文件。`hunts.json` 可以是空数组。尚未发布的基准可把 `releases.json` 写成空数组，中台仍可查看评测记录，公开接口不列出此基准。已有发布记录时必须恰好有一个当前版本。静态站会发布整个数据目录，未发布状态不能保护私有数据。每种文件的格式在 `spec/data.tsp` 中声明，也可以对照 `npm run gen` 生成的 JSON Schema `public/schema/data-files.json`。运行和任务文件多时可以放在 Hugging Face 上，见上文。
-2. **写介绍页。** 在 `content/benchmarks/<评测基准>/` 下放 `zh-CN.mdx` 和 `en.mdx`，对外站点的评测基准页以它为正文，可以照现有评测基准的写法。
+2. **写介绍页。** 在 `content/benchmarks/<评测基准>/` 下放 `zh-CN.mdx` 和 `en.mdx`，对外站点的评测基准页以它为正文。需要单独编排宣传内容时，另在 `landing/` 下写[独立首页](#编排独立首页)。
 3. **需要回放时**，在 `benchmark.json` 里声明 `worldLayers` 和 `blocks.replayPanel`，再用自己的离线程序生成每道任务的 `worlds/<任务>.json` 和每次运行的 `footprint.json`；侧栏显示指标、日志或调用链时，每次运行还要有 `signals.json`。下面的 Bench E 生成程序是一个完整的例子。
 4. **检查。** 运行 `npm run check:data`；放在 Hugging Face 上的数据用 `npm run check:data -- --hugging-face` 一并检查。
 5. **查看与发布。** `npm run dev` 在本地查看；推送到 main 后由 GitHub Actions 发布到 GitHub Pages。部署到别处时，用 `npm run build -- --base=/<路径>/` 构建，把 `dist/index.html` 复制为 `dist/404.html`（站内的深层地址才能直接打开），把 `public/data/` 复制为 `dist/data/`，再用任意静态服务器托管 `dist/`。service worker 只能在 HTTPS 或 localhost 下运行。

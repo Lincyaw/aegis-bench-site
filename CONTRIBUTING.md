@@ -67,6 +67,7 @@ mock 服务端的作用除了提供演示数据，还在于检验接口设计是
 ## 内容
 
 - 评测基准介绍页放在 `content/benchmarks/<评测基准 id>/<语言>.mdx`，研究报告放在 `content/reports/<slug>/<语言>.md` 或 `.mdx`。
+- 单个评测基准的独立首页可以在 `content/benchmarks/<评测基准 id>/landing/<语言>.mdx` 中自行编排，见 [README](README.md#编排独立首页)。共享的排行榜、任务和运行组件从当前入口取得跳转地址，保留读者所在的基准和语言。
 - presmium 文稿（`index.pmd` 和它的代码、图片）也放在 `content/` 下：整篇作为报告的放在 `content/reports/<slug>/`，旁边的 `report.json` 写日期和相关的模型、评测基准，标题和摘要取自文稿的 `title`、`description`；只供嵌入的放在 `content/presentations/<slug>/`。`content/` 是一个 presmium 工作区（`content/presmium.workspace.yaml`），文稿共用 `content/presmium-theme/` 的主题。`vite.config.ts` 用 `@lincyaw/presmium/vite` 把它构建到站点的 `<base>presmium/`，`npm run dev` 时保存原稿即重新构建；页面通过 iframe 显示文稿，状态经 `presmium:state` 和 `presmium:command` 两种消息往来，见 `src/components/presentation/PresentationFrame.tsx`。
 - 报告的 frontmatter 由 `src/articles/library.ts` 的 `ReportFrontmatter` 在加载时校验。
 - 需要为 Presmium 图表提供文字说明和数据表时，在 `report.json` 旁放 `handout.json`。以文稿小节的 ID 为键，填入印刷页码 `page`、正文说明 `summary` 和可选的 `table`。表格包含 `caption`、`rowLabel`、`columnLabel`、列名数组 `columns` 与行数组 `rows`。每行的 `label` 是行名，`values` 与列名逐一对应，使用和图表相同的数值及单位。网页把说明放在原图下，放映时可以在工具栏中查表。

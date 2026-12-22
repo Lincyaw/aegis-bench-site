@@ -1,0 +1,19 @@
+<Hero title="Adding a feature to an existing codebase" summary="An agent adds JSON output to a ledger tool while preserving the original table format. Two runs use the same task and harness. Hidden tests check the changes each agent submits.">
+  <Trajectory run="bench-e.task-001.yi-x.1" />
+</Hero>
+
+## Tasks and runs
+
+<TaskRuns task="task-001" />
+
+## Evaluation
+
+<Flow>
+  <Step title="Implement the feature">The agent reads the request and the code, edits the repository and runs tests in an isolated environment.</Step>
+  <Step title="Submit changes">The agent submits its changes and a report.json file. Each run allows one submission.</Step>
+  <Step title="Verify the result">The harness checks the JSON output, the original table and the test files in a clean environment. A run passes when every check passes.</Step>
+</Flow>
+
+## Leaderboard
+
+<Leaderboard />
