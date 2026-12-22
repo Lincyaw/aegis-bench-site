@@ -17,6 +17,7 @@
 | `src/api` | 由 spec 生成的 OpenAPI 文档与类型、模型类型（`types.ts`）、spec 声明的格式与上限（`constraints.ts`）、接口的错误（`errors.ts`）、接口路径（`server.ts`）、请求客户端（对外站点 `client.ts`，中台 `consoleClient.ts`） |
 | `src/mocks` | mock 服务端，实现接口声明的全部操作；数据目录的格式与读取在 `records.ts` |
 | `public/data` | mock 服务端读取的评测记录；构建不复制，预览服务器原地提供，发布时复制进站点 |
+| `framework`、`templates/benchmark` | 可独立安装的框架包声明和生成新仓库的模板。运行 `npm run create:benchmark -- <新目录> <基准编号>` 得到完整项目 |
 
 只按 props 渲染的函数组件放在 `components`，哪怕只有一个页面用它。组件要在内部按需取数据（例如点开一行才取那一行）时，由页面传入类型名为 `*Source` 的数据源对象，组件只通过 `source.useXxx(...)` 调用，不把 hook 单独作为 prop 传入。各层之间能引用什么，由 `.oxlintrc.json` 的 `no-restricted-imports` 检查。
 
@@ -68,6 +69,7 @@ mock 服务端的作用除了提供演示数据，还在于检验接口设计是
 
 - 评测基准介绍页放在 `content/benchmarks/<评测基准 id>/<语言>.mdx`，研究报告放在 `content/reports/<slug>/<语言>.md` 或 `.mdx`。
 - 单个评测基准的独立首页可以在 `content/benchmarks/<评测基准 id>/landing/<语言>.mdx` 中自行编排，见 [README](README.md#编排独立首页)。共享的排行榜、任务和运行组件从当前入口取得跳转地址，保留读者所在的基准和语言。
+- 独立仓库通过 `src/standalone.ts` 导出公共组件，通过 `scripts/standaloneVite.ts` 构建。它与综合站共用 `benchmarkRoutes`、`BenchmarkLanding` 和公开接口。更改导出时同步更新 `framework/` 的类型及包版本。构建独立站与生成模板都调用 `scripts/benchmarkData.ts` 选择当前版本的公开记录。发布流程会再从生成的仓库安装、构建一个[独立示例](https://profile.aoyangfang.top/aegis-bench-site/standalone/)。
 - presmium 文稿（`index.pmd` 和它的代码、图片）也放在 `content/` 下：整篇作为报告的放在 `content/reports/<slug>/`，旁边的 `report.json` 写日期和相关的模型、评测基准，标题和摘要取自文稿的 `title`、`description`；只供嵌入的放在 `content/presentations/<slug>/`。`content/` 是一个 presmium 工作区（`content/presmium.workspace.yaml`），文稿共用 `content/presmium-theme/` 的主题。`vite.config.ts` 用 `@lincyaw/presmium/vite` 把它构建到站点的 `<base>presmium/`，`npm run dev` 时保存原稿即重新构建；页面通过 iframe 显示文稿，状态经 `presmium:state` 和 `presmium:command` 两种消息往来，见 `src/components/presentation/PresentationFrame.tsx`。
 - 报告的 frontmatter 由 `src/articles/library.ts` 的 `ReportFrontmatter` 在加载时校验。
 - 需要为 Presmium 图表提供文字说明和数据表时，在 `report.json` 旁放 `handout.json`。以文稿小节的 ID 为键，填入印刷页码 `page`、正文说明 `summary` 和可选的 `table`。表格包含 `caption`、`rowLabel`、`columnLabel`、列名数组 `columns` 与行数组 `rows`。每行的 `label` 是行名，`values` 与列名逐一对应，使用和图表相同的数值及单位。网页把说明放在原图下，放映时可以在工具栏中查表。

@@ -4,6 +4,8 @@ Aegis Bench 的前端演示，包括对外站点和内部的评测中台。对�
 
 预览地址是 <https://profile.aoyangfang.top/aegis-bench-site/>。每次推送到 main，GitHub Actions 会重新构建并发布到 GitHub Pages（见 `.github/workflows/pages.yml`）；站点挂在仓库名的路径下，构建以这个路径为 base。mock 运行在 service worker 里，只能通过 HTTPS 访问。
 
+只发布一个评测基准时，可以[下载独立仓库模板](https://profile.aoyangfang.top/aegis-bench-site/downloads/benchmark-starter.zip)，也可以先看[单独构建的 Bench E 示例](https://profile.aoyangfang.top/aegis-bench-site/standalone/)。独立站可托管在自己的 GitHub 仓库、子路径或域名下。
+
 ## 运行
 
 ```bash
@@ -37,7 +39,46 @@ mock 的 service worker 只能在 HTTPS 或 localhost 下运行。从别的机�
 | `content/` | 各评测基准的介绍页、独立首页与研究报告（MD/MDX） |
 | `public/data/` | mock 服务端读取的评测记录：评测基准、任务、运行、轨迹、轨迹分析与发布记录 |
 | `scripts/` | 仓库自带的检查脚本（译文、数据）与本地 mock 服务 |
+| `framework/`、`templates/benchmark/` | 独立站框架的包声明与类型、生成独立仓库时使用的首页、配置和发布工作流 |
 | `examples/` | 接入示例：Bench E 数据的离线生成程序，演示怎样从代码推出世界和足迹（见「接入新的评测基准」） |
+
+## 一个评测基准一个仓库
+
+[下载模板](https://profile.aoyangfang.top/aegis-bench-site/downloads/benchmark-starter.zip)后解压，用 Node.js 26 在解压目录执行 `npm ci` 和 `npm run dev`。模板带有 Bench E 的公开示例、固定版本的框架包、依赖锁文件和 GitHub Pages 工作流。只需这个目录就能开发和部署。
+
+也可以从已准备好数据的本仓库生成一个新项目。下面的命令选择 `bench-e`，目标可以是新目录或刚初始化的空 Git 仓库。
+
+```bash
+npm ci
+npm run create:benchmark -- ../my-benchmark bench-e
+cd ../my-benchmark
+npm ci
+npm run dev
+```
+
+- 用 `benchmark.config.ts` 设置名称、图标、导航、分享摘要和综合站地址。删掉 `hubUrl` 即可隐藏回流链接。
+- 在 `landing/zh-CN.mdx` 和 `landing/en.mdx` 里编排整页，可分别使用内置内容块和 `components/` 下自己的 React 组件。只提供一种语言时会复用这份首页。
+- `data/` 只包含一个基准。导出和构建时只保留当前发布版本的组合、对应运行和公开任务文件。较大的记录可以留在固定提交的 Hugging Face 数据集中。发布前仍要核对任务、评分和轨迹原文是否允许公开。
+- 首页、运行记录、任务文件和排行榜分别在部署目录下的 `/`、`/runs/`、`/tasks/` 和 `/leaderboard/`。两种语言都能直接分享选中的文件、评分和[某一步轨迹](https://profile.aoyangfang.top/aegis-bench-site/standalone/runs/?task=task-001&run=bench-e.task-001.jia-x.1&tab=trajectory&step=3)。
+- 在新仓库的 **Settings → Pages → Source** 选择 **GitHub Actions**。提交生成目录的内容后推送到 `main` 即可发布。其他静态服务器可以直接托管 `npm run build` 生成的 `dist/`。子路径部署用 `npm run build -- --base=/my-benchmark/`。
+
+具体目录、组件用法和升级方式见[模板说明](templates/benchmark/README.md)。`templates/benchmark/` 是生成器的输入，下载包或上述命令生成的目录才包含依赖和数据。
+
+### 从综合站链接到独立仓库
+
+在综合站增加 `content/benchmarks/<id>/site.json`，即可在评测基准列表展示独立首页链接。只有这个文件也能接入。如果这个编号在综合站已有介绍页，页首的独立首页链接也会使用这里的地址。原先分享的 `/b/<id>/` 地址仍然有效。
+
+```json
+{
+  "name": "Bench E",
+  "url": {
+    "zh-CN": "https://example.org/bench-e/",
+    "en": "https://example.org/bench-e/en/"
+  }
+}
+```
+
+两种语言使用相同地址时，`url` 可以直接写成一个完整的 HTTP 或 HTTPS 网址。
 
 ## 单个评测基准的独立入口
 

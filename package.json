@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "create:benchmark": "tsx scripts/create-benchmark.ts",
     "lint": "oxlint --type-aware --deny-warnings",
     "lint:css": "stylelint \"src/**/*.css\"",
     "check:locale": "node scripts/check-locale.ts",
@@ -18,6 +19,7 @@
     "mock": "npm run gen && tsx scripts/mock-server.ts",
     "predev": "npm run gen",
     "prebuild": "npm run gen",
+    "precreate:benchmark": "npm run gen",
     "precheck": "npm run gen"
   },
   "dependencies": {
