@@ -40,8 +40,8 @@ import styles from './RunRecordsPage.module.css';
  * the chosen run, or the task's runs compared. By model: the combinations, then the chosen one's runs task by task and
  * the chosen run.
  */
-export function RunRecordsPage() {
-  const { benchmarkId = '' } = useParams();
+export function RunRecordsPage({ siteId }: { siteId?: string }) {
+  const { benchmarkId = siteId ?? '' } = useParams();
   const [search, setSearch] = useSearchParams();
   const narrow = useMediaQuery(NARROW_QUERY);
   const benchmark = useBenchmark(benchmarkId);

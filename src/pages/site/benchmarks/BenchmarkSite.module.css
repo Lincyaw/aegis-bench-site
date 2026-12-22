@@ -12,6 +12,7 @@
   backdrop-filter: blur(var(--blur-glass));
 }
 .name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.logo { width: var(--space-5); height: var(--space-5); object-fit: contain; vertical-align: middle; margin-inline-end: var(--space-2); }
 .header nav, .controls { flex: none; }
 .tabs { --tab-gap: var(--space-6); }
 .tab { display: flex; align-items: center; height: var(--nav-height); color: var(--text-muted); transition: color var(--duration-base); }
@@ -31,7 +32,7 @@
   .tabs { --tab-gap: var(--space-3); }
   .tab, .name { font: var(--type-small); }
   .name { font-weight: 600; }
-  .tab:first-child, .long { display: none; }
+  .overview, .long { display: none; }
   .short { display: inline; }
   .controls { gap: 0; }
   .network { margin-left: 0; padding-left: var(--space-1); border: 0; }
@@ -39,11 +40,19 @@
   .landing { --section-gap: var(--space-10); padding-top: var(--space-8); }
 }
 
+@media (max-width: 419px) {
+  .header { gap: var(--space-2); padding-inline: var(--space-2); }
+  .logo { margin-inline-end: var(--space-1); }
+}
+
 /* Below this width two text tabs and the language controls would leave no room for the name. */
 @media (max-width: 379px) {
-  .header { gap: var(--space-2); padding-inline: var(--space-2); }
   .tabs { --tab-gap: 0; }
   .tab { width: var(--control-medium); justify-content: center; }
   .tab > span { display: none; }
   .tab > svg { display: block; }
+}
+
+@media (max-width: 339px) {
+  .logo { display: none; }
 }

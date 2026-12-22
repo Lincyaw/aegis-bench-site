@@ -13,8 +13,8 @@ import { Breadcrumbs } from '../../../ui/navigation';
 import styles from './TaskFilesPage.module.css';
 
 /** The catalogue puts the task in the path. A benchmark's static file browser selects it by query. */
-export function TaskFilesPage() {
-  const { benchmarkId = '', taskId } = useParams();
+export function TaskFilesPage({ siteId }: { siteId?: string }) {
+  const { benchmarkId = siteId ?? '', taskId } = useParams();
   const [search] = useSearchParams();
   const benchmark = useBenchmark(benchmarkId);
   const links = useBenchmarkLinks(benchmark.id);

@@ -17,15 +17,9 @@ export const CONTACT_PATH = `${ABOUT_PATH}#${CONTACT_ANCHOR}`;
 
 /** The patterns the router matches on the site, each the path its builders write with the ids named. */
 const BENCHMARK_ROUTE = `${BENCHMARKS_PATH}/:benchmarkId`;
-const BENCHMARK_HOME = '/b/:benchmarkId';
-/** A benchmark's own public site, independent of the catalogue and the console. */
-export const BENCHMARK_SITE_ROUTES = {
-  benchmark: BENCHMARK_HOME,
-  runRecords: `${BENCHMARK_HOME}/runs`,
-  // Older links put the task in the path. Shared links now use the same directory index for every task.
-  taskFiles: `${BENCHMARK_HOME}/tasks/:taskId?`,
-  leaderboard: `${BENCHMARK_HOME}/leaderboard`,
-} as const;
+export const BENCHMARK_HOME = '/b/:benchmarkId';
+/** The same pages are mounted below a catalogue entry or at a dedicated site's root. */
+export const BENCHMARK_PAGES = { runRecords: 'runs', taskFiles: 'tasks', leaderboard: 'leaderboard' } as const;
 
 export const SITE_ROUTES = {
   benchmarks: BENCHMARKS_PATH,
@@ -42,13 +36,13 @@ export function benchmarkPath(benchmarkId: string): string {
   return generatePath(SITE_ROUTES.benchmark, { benchmarkId });
 }
 
-/** The trailing slash is the address served by a static host's directory index. */
-export function benchmarkHomePath(benchmarkId: string): string {
-  return `${generatePath(BENCHMARK_SITE_ROUTES.benchmark, { benchmarkId })}/`;
+/** With no catalogue prefix the deployment base is the home. Static directory indexes end in a slash. */
+export function benchmarkHomePath(benchmarkId?: string): string {
+  return benchmarkId === undefined ? '/' : `${generatePath(BENCHMARK_HOME, { benchmarkId })}/`;
 }
 
-export function benchmarkFilesPath(benchmarkId: string): string {
-  return `${generatePath(BENCHMARK_SITE_ROUTES.taskFiles, { benchmarkId, taskId: null })}/`;
+export function benchmarkFilesPath(benchmarkId?: string): string {
+  return `${benchmarkHomePath(benchmarkId)}${BENCHMARK_PAGES.taskFiles}/`;
 }
 
 /** The anchor of a stage's group on the benchmarks page. */

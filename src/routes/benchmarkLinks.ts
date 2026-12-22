@@ -1,8 +1,7 @@
-import { generatePath } from 'react-router-dom';
 import { pathWithSearch, searchOf } from './address';
 import { RUN_RECORDS_PARAMS, runRecordsPath, type RunRecordsQuery } from './runRecords';
 import {
-  BENCHMARK_SITE_ROUTES, LEADERBOARD_PARAMS, TASK_FILES_PARAMS, benchmarkFilesPath, benchmarkHomePath, benchmarkPath, leaderboardPath, modelPath, taskFilesPath,
+  BENCHMARK_PAGES, LEADERBOARD_PARAMS, TASK_FILES_PARAMS, benchmarkFilesPath, benchmarkHomePath, benchmarkPath, leaderboardPath, modelPath, taskFilesPath,
   type LeaderboardQuery,
 } from './site';
 import type { TableReadingView } from './tables';
@@ -28,13 +27,14 @@ export function catalogueLinks(benchmarkId: string): BenchmarkLinks {
   };
 }
 
-export function standaloneLinks(benchmarkId: string): BenchmarkLinks {
-  const records = `${generatePath(BENCHMARK_SITE_ROUTES.runRecords, { benchmarkId })}/`;
-  const board = `${generatePath(BENCHMARK_SITE_ROUTES.leaderboard, { benchmarkId })}/`;
+export function standaloneLinks(benchmarkId?: string): BenchmarkLinks {
+  const home = benchmarkHomePath(benchmarkId);
+  const records = `${home}${BENCHMARK_PAGES.runRecords}/`;
+  const board = `${home}${BENCHMARK_PAGES.leaderboard}/`;
   const leaderboard = (query: Partial<Omit<LeaderboardQuery, 'bench'>> = {}) => pathWithSearch(board, searchOf(LEADERBOARD_PARAMS, query));
   return {
     entry: 'standalone',
-    home: benchmarkHomePath(benchmarkId),
+    home,
     runs: (query = {}) => pathWithSearch(records, searchOf(RUN_RECORDS_PARAMS, query)),
     files: (task, path, reading) => pathWithSearch(benchmarkFilesPath(benchmarkId), searchOf(TASK_FILES_PARAMS, { ...reading, task, path })),
     leaderboard,

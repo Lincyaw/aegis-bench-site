@@ -1,0 +1,16 @@
+{
+  "name": "@aegis-bench/site",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Standalone benchmark pages, run records and trajectory viewer",
+  "exports": {
+    ".": { "types": "./index.d.ts", "import": "./index.js" },
+    "./vite": { "types": "./vite.d.ts", "import": "./vite.js" },
+    "./style.css": "./style.css"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "vite": "^8.0.0"
+  }
+}

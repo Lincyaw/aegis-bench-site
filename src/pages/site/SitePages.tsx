@@ -26,14 +26,14 @@ export function PendingPage() {
 }
 
 /** What a page shows when its data cannot be loaded or its address names nothing. */
-export function PageError() {
+export function PageError({ standalone = false }: { standalone?: boolean }) {
   const { t } = useTranslation();
   const error = useRouteError();
   return (
     <div className={clsx('page', styles.pending)} role="alert">
       <h1 className="t-display">{t('site.error')}</h1>
       <p className="t-lead c-muted">{error instanceof Error ? error.message : String(error)}</p>
-      <ButtonLink to={BENCHMARKS_PATH} variant="line">{t('site.toBenchmarks')}</ButtonLink>
+      <ButtonLink to={standalone ? '/' : BENCHMARKS_PATH} variant="line">{t(standalone ? 'benchmarkSite.overview' : 'site.toBenchmarks')}</ButtonLink>
     </div>
   );
 }
