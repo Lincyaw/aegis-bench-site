@@ -85,6 +85,7 @@ export function benchmarkSummary(benchmarkId: string, showing: BenchmarkShowing,
   const { record, tasks } = benchmarkOf(benchmarkId);
   const { scoring, blocks } = record;
   const filter = scoring?.filter;
+  const counts = [...new Set(showing.entries.map(entry => entry.runsPerTask))].sort((a, b) => a - b);
   return {
     ...(scoring && blocks.leaderboard && { scorecard: {
       version: scoring.version, simulated: scoring.simulated,
@@ -96,7 +97,8 @@ export function benchmarkSummary(benchmarkId: string, showing: BenchmarkShowing,
       } }),
     } }),
     ...benchmarkRef(benchmarkId), version: record.version, stage: stageRef(record.stageId, locale), summary: showing.summary,
-    taskCount: tasks.length, combinationCount: showing.entries.length, runsPerTask: record.runsPerTask,
+    taskCount: tasks.length, combinationCount: showing.entries.length, runsPerTask: counts.at(-1) ?? record.runsPerTask,
+    ...(counts.length > 1 && { runsPerTaskVariants: counts }),
     metric: { ...record.metric, name: record.metric.name[locale] }, updatedOn: record.updatedOn,
     topThree: showing.entries.slice(0, 3),
   };

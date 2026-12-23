@@ -53,7 +53,7 @@ export function HarnessComparison({ profile }: { profile: ModelProfile }) {
             <p className="t-label">{comparison.benchmark.name} <span className="t-micro c-muted">{comparison.metric.name}</span></p>
             {comparison.scores.map(score => (
               <div key={score.harness.id} className={styles.harnessRow}>
-                <span className="t-micro c-muted">{score.harness.name}</span>
+                <span className="t-micro c-muted">{score.harness.name}{score.metricLabel && ` · ${score.metricLabel}`}</span>
                 <span className="t-numeric">{formatScore(score.score, comparison.metric)}</span>
                 <ScoreBar score={score.score} />
               </div>

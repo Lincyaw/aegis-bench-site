@@ -35,7 +35,10 @@ export function LeaderboardTable({ links, entries, metric, view = 'combination' 
             <span role="cell" className={clsx(styles.harness, 't-small c-muted')}>{entry.harness.name}</span>
             <span role="cell" className={styles.score}>
               <ScoreBar score={entry.score} />
-              <span className="t-numeric"><span className="visually-hidden">{metric.name} </span>{formatScore(entry.score, metric)}</span>
+              <span className="t-numeric">
+                <span className="visually-hidden">{metric.name} </span>{formatScore(entry.score, metric)}
+                {entry.metricLabel && <><br /><span className="t-micro c-muted">{entry.metricLabel}</span></>}
+              </span>
               <span className={styles.details}>
                 <InfoHint label={t('leaderboard.entryDetails', { model: entry.model.name, harness: entry.harness.name })}>
                   <span>{t(`leaderboard.method.${view}`)}</span>

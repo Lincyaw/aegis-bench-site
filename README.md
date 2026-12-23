@@ -198,6 +198,7 @@ public/data/
 轨迹的每一步可以在 `extra.spans` 里记录这一步运行的 span，例如模型的一次回复、一条命令、一次工具调用，格式见 `spec/data.tsp` 的 `StepSpan`。名称、种类和属性都由数据给出，站点不预设任何标签。轨迹页的「调用链」把每个记录了时间的步骤画成一个 span，步骤里的 span 嵌在它下面；种类按出现的顺序配色，数值属性可以选作累计曲线和右列。
 
 按评测基准变化的部分写在 `benchmark.json` 里：
+- 如果主指标是按是否通过计算的通过率，可以设置 `binaryPassRate: true`，使用百分比指标并省略 `scoring`。计入统计的运行通过时得 1 分，其他结果得 0 分。每个组合在所有任务上的计入次数相同时，排行榜会标明该组合的统计口径，单次为 `pass@1`，多次为 `avg@N`。各组合的次数可以不同。
 - `blocks` 写明可配置的页面各用哪些 block、按什么顺序：
   - `leaderboard` 指定多指标排行榜的指标、组件和排序方向，计算方式由 `scoring` 声明。见[评分和排行榜配置](spec/scoring.md)。
   - `comparison` 是任务的运行对照，中台的任务页和对外的运行记录页共用，可选 `fileChanges`、`checks`、`reply`、`performance`、`decisions`、`trajectory`。

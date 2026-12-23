@@ -110,6 +110,8 @@ model HarnessRef {
 /** One model and harness combination ranked on one benchmark version. */
 model LeaderboardEntry {
   rank: int32;
+  /** The statistical measure for this entry when run counts vary, for example `avg@5`. */
+  metricLabel?: string;
   `model`: ModelRef;
   harness: HarnessRef;
 
@@ -147,6 +149,8 @@ model BenchmarkSummary {
   taskCount: int32;
   combinationCount: int32;
   runsPerTask: int32;
+  /** Distinct run counts, in ascending order, when the published entrants ran different numbers of times. */
+  runsPerTaskVariants?: int32[];
   metric: Metric;
   updatedOn: plainDate;
   topThree: LeaderboardEntry[];
@@ -758,6 +762,7 @@ model BenchmarkStanding {
 
 model HarnessScore {
   harness: HarnessRef;
+  metricLabel?: string;
   score: float64;
 }
 

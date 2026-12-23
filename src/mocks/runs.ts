@@ -1,9 +1,9 @@
 import type { GradingBlock, Locale, RecentRun, RunDetail } from '../api/types';
 import { benchmarkOf, benchmarkRef, costOf, taskRefOf } from './benchmarks';
-import { harnessRef, modelRef } from './catalog';
+import { harnessRef, isSameCombination, modelRef } from './catalog';
 import { huggingFacePageOf, openedIndexes, readRunFile, readTrajectory, recordedRunOf, runDirectoryOf } from './records';
 import { timelineOf } from './trajectories';
-import { isCounted } from './results';
+import { isCounted, rankingOf } from './results';
 import { performanceOf } from './measurements';
 
 /** The grading tab of a benchmark whose configuration does not list its parts. */
@@ -18,11 +18,12 @@ export async function runDetailOf(runId: string, locale: Locale): Promise<RunDet
   const { benchmarkId, fact } = located;
   const { record } = benchmarkOf(benchmarkId);
   const [run, trajectory] = await Promise.all([readRunFile(record, runId), readTrajectory(record, runId)]);
+  const attemptCount = rankingOf(benchmarkId).find(entry => isSameCombination(entry, fact))?.runsPerTask ?? record.runsPerTask;
   const harness = harnessRef(fact.harnessId, locale);
   const huggingFaceUrl = huggingFacePageOf(record, runDirectoryOf(runId));
   return {
     id: fact.id, benchmark: benchmarkRef(benchmarkId), task: taskRefOf(benchmarkId, fact.taskId), initialTab: record.blocks.initialRunTab,
-    model: modelRef(fact.modelId, locale), harness, attempt: fact.attempt, attemptCount: record.runsPerTask, outcome: fact.outcome,
+    model: modelRef(fact.modelId, locale), harness, attempt: fact.attempt, attemptCount, outcome: fact.outcome,
     counted: isCounted(fact), inferredCount: fact.counted === undefined, performance: performanceOf(fact, run), decisions: run.decisions,
     metrics: { steps: fact.steps, ...run.metrics, cost: costOf(benchmarkId, fact.cost) },
     input: { ...run.input, harness: { ...harness, ...run.input.harness } },

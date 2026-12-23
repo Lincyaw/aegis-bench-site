@@ -167,7 +167,8 @@ export const publicHandlers = (delay: (ms: number) => Promise<void> = () => Prom
       .filter(candidate => combination === null || combinationKey(candidate.model.id, candidate.harness.id) === combination);
     await delay(80);
     return response(200).json({
-      task: taskSummaryOf(params.benchmarkId, task, combinations.flatMap(candidate => candidate.runs)), runsPerTask: benchmarkOf(params.benchmarkId).record.runsPerTask,
+      task: taskSummaryOf(params.benchmarkId, task, combinations.flatMap(candidate => candidate.runs)),
+      runsPerTask: combinations.length === 1 ? combinations[0].runs.length : benchmarkOf(params.benchmarkId).record.runsPerTask,
       combinations: keepingOutcome(combinations, query.get('outcome')),
     }, writtenIn(locale));
   }),

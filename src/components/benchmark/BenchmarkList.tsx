@@ -24,7 +24,7 @@ export function BenchmarkRow({ benchmark }: { benchmark: BenchmarkSummary }) {
             <li key={entry.rank}>
               <span className="t-mono c-faint">{entry.rank}</span>
               <CombinationLabel model={entry.model} harness={entry.harness} />
-              <span className="t-numeric c-muted">{formatScore(entry.score, benchmark.metric)}</span>
+              <span className="t-numeric c-muted">{entry.metricLabel && `${entry.metricLabel} · `}{formatScore(entry.score, benchmark.metric)}</span>
             </li>
           ))}
         </ol>

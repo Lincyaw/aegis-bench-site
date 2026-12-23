@@ -67,7 +67,7 @@ export function Ranking({ benchmark, query, choose, children }: {
   return (
     <div className={clsx('page', styles.page, benchmark.scorecard && styles.multi)}>
       <header className={styles.head}>
-        <HintedHeading rank="h1" className="t-display" title={t('leaderboard.title')} about={<><p>{t('leaderboard.lead')}</p><p>{t(benchmark.scorecard ? 'scorecard.guidance' : 'leaderboard.conditions')}</p></>} />
+        <HintedHeading rank="h1" className="t-display" title={t('leaderboard.title')} about={<><p>{t('leaderboard.lead')}</p><p>{benchmark.runsPerTaskVariants ? benchmark.summary : t(benchmark.scorecard ? 'scorecard.guidance' : 'leaderboard.conditions')}</p></>} />
       </header>
       {children}
       <div className={styles.boardHead}>
@@ -76,7 +76,7 @@ export function Ranking({ benchmark, query, choose, children }: {
           <span className={clsx(styles.meta, 't-micro c-faint')}>
             {benchmark.scorecard?.simulated ? t('scorecard.simulated') : t('leaderboard.meta', { stage: stageName(benchmark.stage), metric: benchmark.metric.name, version: benchmark.version, date: benchmark.updatedOn })}
             <InfoHint label={t('ui.about', { subject: benchmark.metric.name })}>
-              <p>{benchmark.scorecard ? benchmark.summary : t('leaderboard.note', { metric: benchmark.metric.name, count: benchmark.runsPerTask })}</p>
+              <p>{benchmark.scorecard || benchmark.runsPerTaskVariants ? benchmark.summary : t('leaderboard.note', { metric: benchmark.metric.name, count: benchmark.runsPerTask })}</p>
               <p>{t(`leaderboard.method.${view}`)}</p>
               {!benchmark.scorecard && <p>{t(links.entry === 'standalone' ? 'benchmarkSite.modelResults' : 'leaderboard.entryHint')}</p>}
             </InfoHint>

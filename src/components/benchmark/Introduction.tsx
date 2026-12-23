@@ -14,7 +14,7 @@ export function BenchmarkFacts({ benchmark }: { benchmark: BenchmarkDetail }) {
       { label: t('benchmarks.facts.tasks'), value: t('benchmarks.tasks', { count: benchmark.taskCount }) },
       { label: t('benchmarks.facts.metric'), value: benchmark.metric.name },
       { label: t('benchmarks.facts.combinations'), value: t('benchmarks.combinations', { count: benchmark.combinationCount }) },
-      { label: t('benchmarks.facts.runsPerTask'), value: t('benchmarks.times', { count: benchmark.runsPerTask }) },
+      { label: t('benchmarks.facts.runsPerTask'), value: (benchmark.runsPerTaskVariants ?? [benchmark.runsPerTask]).map(count => t('benchmarks.times', { count })).join(' / ') },
     ]} />
   );
 }

@@ -93,7 +93,10 @@ export function BenchmarkCard({ benchmark }: { benchmark: BenchmarkSummary }) {
             <VendorBadge model={entry.model} />
             <span className={styles.model}>{entry.model.name}</span>
             <span className={styles.bar}><i style={{ '--share': Math.min(1, entry.score) } as CSSProperties} /></span>
-            <span className={clsx(styles.score, 't-numeric')}>{formatScore(entry.score, benchmark.metric)}</span>
+            <span className={clsx(styles.score, 't-numeric')}>
+              {formatScore(entry.score, benchmark.metric)}
+              {entry.metricLabel && <><br /><span className="t-micro c-muted">{entry.metricLabel}</span></>}
+            </span>
           </li>
         ))}
       </ol>

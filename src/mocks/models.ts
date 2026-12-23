@@ -20,13 +20,15 @@ export function modelProfile(modelId: string, locale: Locale): ModelProfile | un
       throw new Error(`${modelId} is ranked on ${record.id} but missing from its leaderboard`);
     }
     return {
-      benchmark: benchmarkRef(record.id), stage: stageRef(record.stageId, locale), metric: { ...record.metric, name: record.metric.name[locale] },
+      benchmark: benchmarkRef(record.id), stage: stageRef(record.stageId, locale),
+      metric: { ...record.metric, name: [record.metric.name[locale], best.metricLabel].filter(Boolean).join(' · ') },
       bestHarness: best.harness, rank: best.rank, entrants: board.length, score: best.score,
     };
   });
   const harnessComparison = entered.map(record => ({
     benchmark: benchmarkRef(record.id), half: stageRef(record.stageId, locale).half, metric: { ...record.metric, name: record.metric.name[locale] },
-    scores: publishedEntriesOf(record.id, locale).filter(entry => entry.model.id === modelId).map(entry => ({ harness: entry.harness, score: entry.score })),
+    scores: publishedEntriesOf(record.id, locale).filter(entry => entry.model.id === modelId)
+      .map(entry => ({ harness: entry.harness, score: entry.score, metricLabel: entry.metricLabel })),
   }));
   const harnessIds = new Set(harnessComparison.flatMap(comparison => comparison.scores.map(score => score.harness.id)));
   return {

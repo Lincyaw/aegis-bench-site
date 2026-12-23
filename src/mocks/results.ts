@@ -53,6 +53,8 @@ export function resultCountsOf(facts: readonly RunFact[]): ResultCounts {
 
 /** A combination's result in the benchmark's metric and its average cost, both over its counted runs; no cost when none records one. */
 export interface RankedEntrant extends EntrantKey {
+  metricLabel?: string;
+  runsPerTask: number;
   score: number;
   avgCost?: Cost;
   completed: number;
@@ -95,8 +97,13 @@ export function rankingOf(benchmarkId: string, group?: string): RankedEntrant[] 
       if (score === undefined) {
         throw new Error(`${benchmarkId} lacks a primary score for ${facts[0].id}`);
       }
+      const perTask = Map.groupBy(facts, fact => fact.taskId);
+      const count = facts.length / tasks.size;
+      const complete = perTask.size === tasks.size && [...perTask.values()].every(group => group.length === count);
       return {
+        ...(record.binaryPassRate && complete && { metricLabel: count === 1 ? 'pass@1' : `avg@${count}` }),
         modelId: facts[0].modelId, harnessId: facts[0].harnessId, score, completed: facts.length, results,
+        runsPerTask: complete ? count : record.runsPerTask,
         avgCost: meanCostOf(benchmarkId, facts),
       };
     })
@@ -123,7 +130,7 @@ export function leaderboardOf(benchmarkId: string, entrants: EntrantKey[], local
     .filter(ranked => entrants.some(entrant => isSameCombination(entrant, ranked)))
     .map((ranked, index) => ({
       rank: index + 1, model: modelRef(ranked.modelId, locale), harness: harnessRef(ranked.harnessId, locale), score: ranked.score,
-      runsPerTask: record.runsPerTask, avgCost: ranked.avgCost, evaluatedIn: record.evaluatedIn,
+      metricLabel: ranked.metricLabel, runsPerTask: ranked.runsPerTask, avgCost: ranked.avgCost, evaluatedIn: record.evaluatedIn,
     }));
 }
 

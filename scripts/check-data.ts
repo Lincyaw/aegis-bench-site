@@ -148,6 +148,10 @@ export function checkIndexes(catalog: Catalog, benchmark: BenchmarkIndexes, dire
     }
   }
   const runIds = new Set(runs.map(fact => fact.id));
+  if (record.binaryPassRate) {
+    expect(!record.scoring && record.metric.unit === 'percent', at('benchmark.json'), 'binary pass rate requires a percentage and the mean of counted outcomes');
+    expect(runs.every(fact => !isCounted(fact) || fact.score === Number(fact.outcome === 'passed')), at('runs.json'), 'a counted run must score 1 for a pass and 0 otherwise');
+  }
   expect(runIds.size === runs.length, at('runs.json'), 'a run id appears twice');
   for (const fact of runs) {
     const task = tasks.find(candidate => candidate.id === fact.taskId);

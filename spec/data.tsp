@@ -112,6 +112,8 @@ model BenchmarkFile {
   costCurrency: Currency;
 
   metric: MetricRecord;
+  /** The score is the mean of binary pass outcomes, with the sample count shown per entrant. */
+  binaryPassRate?: boolean;
   /** Omission preserves the arithmetic mean of counted run scores. */
   scoring?: ScoringConfig;
   timelineLegend: TimelineLegendRecord;
