@@ -121,7 +121,7 @@ npm run dev
 
 ## 运行记录
 
-每个评测基准有一个运行记录页，可以按题目或按模型查看：按题目时，左栏任务，中栏各组合在这道任务上的 5 次运行；按模型时，左栏组合，中栏这个组合在各道任务上的运行。右栏是选中运行的详情，固定五个标签：给模型的输入、模型的输出、评分方式（含检查代码）、失败原因、执行轨迹。按题目时可以把这道任务切到「对照」，从当前发布的组合中选 1 到 4 次运行并排对照，与中台任务页的对照相同，只是不显示失败的分类。排行榜的一行进入这个组合的按模型视图。窄屏上逐层进入。
+每个评测基准有一个运行记录页。按题目查看时，左栏列出任务，中栏列出各组合在这道任务上的运行。按模型查看时，左栏列出组合，中栏列出这个组合在各道任务上的运行。右栏显示选中运行的输入、输出、评分方式、失败原因和执行轨迹，具体标签取决于发布的记录。按题目时可以切到「对照」，从当前发布的组合中选 1 到 4 次运行并排对照。对照方式与中台任务页相同，公开页省略失败分类。排行榜的一行进入这个组合的按模型视图。窄屏上逐层进入。
 
 ## 评测中台
 
@@ -203,6 +203,7 @@ public/data/
   - `leaderboard` 指定多指标排行榜的指标、组件和排序方向，计算方式由 `scoring` 声明。见[评分和排行榜配置](spec/scoring.md)。
   - `comparison` 是任务的运行对照，中台的任务页和对外的运行记录页共用，可选 `fileChanges`、`checks`、`reply`、`performance`、`decisions`、`trajectory`。
   - `runOutput` 是运行详情的「输出」，可选 `fileChanges`、`reply`、`performance`、`decisions`。可用 `initialRunTab` 选择默认打开的标签页。
+  - 只发布任务输入和评分时，设置 `resultsOnly: true`、`initialRunTab: "grading"`、`runOutput: []`、`comparison: ["checks"]`，省略标注类别。把 `run.json` 中的 `output` 写为 `{"artifacts":[]}`，省略回放链接和决策。静态目录里的文件都能直接下载，发布前应移除轨迹、私有输出和其他未公开的文件。
   - `replayPanel` 是回放的节点侧栏，见下文「回放」。
   - `initialReplayView` 选择从运行详情进入回放时的视图，默认为足迹（`footprint`）。也可选全局（`global`）或舞台（`stage`）。从这里进入舞台时会同时打开轨迹。
   - `constructionMonitor: true` 在中台开启构造看板。静态站从同目录的 `construction.json` 读取一次快照，格式见 `spec/data.tsp` 的 `ConstructionMonitorFile`。看板的每次运行在 `details` 中按运行编号索引，日志按尝试编号索引，事件编号从 1 开始递增。提交文件可用 `submission.eventIndex` 关联到具体步骤。接入实时服务时，由服务在 `ConsoleBenchmark` 中返回 `constructionMonitor: "live"` 开启轮询。

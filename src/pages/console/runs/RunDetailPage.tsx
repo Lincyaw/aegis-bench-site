@@ -21,7 +21,7 @@ import { consoleRunReplayPath } from '../../../routes/consoleReplay';
 import { CONSOLE_RUN_TABS, EMPTY_TRAFFIC, EVENT_PAGE_SIZE, RUN_VIEW_PARAMS, consoleRunsPath, parseConsoleRunView, type ConsoleRunTab, type ConsoleRunView } from '../../../routes/consoleRuns';
 import { consoleConstructionPath, consoleTaskPath } from '../../../routes/consoleTasks';
 import { publicRunCounterpartOf } from '../../../routes/publicCounterpart';
-import { EMPTY_TRACE, defaultRunTab, isRunTab } from '../../../routes/runRecords';
+import { EMPTY_TRACE, RESULT_TABS, defaultRunTab, isRunTab } from '../../../routes/runRecords';
 import { FactList, Loading } from '../../../ui/content';
 import { ButtonLink } from '../../../ui/controls';
 import { useNamePublicCounterpart } from '../publicSiteLink';
@@ -45,7 +45,9 @@ export function RunDetailPage() {
   const benchmark = useConsoleBenchmark(benchmarkId);
   const run = useConsoleRun(runId);
   useNamePublicCounterpart(publicRunCounterpartOf(run));
-  const view = parseConsoleRunView(params, defaultRunTab(run));
+  const tabs: readonly ConsoleRunTab[] = run.resultsOnly ? RESULT_TABS : CONSOLE_RUN_TABS;
+  const selected = parseConsoleRunView(params, defaultRunTab(run));
+  const view = tabs.includes(selected.tab) ? selected : { ...selected, tab: defaultRunTab(run) };
   // Opening a view starts at its own step, check, file or event; the events' filter, the hunt and the other parts of the address stay.
   const onView = (next: Partial<ConsoleRunView>) => setParams(searchOf(RUN_VIEW_PARAMS, {
     ...view, ...EMPTY_TRACE, ...EMPTY_TRAFFIC, check: undefined, file: undefined, event: undefined, ...next,
@@ -84,7 +86,7 @@ export function RunDetailPage() {
       </div>
       <RunMetrics run={run} inputTokens={run.usage.inputTokens} />
       <RunTabRow
-        run={run} tabs={CONSOLE_RUN_TABS} current={view.tab} className={styles.tabs} label={t('console.run.tabList')}
+        run={run} tabs={tabs} current={view.tab} className={styles.tabs} label={t('console.run.tabList')}
         labelOf={tab => (isRunTab(tab) ? t(`runs.tab.${tab}`) : t(`console.run.tab.${tab}`))}
         onSelect={tab => onView({ tab })}
       />

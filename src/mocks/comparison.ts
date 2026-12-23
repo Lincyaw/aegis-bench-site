@@ -17,7 +17,7 @@ import { timelineOf } from './trajectories';
 interface RunRecords {
   fact: RunFact;
   run: RunFile;
-  trajectory: Trajectory;
+  trajectory?: Trajectory;
   annotations: StepAnnotation[];
 }
 
@@ -40,7 +40,7 @@ export function comparedRunOf(record: BenchmarkFile, { fact, run, trajectory, an
       additions: submission.files.reduce((sum, file) => sum + file.additions, 0), deletions: submission.files.reduce((sum, file) => sum + file.deletions, 0),
     },
     finalReply: run.output.finalReply,
-    timeline: timelineOf(trajectory, record.changeTools), annotations,
+    timeline: trajectory ? timelineOf(trajectory, record.changeTools) : [], annotations,
     annotationCounts: (record.annotationCategories ?? []).map(category => annotations.filter(annotation => annotation.category === category.id).length),
     ...(fact.failureClass && { failureClass: fact.failureClass }), ...(run.failure?.review && { review: run.failure.review }),
     ...(huggingFaceUrl && { huggingFaceUrl }),
@@ -100,7 +100,7 @@ export async function taskComparisonOf(benchmarkId: string, task: TaskRecord, ru
   const { record } = benchmarkOf(benchmarkId);
   const records = await Promise.all(facts.map(async fact => {
     const [run, trajectory, annotations] = await Promise.all([
-      readRunFile(record, fact.id), readTrajectory(record, fact.id), record.annotationCategories ? readAnnotations(record, fact.id) : [],
+      readRunFile(record, fact.id), record.blocks.resultsOnly ? undefined : readTrajectory(record, fact.id), record.annotationCategories ? readAnnotations(record, fact.id) : [],
     ]);
     return { fact, run, trajectory, annotations };
   }));

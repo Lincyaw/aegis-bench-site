@@ -90,13 +90,15 @@ export function RunSummary({ detail }: { detail: RunDetail }) {
         <span className="t-small c-muted">{detail.harness.name}</span>
         <span className={styles.outcome}>
           <OutcomeBadge outcome={detail.outcome} />
-          <OutcomeLegend storageKey={OUTCOME_LEGEND_KEY} size="small"><TimelineLegendGroup legend={benchmark.timelineLegend} /></OutcomeLegend>
+          <OutcomeLegend storageKey={OUTCOME_LEGEND_KEY} size="small">{!detail.resultsOnly && <TimelineLegendGroup legend={benchmark.timelineLegend} />}</OutcomeLegend>
         </span>
       </span>
-      <RunTimeline timeline={detail.timeline} />
+      {!detail.resultsOnly && <RunTimeline timeline={detail.timeline} />}
       <span className={styles.foot}>
         <span className="t-small"><span className="t-mono c-faint">{detail.task.id}</span> {detail.task.title}</span>
-        <LocaleLink className="t-small" to={links.runs({ task: detail.task.id, run: detail.id, tab: 'trajectory' })}>{t('reports.run.open')}</LocaleLink>
+        <LocaleLink className="t-small" to={links.runs({ task: detail.task.id, run: detail.id, tab: detail.resultsOnly ? 'grading' : 'trajectory' })}>
+          {t(detail.resultsOnly ? 'runs.tab.grading' : 'reports.run.open')}
+        </LocaleLink>
       </span>
     </span>
   );

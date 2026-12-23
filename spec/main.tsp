@@ -240,6 +240,8 @@ model ChainObservation {
  */
 model BenchmarkDetail {
   ...BenchmarkSummary;
+  /** This release includes task inputs and grading, without outputs or trajectories. */
+  resultsOnly?: boolean;
   observationChain?: ChainObservation[];
   topFive: LeaderboardEntry[];
   timelineLegend: TimelineLegend;
@@ -710,6 +712,8 @@ model RunFailure {
 
 model RunDetail {
   id: string;
+  /** The public release has no model output or trajectory. */
+  resultsOnly?: boolean;
   initialTab?: InitialRunTab;
   performance?: Performance;
   decisions?: Decision[];

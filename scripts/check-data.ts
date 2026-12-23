@@ -131,6 +131,13 @@ export function checkIndexes(catalog: Catalog, benchmark: BenchmarkIndexes, dire
   const layerIds = record.worldLayers?.map(layer => layer.id) ?? [];
   expect(new Set(layerIds).size === layerIds.length, at('benchmark.json'), 'a world layer id appears twice');
   expect(!record.worldLayers || record.blocks.replayPanel !== undefined, at('benchmark.json'), 'declares world layers but no blocks for the replay\'s panel');
+  if (record.blocks.resultsOnly) {
+    expect(record.blocks.runOutput.length === 0 && record.blocks.initialRunTab === 'grading'
+      && record.blocks.comparison.every(block => block === 'checks') && !record.annotationCategories,
+    at('benchmark.json'), 'results-only releases open on grading and omit output, annotations and trajectory comparisons');
+  } else {
+    expect(record.blocks.runOutput.length > 0, at('benchmark.json'), 'a release with outputs needs at least one output block');
+  }
   const taskIds = new Set(tasks.map(task => task.id));
   expect(taskIds.size === tasks.length, at('tasks.json'), 'a task id appears twice');
   const tagKinds = new Set(record.fileTagKinds?.map(kind => kind.id));
@@ -375,13 +382,13 @@ export function checkSignals(signals: SignalsFile, footprint: FootprintFile, wor
  * execute, the failed checks the same in runs.json, the grading and the failure, and the cost (in US dollars) and output tokens the
  * trajectory's own metrics give.
  */
-export function checkRunRecords(fact: RunFact, task: TaskRecord, run: RunFile, trajectory: Trajectory, currency: Currency, file: string) {
+export function checkRunRecords(fact: RunFact, task: TaskRecord, run: RunFile, trajectory: Trajectory | undefined, currency: Currency, file: string) {
   if (fact.callOutputs?.length) {
     expect(sumOf(fact.callOutputs) === run.metrics.outputTokens, file, 'call outputs do not match the recorded token total');
   }
   expect(!run.replayUrl || /^https?:\/\//i.test(run.replayUrl), file, 'replay must use HTTP or HTTPS');
   for (const decision of run.decisions ?? []) {
-    expect(trajectory.steps[decision.step - 1]?.source === 'agent', file, `no agent action at step ${decision.step}`);
+    expect(trajectory?.steps[decision.step - 1]?.source === 'agent', file, `no agent action at step ${decision.step}`);
   }
   expect(!isCounted(fact) || task.checks.every(check => run.grading.checks.some(verdict => verdict.id === check.id)), file, `has no verdict on a check of ${task.id}`);
   const failedInGrading = run.grading.checks.filter(verdict => !verdict.passed).map(verdict => verdict.id).toSorted();
@@ -389,7 +396,7 @@ export function checkRunRecords(fact: RunFact, task: TaskRecord, run: RunFile, t
   const failedInFailure = (run.failure?.failedChecks ?? []).map(failed => failed.id).toSorted();
   expect(!isCounted(fact) || failedInGrading.join() === failedInRuns.join(), file, `fails checks ${failedInGrading.join()} in its grading, runs.json says ${failedInRuns.join()}`);
   expect(run.failure === undefined || failedInFailure.join() === failedInRuns.join(), file, `fails checks ${failedInFailure.join()} in its failure, runs.json says ${failedInRuns.join()}`);
-  const { total_cost_usd: cost, total_completion_tokens: outputTokens } = trajectory.final_metrics ?? {};
+  const { total_cost_usd: cost, total_completion_tokens: outputTokens } = trajectory?.final_metrics ?? {};
   expect(cost === undefined || currency !== 'USD' || cost === fact.cost, file, `costs ${fact.cost} in runs.json, ${cost} in the trajectory's final_metrics`);
   expect(outputTokens === undefined || outputTokens === run.metrics.outputTokens, file, `has ${run.metrics.outputTokens} output tokens in run.json, ${outputTokens} in the trajectory's final_metrics`);
 }
@@ -464,13 +471,13 @@ export function fileReadsOf(benchmark: BenchmarkIndexes): { reads: (() => Promis
   const categories = new Set(record.annotationCategories?.map(category => category.id));
   const layerIds = new Set(record.worldLayers?.map(layer => layer.id));
   const worldFile = (taskId: string) => dataDirectoryPathOf(record.id, `${WORLD_DIRECTORY}/${taskId}.json`);
-  const worlded = new Set(record.worldLayers ? tasks.filter(task => !task.withoutWorld).map(task => task.id) : []);
+  const worlded = new Set(record.worldLayers && !record.blocks.resultsOnly ? tasks.filter(task => !task.withoutWorld).map(task => task.id) : []);
   const worldReads = tasks.filter(task => worlded.has(task.id)).map(task => async () => checkWorld(await readWorld(record.id, task.id), task, layerIds, worldFile(task.id)));
   const runReads = runs.map(fact => async () => {
     const [run, trajectory, annotations] = await Promise.all([
-      readRunFile(record, fact.id), readTrajectory(record, fact.id), record.annotationCategories ? readAnnotations(record, fact.id) : [],
+      readRunFile(record, fact.id), record.blocks.resultsOnly ? undefined : readTrajectory(record, fact.id), record.annotationCategories ? readAnnotations(record, fact.id) : [],
     ]);
-    if (worlded.has(fact.taskId)) {
+    if (worlded.has(fact.taskId) && trajectory) {
       const [footprint, world] = await Promise.all([readFootprint(record, fact.id), readWorld(record.id, fact.taskId)]);
       checkFootprint(footprint, trajectory, world, named(`${runDirectoryOf(fact.id)}/footprint.json`));
       if (keepsSignals(record)) {
@@ -483,6 +490,11 @@ export function fileReadsOf(benchmark: BenchmarkIndexes): { reads: (() => Promis
     const task = tasks.find(candidate => candidate.id === fact.taskId);
     if (task) {
       checkRunRecords(fact, task, run, trajectory, record.costCurrency, named(`${runDirectoryOf(fact.id)}/run.json`));
+    }
+    if (!trajectory) {
+      expect(!run.output.finalReply && !run.output.submission && !run.output.artifacts.length && !run.output.patchUrl && !run.replayUrl,
+        named(`${runDirectoryOf(fact.id)}/run.json`), 'a results-only release must omit output and replay');
+      return;
     }
     checkAgainst('TrajectoryFile', named(`${runDirectoryOf(fact.id)}/trajectory.json`), trajectory);
     checkStepSpans(trajectory, named(`${runDirectoryOf(fact.id)}/trajectory.json`));
@@ -499,7 +511,7 @@ export function fileReadsOf(benchmark: BenchmarkIndexes): { reads: (() => Promis
   const taskFiles = tasks.flatMap(task => task.files.map(file => ({ task, file })));
   const readable = taskFiles.filter(({ file }) => file.withheld || !leaveKept);
   const taskReads = readable.map(({ task, file }) => () => checkTaskFile(record, task, file, named));
-  const filesPerRun = 2 + (record.annotationCategories ? 1 : 0);
+  const filesPerRun = record.blocks.resultsOnly ? 1 : 2 + (record.annotationCategories ? 1 : 0);
   const unreadRuns = runs.length * filesPerRun + runs.filter(fact => worlded.has(fact.taskId)).length * (keepsSignals(record) ? 2 : 1);
   return { reads: [...worldReads, ...(leaveKept ? [] : runReads), ...taskReads], unread: (leaveKept ? unreadRuns : 0) + taskFiles.length - readable.length };
 }

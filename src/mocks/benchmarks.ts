@@ -108,7 +108,7 @@ export function benchmarkDetail(benchmarkId: string, showing: BenchmarkShowing, 
   const { timelineLegend, blocks } = benchmarkOf(benchmarkId).record;
   const { action, change, submitPassed, submitFailed } = timelineLegend;
   return {
-    ...benchmarkSummary(benchmarkId, showing, locale), topFive: showing.entries.slice(0, 5),
+    ...benchmarkSummary(benchmarkId, showing, locale), topFive: showing.entries.slice(0, 5), resultsOnly: blocks.resultsOnly,
     observationChain: blocks.observationChain?.map(({ system, symptom, time }) => ({ system: system[locale], symptom: symptom[locale], time })),
     timelineLegend: { action: action[locale], change: change[locale], submitPassed: submitPassed[locale], submitFailed: submitFailed[locale] },
   };

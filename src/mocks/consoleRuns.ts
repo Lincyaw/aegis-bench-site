@@ -82,7 +82,6 @@ export function usageOf(trajectory: Trajectory): RunUsage {
   };
 }
 
-/** A run as the console shows it, or nothing when there is no such run. */
 /** A run as the console reads it, but for whether the public site shows it, which the publication decides. */
 export async function consoleRunOf(runId: string, locale: Locale): Promise<Omit<ConsoleRunDetail, 'published'> | undefined> {
   const located = openedIndexes().runs.get(runId);
@@ -91,12 +90,15 @@ export async function consoleRunOf(runId: string, locale: Locale): Promise<Omit<
   }
   const { benchmarkId, fact } = located;
   const { record } = benchmarkOf(benchmarkId);
-  const [detail, run, trajectory] = await Promise.all([runDetailOf(runId, locale), readRunFile(record, runId), readTrajectory(record, runId)]);
+  const [detail, run, trajectory] = await Promise.all([
+    runDetailOf(runId, locale), readRunFile(record, runId), record.blocks.resultsOnly ? undefined : readTrajectory(record, runId),
+  ]);
   if (!detail) {
     throw new Error(`run ${runId} has no detail`);
   }
   return {
-    ...detail, taskVersion: fact.taskVersion, batch: fact.batch, startedAt: run.startedAt, finishedAt: fact.finishedAt, usage: usageOf(trajectory),
+    ...detail, taskVersion: fact.taskVersion, batch: fact.batch, startedAt: run.startedAt, finishedAt: fact.finishedAt,
+    usage: trajectory ? usageOf(trajectory) : { toolCalls: [] },
     ...(fact.failureClass && { failureClass: fact.failureClass }), ...(run.reviewer && { reviewer: run.reviewer }),
     replayable: isReplayable(benchmarkId, fact.taskId), initialReplayView: record.blocks.initialReplayView,
     hasGradingEvidence: located.gradingEvidence !== undefined || run.gradingEvidence !== undefined,

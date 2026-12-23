@@ -6,7 +6,8 @@ import { openedIndexes, readTrajectory } from './records';
 /** The run's trajectory in ATIF-v1.8, a record in its original language, or nothing when there is no such run. */
 export async function trajectoryOf(runId: string): Promise<Trajectory | undefined> {
   const located = openedIndexes().runs.get(runId);
-  return located && readTrajectory(benchmarkOf(located.benchmarkId).record, runId);
+  const record = located && benchmarkOf(located.benchmarkId).record;
+  return record && !record.blocks.resultsOnly ? readTrajectory(record, runId) : undefined;
 }
 
 /** The server's marking rule for a step: a submission by its verdict, a call to one of the benchmark's change tools as a change, any other step as an action. */

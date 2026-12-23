@@ -235,10 +235,12 @@ export function FailureTab({ run, onCheck, onStep }: { run: RunDetail; onCheck: 
         {review ? (
           <div className={content.panel}>
             <p className="t-body">{review.text}</p>
-            <p className={styles.evidence}>
-              <span className="t-micro c-faint">{t('runs.failure.evidence')}</span>
-              {review.evidenceSteps.map(step => <TextLink key={step} className="t-micro" onClick={() => onStep(step)}>{t('runs.step', { step })}</TextLink>)}
-            </p>
+            {!run.resultsOnly && (
+              <p className={styles.evidence}>
+                <span className="t-micro c-faint">{t('runs.failure.evidence')}</span>
+                {review.evidenceSteps.map(step => <TextLink key={step} className="t-micro" onClick={() => onStep(step)}>{t('runs.step', { step })}</TextLink>)}
+              </p>
+            )}
           </div>
         ) : <p className="t-small c-muted">{t('runs.failure.notReviewed')}</p>}
       </DetailSection>

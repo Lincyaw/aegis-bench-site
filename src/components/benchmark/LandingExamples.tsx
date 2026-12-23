@@ -38,7 +38,7 @@ export function TaskLink({ task, links }: { task: TaskSummary; links: BenchmarkL
 }
 
 /** Keep the excerpt small enough for one comparison. The task link still leads to every attempt. */
-export function TaskRunExamples({ records, links }: { records: TaskRuns; links: BenchmarkLinks }) {
+export function TaskRunExamples({ records, links, resultsOnly }: { records: TaskRuns; links: BenchmarkLinks; resultsOnly?: boolean }) {
   const { t } = useTranslation();
   const task = records.task.id;
   const attempts = records.combinations.flatMap(({ model, harness, runs }) => runs.map(run => ({ model, harness, run }))).slice(0, MAX_COMPARED_RUNS);
@@ -54,7 +54,7 @@ export function TaskRunExamples({ records, links }: { records: TaskRuns; links: 
             {!run.counted && t('runs.omitted')}
           </span>
           <TextLink className="t-small" to={links.runs({ task, run: run.id, tab: 'grading' })}>{t('runs.tab.grading')}</TextLink>
-          <TextLink className="t-small" to={links.runs({ task, run: run.id, tab: 'trajectory' })}>{t('benchmarks.openTrajectory')}</TextLink>
+          {!resultsOnly && <TextLink className="t-small" to={links.runs({ task, run: run.id, tab: 'trajectory' })}>{t('benchmarks.openTrajectory')}</TextLink>}
         </div>
       ))}
       {compared.length > 1 && (

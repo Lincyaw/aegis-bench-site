@@ -8,6 +8,7 @@ import { SITE_ROUTES } from './site';
 /** The five views of a run, in the order its tabs show them; each is labelled by runs.tab.<view>. */
 export const RUN_TABS = ['input', 'output', 'grading', 'failure', 'trajectory'] as const;
 export type RunTab = (typeof RUN_TABS)[number];
+export const RESULT_TABS: readonly RunTab[] = ['input', 'grading', 'failure'];
 
 /** The same selected call and clock window in the trace and the step list. Times are milliseconds from the trace start. */
 export interface TracePosition {
@@ -48,6 +49,9 @@ export function isRunTab(tab: string): tab is RunTab {
 
 /** A failed run opens on why it failed, an execution failure on its trajectory, a passed run on what it produced. */
 export function defaultRunTab(run: RunDetail): RunTab {
+  if (run.resultsOnly) {
+    return 'grading';
+  }
   if (run.initialTab) {
     return run.initialTab;
   }

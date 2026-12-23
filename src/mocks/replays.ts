@@ -12,7 +12,7 @@ import { stepTotalsOf } from './stepTotals';
 /** Whether a run replays: its benchmark declares world layers and its task has a world. */
 export function isReplayable(benchmarkId: string, taskId: string): boolean {
   const { record, tasks } = benchmarkOf(benchmarkId);
-  return record.worldLayers !== undefined && !tasks.find(task => task.id === taskId)?.withoutWorld;
+  return !record.blocks.resultsOnly && record.worldLayers !== undefined && !tasks.find(task => task.id === taskId)?.withoutWorld;
 }
 
 /** The run's replay, or nothing when there is no such run or it does not replay. */

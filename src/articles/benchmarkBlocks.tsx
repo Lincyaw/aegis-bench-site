@@ -54,7 +54,7 @@ export function RecentRunsBlock() {
       <div className={styles.runsArea}>
         <div className={styles.head}>
           <span className="t-label">{t('benchmarks.recentRuns')}</span>
-          <OutcomeLegend storageKey={OUTCOME_LEGEND_KEY} size="small"><TimelineLegendGroup legend={benchmark.timelineLegend} /></OutcomeLegend>
+          <OutcomeLegend storageKey={OUTCOME_LEGEND_KEY} size="small">{!benchmark.resultsOnly && <TimelineLegendGroup legend={benchmark.timelineLegend} />}</OutcomeLegend>
         </div>
         <HuggingFaceBoundary resetKey={benchmark.id}>
           <Suspense fallback={<Loading />}>
@@ -71,31 +71,32 @@ export function RecentRunsTable({ benchmarkId }: { benchmarkId: string }) {
   const { t } = useTranslation();
   const recentRuns = useRecentRuns(benchmarkId);
   const links = useBenchmarkLinks(benchmarkId);
-  const { metric } = useCurrentBenchmark();
+  const { metric, resultsOnly } = useCurrentBenchmark();
+  const showScore = resultsOnly || metric.unit === 'ratio';
   return (
     <div className={clsx(table.table, styles.runs)} role="table" aria-label={t('benchmarks.recentRuns')}>
       <div className={clsx(table.row, table.head, 't-micro c-faint')} role="row">
         <span role="columnheader">{t('benchmarks.column.model')}</span><span role="columnheader">{t('benchmarks.column.task')}</span>
-        <span role="columnheader">{t('benchmarks.column.process')}</span>
-        <span role="columnheader">{metric.unit === 'ratio' ? t('benchmarks.thisScore') : t('benchmarks.column.result')}</span>
-        <span role="columnheader">{t('benchmarks.column.steps')}</span><span role="columnheader">{t('benchmarks.column.duration')}</span><span role="columnheader"><span className="visually-hidden">{t('benchmarks.column.trajectory')}</span></span>
+        <span role="columnheader">{t(resultsOnly ? 'benchmarks.column.result' : 'benchmarks.column.process')}</span>
+        <span role="columnheader">{showScore ? t('benchmarks.thisScore') : t('benchmarks.column.result')}</span>
+        <span role="columnheader">{t('benchmarks.column.steps')}</span><span role="columnheader">{t('benchmarks.column.duration')}</span><span role="columnheader"><span className="visually-hidden">{t(resultsOnly ? 'runs.tab.grading' : 'benchmarks.column.trajectory')}</span></span>
       </div>
       {recentRuns.map(run => (
-        <LocaleLink key={run.runId} role="row" className={clsx(table.row, table.link)} to={links.runs({ task: run.task.id, run: run.runId, tab: 'trajectory' })}>
+        <LocaleLink key={run.runId} role="row" className={clsx(table.row, table.link)} to={links.runs({ task: run.task.id, run: run.runId, tab: resultsOnly ? 'grading' : 'trajectory' })}>
           <span role="cell" className={styles.identity}>
             <CombinationLabel model={run.model} harness={run.harness} />
             <span className="t-micro c-faint">{t('benchmarks.attempt', { attempt: run.attempt })}</span>
           </span>
           <span role="cell" className={styles.cell}><span className="t-mono c-faint">{run.task.id}</span><span className="t-small">{run.task.title}</span></span>
-          <span role="cell"><RunTimeline timeline={run.timeline} /></span>
+          <span role="cell">{resultsOnly ? <OutcomeText outcome={run.outcome}>{t(`runs.outcome.${run.outcome}`)}</OutcomeText> : <RunTimeline timeline={run.timeline} />}</span>
           <span role="cell" className="t-small">
-            {metric.unit === 'ratio' && run.outcome !== 'executionFailed'
-              ? <span className={styles.ratio}><ScoreBar score={run.score} /><span>{run.resultLabel}</span><span className="t-micro c-muted">{t(`runs.outcome.${run.outcome}`)}</span></span>
+            {showScore && run.outcome !== 'executionFailed'
+              ? <span className={styles.ratio}><ScoreBar score={run.score} /><span>{run.resultLabel}</span>{!resultsOnly && <span className="t-micro c-muted">{t(`runs.outcome.${run.outcome}`)}</span>}</span>
               : <OutcomeText outcome={run.outcome}>{run.resultLabel}</OutcomeText>}
           </span>
           <span role="cell" className="t-numeric c-muted">{t('benchmarks.steps', { count: run.stepCount })}</span>
           <span role="cell" className="t-numeric c-muted">{run.durationMinutes === undefined ? NO_VALUE : t('benchmarks.minutes', { count: run.durationMinutes })}</span>
-          <span role="cell" className={clsx(table.arrow, 't-small')}>{t('benchmarks.openTrajectory')}<GoArrowIcon /></span>
+          <span role="cell" className={clsx(table.arrow, 't-small')}>{t(resultsOnly ? 'runs.tab.grading' : 'benchmarks.openTrajectory')}<GoArrowIcon /></span>
         </LocaleLink>
       ))}
     </div>

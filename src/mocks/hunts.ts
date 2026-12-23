@@ -186,6 +186,9 @@ export async function runHuntFindingsOf(runId: string): Promise<RunHuntFinding[]
     return undefined;
   }
   const { record, hunts } = benchmarkOf(located.benchmarkId);
+  if (record.blocks.resultsOnly) {
+    return [];
+  }
   const events = runEventsOf(await readTrajectory(record, runId));
   return hunts.map(huntStateOf).flatMap(hunt => {
     const trial = hunt.trials.find(candidate => candidate.runId === runId);

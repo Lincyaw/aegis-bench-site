@@ -109,6 +109,13 @@ export function publishBenchmark(source: string, destination: string, selected?:
     delete file.reviewer;
     delete file.trafficSamples;
     delete file.gradingEvidence;
+    if (record.blocks.resultsOnly) {
+      file.output = { artifacts: [] };
+      delete file.replayUrl;
+      delete file.decisions;
+      files.write(detail, file);
+      continue;
+    }
     files.write(detail, file);
     files.copy(path(`${directory}/trajectory.json`));
     if (record.annotationCategories) {

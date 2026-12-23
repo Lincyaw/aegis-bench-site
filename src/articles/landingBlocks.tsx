@@ -11,7 +11,7 @@ import { ObservationChain, StageScene } from '../components/lifecycle/StageScene
 import { Loading } from '../ui/content';
 import { TextLink } from '../ui/controls';
 import { useCurrentBenchmark } from './benchmarkContext';
-import { RunBlock } from './runBlocks';
+import { RunBlock, RunSummary } from './runBlocks';
 
 export function HeroBlock({ title, summary, children }: { title?: string; summary?: string; children?: ReactNode }) {
   const benchmark = useCurrentBenchmark();
@@ -59,12 +59,12 @@ export function FeaturedTask({ task }: { task: string }) {
   const benchmark = useCurrentBenchmark();
   const links = useBenchmarkLinks(benchmark.id);
   const records = useTaskRuns(benchmark.id, task, undefined, undefined);
-  return <TaskRunExamples records={records} links={links} />;
+  return <TaskRunExamples records={records} links={links} resultsOnly={benchmark.resultsOnly} />;
 }
 
 /** Read only the excerpt on the landing page. The full viewer loads its own pages on demand. */
 export function TrajectoryBlock({ run, from = 1 }: { run: string; from?: number }) {
-  return <RunBlock run={run}>{detail => <TrajectoryExcerpt run={detail} from={from} />}</RunBlock>;
+  return <RunBlock run={run}>{detail => detail.resultsOnly ? <RunSummary detail={detail} /> : <TrajectoryExcerpt run={detail} from={from} />}</RunBlock>;
 }
 
 const EXCERPT_STEPS = 5;

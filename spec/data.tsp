@@ -164,6 +164,9 @@ model FileViewRecord {
 
 /** The pages whose parts differ by benchmark, each with the blocks it is made of for this benchmark. */
 model BenchmarkBlocks {
+  /** Only task inputs and grades are published. Output and trajectory files stay private. */
+  resultsOnly?: boolean;
+
   /** Show the recorded construction board in the console. */
   constructionMonitor?: boolean;
 
@@ -189,8 +192,7 @@ model BenchmarkBlocks {
   @uniqueItems
   comparison: ComparisonBlock[];
 
-  /** The output tab of a run, on the console's run page and the public run records alike */
-  @minItems(1)
+  /** The parts of a run's output tab. Empty for a release that publishes results only. */
   @uniqueItems
   runOutput: RunOutputBlock[];
 
