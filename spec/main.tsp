@@ -407,6 +407,27 @@ model CombinationTaskRuns {
 
 model CombinationTaskPage is Page<CombinationTaskRuns>;
 
+/** One approved resource. Only handlers can have billed requests and response bytes. */
+model ResourceGrant {
+  name: string;
+  kind: "code" | "handler";
+  grantCost: float64;
+  step?: int32;
+  answered?: int32;
+  refused?: int32;
+  failed?: int32;
+  bytes?: safeint;
+  accessCost?: float64;
+}
+
+/** Recorded tool calls and the benchmark's resource ledger. Costs are in benchmark units. */
+model ResourceUsage {
+  ...Console.RunUsage;
+  totalBytes: safeint;
+  totalCost: float64;
+  grants: ResourceGrant[];
+}
+
 model RunMetrics {
   /** Steps in the run's trajectory */
   steps: int32;
@@ -417,6 +438,12 @@ model RunMetrics {
   submissions: int32;
   outputTokens?: int32;
   cost?: Cost;
+  resources?: ResourceUsage;
+  /** Requests can fail before a grant appears in the resource ledger. */
+  resourceRequests?: {
+    calls: int32;
+    failures?: int32;
+  };
   endReason: RunEndReason;
 }
 

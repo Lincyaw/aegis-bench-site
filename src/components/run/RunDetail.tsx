@@ -18,6 +18,7 @@ import { combinationName, formatCost } from '../result/presentation';
 import { RUN_OUTPUT_BLOCKS } from './blocks';
 import { RUN_GRADING_BLOCKS, type GradingBlockProps } from './GradingBlocks';
 import { DetailSection } from './DetailSection';
+import { resourceTotals } from './resourceMetrics';
 import { HuggingFaceLink } from './HuggingFace';
 import { OutcomeBadge, OutcomeText } from './Outcome';
 import { FilePatch, type OutputBlockProps } from './OutputBlocks';
@@ -45,15 +46,23 @@ export function RunHeader({ run }: { run: RunDetail }) {
 export function RunMetrics({ run, inputTokens }: { run: RunDetail; inputTokens?: number }) {
   const { t } = useTranslation();
   const locale = useLocale();
+  const { resources, resourceRequests } = run.metrics;
+  const tokens = inputTokens ?? resources?.inputTokens;
   return (
     <>
       <FactList layout="inline" facts={[
         { label: t('runs.metrics.steps'), value: run.metrics.steps },
         ...(run.metrics.durationMinutes === undefined ? [] : [{ label: t('runs.metrics.duration'), value: t('benchmarks.minutes', { count: run.metrics.durationMinutes }) }]),
         { label: t('runs.metrics.submissions'), value: t('benchmarks.times', { count: run.metrics.submissions }) },
-        ...(inputTokens === undefined ? [] : [{ label: t('runs.metrics.inputTokens'), value: groupedNumber(locale, inputTokens) }]),
+        ...(tokens === undefined ? [] : [{ label: t('runs.metrics.inputTokens'), value: groupedNumber(locale, tokens) }]),
         ...(run.metrics.outputTokens === undefined ? [] : [{ label: t('runs.metrics.outputTokens'), value: groupedNumber(locale, run.metrics.outputTokens) }]),
         ...(run.metrics.cost === undefined ? [] : [{ label: t('runs.metrics.cost'), value: formatCost(run.metrics.cost) }]),
+        ...(resourceRequests ? [{ label: t('console.run.usage.requests'), value: t('benchmarks.times', { count: resourceRequests.calls }) }] : []),
+        ...(resources ? [
+          { label: t('console.run.usage.grants'), value: resources.grants.length },
+          { label: t('console.run.usage.accesses'), value: t('benchmarks.times', { count: resourceTotals(resources).accesses }) },
+          { label: t('console.run.usage.resourceCost'), value: groupedNumber(locale, resources.totalCost) },
+        ] : []),
         { label: t('runs.metrics.endReason'), value: t(`runs.endReason.${run.metrics.endReason}`) },
       ]} />
       {run.huggingFaceUrl && <HuggingFaceLink about={t('runs.huggingFace')} url={run.huggingFaceUrl} />}

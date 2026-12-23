@@ -8,8 +8,9 @@ import { OUTCOME_LEGEND_KEY } from '../../../components/run/OutcomeLegend';
 import { InputTab, RunHeader } from '../../../components/run/RunDetail';
 import { RunTabRow, RunViewTab } from '../../../components/run/RunTabs';
 import { RunTrafficTab } from '../../../components/run/RunTrafficTab';
+import { RunUsageTab } from '../../../components/run/RunUsage';
 import type { TrajectorySource } from '../../../components/trajectory/TrajectoryView';
-import { RESULT_TABS, RUN_TABS, defaultRunTab, type RunRecordsQuery, type RunView } from '../../../routes/runRecords';
+import { PUBLIC_RUN_TABS, RESULT_TABS, RUN_TABS, defaultRunTab, type RunRecordsQuery, type RunView } from '../../../routes/runRecords';
 import { Loading } from '../../../ui/content';
 import styles from './RunDetailPanel.module.css';
 import { TaskFilesDrawer } from './TaskFilesDrawer';
@@ -22,7 +23,7 @@ function PublishedTraffic({ run, view, onView, filePath }: {
 }
 
 /**
- * One run's five views: what the model received, what it produced, how it was graded, why it failed and its trajectory.
+ * The views available for this release and the selected run.
  */
 export function RunDetailPanel({ benchmarkId, runId, legend, view, onView }: {
   benchmarkId: string; runId: string; legend: TimelineLegend; view: RunRecordsQuery; onView: (view: RunView) => void;
@@ -33,11 +34,15 @@ export function RunDetailPanel({ benchmarkId, runId, legend, view, onView }: {
   if (run.benchmark.id !== benchmarkId || (view.run && view.task && run.task.id !== view.task)) {
     throw new Error(t('site.notFound.body'));
   }
-  const tabs = run.resultsOnly ? RESULT_TABS : RUN_TABS;
+  const { resources } = run.metrics;
+  const tabs: readonly RunView['tab'][] = run.resultsOnly ? RESULT_TABS : resources ? PUBLIC_RUN_TABS : RUN_TABS;
   const tab = view.tab && tabs.includes(view.tab) ? view.tab : defaultRunTab(run);
   const filePath = (path: string) => links.files(run.task.id, path);
   const source: TrajectorySource = { usePage: (offset, pageSize) => useTrajectoryPage(runId, offset, pageSize), useTrace: () => useTrace(runId) };
   const content = () => {
+    if (tab === 'usage') {
+      return resources && <RunUsageTab run={{ usage: resources, metrics: run.metrics }} onStep={step => onView({ tab: 'trajectory', step })} />;
+    }
     if (tab === 'input' && run.previewTaskFiles) {
       return <InputTab key={run.id} run={run} filePath={filePath} instructionAction={<TaskFilesDrawer benchmarkId={benchmarkId} taskId={run.task.id} />} />;
     }
@@ -50,7 +55,8 @@ export function RunDetailPanel({ benchmarkId, runId, legend, view, onView }: {
     <div className={styles.root}>
       <RunHeader run={run} />
       <RunTabRow
-        run={run} tabs={tabs} current={tab} className={styles.tabs} label={t('runs.detailLabel')} labelOf={item => t(`runs.tab.${item}`)}
+        run={run} tabs={tabs} current={tab} className={styles.tabs} label={t('runs.detailLabel')}
+        labelOf={item => item === 'usage' ? t('console.run.tab.usage') : t(`runs.tab.${item}`)}
         onSelect={item => onView({ tab: item })}
       />
       <div className={styles.content} role="tabpanel">

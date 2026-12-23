@@ -1,4 +1,4 @@
-import type { GradingBlock, Locale, RecentRun, RunDetail } from '../api/types';
+import type { BenchmarkFile, GradingBlock, Locale, RecentRun, RunDetail, RunFact, RunFile } from '../api/types';
 import { benchmarkOf, benchmarkRef, costOf, taskRefOf } from './benchmarks';
 import { harnessRef, isSameCombination, modelRef } from './catalog';
 import { huggingFacePageOf, openedIndexes, readRunFile, readTrajectory, recordedRunOf, runDirectoryOf } from './records';
@@ -8,6 +8,16 @@ import { performanceOf } from './measurements';
 
 /** The grading tab of a benchmark whose configuration does not list its parts. */
 const CHECKS_ONLY: GradingBlock[] = ['checks'];
+
+/** The benchmark identifies the request tool, independently of the timeline's highlighted actions. */
+export function runMetricsOf(record: BenchmarkFile, fact: RunFact, run: RunFile): RunDetail['metrics'] {
+  const request = record.resourceRequest;
+  const calls = request && run.metrics.resources?.toolCalls.find(entry => entry.tool === request.tool);
+  return {
+    steps: fact.steps, ...run.metrics, cost: costOf(record.id, fact.cost),
+    resourceRequests: calls && { calls: calls.calls, failures: calls.failures },
+  };
+}
 
 /** A run's detail: its record, with each step of its trajectory marked by the benchmark's rules, or nothing when there is no such run. */
 export async function runDetailOf(runId: string, locale: Locale): Promise<RunDetail | undefined> {
@@ -26,7 +36,7 @@ export async function runDetailOf(runId: string, locale: Locale): Promise<RunDet
     id: fact.id, benchmark: benchmarkRef(benchmarkId), task: taskRefOf(benchmarkId, fact.taskId), initialTab: record.blocks.initialRunTab,
     model: modelRef(fact.modelId, locale), harness, attempt: fact.attempt, attemptCount, outcome: fact.outcome, resultsOnly, publicEvidence, previewTaskFiles,
     counted: isCounted(fact), inferredCount: fact.counted === undefined, performance: performanceOf(fact, run), decisions: run.decisions,
-    metrics: { steps: fact.steps, ...run.metrics, cost: costOf(benchmarkId, fact.cost) },
+    metrics: runMetricsOf(record, fact, run),
     input: { ...run.input, harness: { ...harness, ...run.input.harness } },
     output: run.output, outputBlocks: record.blocks.runOutput, grading: run.grading, gradingBlocks: record.blocks.grading ?? CHECKS_ONLY, ...(run.failure && { failure: run.failure }),
     timeline: trajectory ? timelineOf(trajectory, record.changeTools) : [], ...(huggingFaceUrl && { huggingFaceUrl }),

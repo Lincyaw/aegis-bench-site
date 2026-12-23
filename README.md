@@ -202,6 +202,7 @@ public/data/
 
 按评测基准变化的部分写在 `benchmark.json` 里：
 - 如果主指标是按是否通过计算的通过率，可以设置 `binaryPassRate: true`，使用百分比指标并省略 `scoring`。计入统计的运行通过时得 1 分，其他结果得 0 分。每个组合在所有任务上的计入次数相同时，排行榜会标明该组合的统计口径，单次为 `pass@1`，多次为 `avg@N`。各组合的次数可以不同。
+- 在 `run.json` 的 `metrics.resources` 里记录工具调用、授权清单、返回字节数和费用总计，完整运行的详情页就会提供资源消耗视图。若申请资源对应轨迹中的某种工具，在 `benchmark.json` 顶层声明 `resourceRequest`，例如 `{"tool":"read_file","nameArgument":"path"}`。页面会显示申请次数，数据检查也会核对每项带 `step` 的授权是否对应这一步的工具名和参数。
 - `blocks` 写明可配置的页面各用哪些 block、按什么顺序：
   - `leaderboard` 指定多指标排行榜的指标、组件和排序方向，计算方式由 `scoring` 声明。见[评分和排行榜配置](spec/scoring.md)。
   - `comparison` 是任务的运行对照，中台的任务页和对外的运行记录页共用，可选 `fileChanges`、`checks`、`reply`、`performance`、`decisions`、`trajectory`。

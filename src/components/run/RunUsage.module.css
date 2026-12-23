@@ -1,6 +1,8 @@
-.tab { display: grid; gap: var(--space-4); }
+.tab { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 .tools { --columns: minmax(10rem, 1fr) 7rem 7rem; }
+.tools [role="cell"] { overflow-wrap: anywhere; }
 
 @media (max-width: 760px) {
   .tools { --columns: minmax(0, 1fr) 4rem 4rem; }
+  .tools [role="row"] { display: grid; column-gap: var(--space-2); }
 }

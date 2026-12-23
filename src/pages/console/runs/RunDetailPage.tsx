@@ -122,7 +122,7 @@ export function RunTabContent({ benchmark, run, view, onView }: { benchmark: Con
   }
   switch (tab) {
     case 'events': return <RunEventsTab run={run} view={view} onView={onView} onStep={onStep} />;
-    case 'usage': return <RunUsageTab run={run} />;
+    case 'usage': return <RunUsageTab run={run} onStep={onStep} />;
     case 'hunts': return <RunHuntsTab benchmarkId={benchmark.id} run={run} view={view} onStep={onStep}
       onEvent={event => onView({ tab: 'events', event, kind: undefined, q: '', offset: Math.floor((event - 1) / EVENT_PAGE_SIZE) * EVENT_PAGE_SIZE })} />;
   }

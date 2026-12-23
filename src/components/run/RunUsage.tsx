@@ -6,16 +6,18 @@ import { groupedNumber } from '../../i18n/locales';
 import { HintedHeading, StatTile, StatTiles } from '../../ui/content';
 import table from '../../ui/table.module.css';
 import { formatCost } from '../result/presentation';
+import { GrantedResources, ResourceSummary } from './ResourceUsage';
 import styles from './RunUsage.module.css';
 
 /** What the run consumed: tokens, cost and calls, and how often it called each tool. */
-export function RunUsageTab({ run }: { run: ConsoleRunDetail }) {
+export function RunUsageTab({ run, onStep }: { run: Pick<ConsoleRunDetail, 'metrics' | 'usage'>; onStep?: (step: number) => void }) {
   const { t } = useTranslation();
   const locale = useLocale();
   const { usage, metrics } = run;
   return (
     <div className={styles.tab}>
       <StatTiles>
+        {metrics.resources && <ResourceSummary usage={metrics.resources} />}
         {usage.inputTokens !== undefined && (
           <StatTile label={t('console.run.usage.inputTokens')} value={groupedNumber(locale, usage.inputTokens)} note={usage.cachedTokens === undefined ? undefined : t('console.run.usage.cachedTokens', { tokens: groupedNumber(locale, usage.cachedTokens) })} />
         )}
@@ -40,6 +42,7 @@ export function RunUsageTab({ run }: { run: ConsoleRunDetail }) {
           ))}
         </div>
       </section>
+      {metrics.resources && <GrantedResources usage={metrics.resources} onStep={onStep} />}
     </div>
   );
 }

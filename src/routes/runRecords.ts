@@ -7,6 +7,7 @@ import { SITE_ROUTES } from './site';
 
 /** The five views of a run, in the order its tabs show them; each is labelled by runs.tab.<view>. */
 export const RUN_TABS = ['input', 'output', 'grading', 'failure', 'trajectory'] as const;
+export const PUBLIC_RUN_TABS = [...RUN_TABS, 'usage'] as const;
 export type RunTab = (typeof RUN_TABS)[number];
 export const RESULT_TABS: readonly RunTab[] = ['input', 'grading', 'failure'];
 
@@ -59,7 +60,7 @@ export function parseTrafficView(params: URLSearchParams): TrafficView {
 
 /** Which view of the run is shown, and which step, check or changed file it opens. */
 export interface RunView extends TracePosition, TrafficView {
-  tab: RunTab;
+  tab: (typeof PUBLIC_RUN_TABS)[number];
   check?: string;
   file?: string;
   display?: TrajectoryDisplay;
@@ -142,7 +143,7 @@ export function parseRunRecordsQuery(params: URLSearchParams): RunRecordsQuery {
     group: params.get('group') ?? undefined,
     by: parseChoice(params, 'by', RUN_RECORD_VIEWS) ?? RUN_RECORDS_PARAMS.by, q: params.get('q') ?? '', combination: params.get('combination') ?? undefined,
     outcome: parseChoice(params, 'outcome', OUTCOME_FILTERS), task: params.get('task') ?? undefined, mode: parseChoice(params, 'mode', TASK_MODES) ?? RUN_RECORDS_PARAMS.mode,
-    run: params.get('run') ?? undefined, tab: parseChoice(params, 'tab', RUN_TABS), ...parseTracePosition(params), check: params.get('check') ?? undefined,
+    run: params.get('run') ?? undefined, tab: parseChoice(params, 'tab', PUBLIC_RUN_TABS), ...parseTracePosition(params), check: params.get('check') ?? undefined,
     file: params.get('file') ?? undefined, display: parseChoice(params, 'display', trajectoryDisplayValues), ...parseTrafficView(params), ...parseComparisonView(params),
   };
 }

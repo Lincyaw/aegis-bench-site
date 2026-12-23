@@ -498,6 +498,29 @@ export function fileReadsOf(benchmark: BenchmarkIndexes): { reads: (() => Promis
       }
     }
     checkAgainst('RunFile', named(`${runDirectoryOf(fact.id)}/run.json`), run);
+    const { resources } = run.metrics;
+    if (resources) {
+      const file = named(`${runDirectoryOf(fact.id)}/run.json`);
+      const { grants } = resources;
+      const request = record.resourceRequest;
+      expect(new Set(resources.toolCalls.map(call => call.tool)).size === resources.toolCalls.length, file, 'duplicate tool usage');
+      expect(resources.toolCalls.every(call => call.failures >= 0 && call.calls >= call.failures), file, 'invalid tool counts');
+      expect(new Set(grants.map(grant => grant.name)).size === grants.length, file, 'duplicate resource grant');
+      expect(grants.reduce((total, grant) => total + (grant.bytes ?? 0), 0) === resources.totalBytes, file, 'resource bytes disagree with the ledger');
+      const cost = grants.reduce((total, grant) => total + grant.grantCost + (grant.accessCost ?? 0), 0);
+      expect(Math.abs(cost - resources.totalCost) < 1e-6, file, 'resource costs disagree with the ledger');
+      for (const grant of grants) {
+        expect([grant.grantCost, grant.accessCost, grant.bytes, grant.answered, grant.refused, grant.failed].every(value => value === undefined || value >= 0), file, 'negative resource amount');
+        if (grant.step !== undefined) {
+          const step = trajectory?.steps.find(item => item.step_id === grant.step);
+          expect(step !== undefined, file, `missing step ${grant.step} for ${grant.name}`);
+          if (request) {
+            expect(step?.tool_calls?.some(call => call.function_name === request.tool && call.arguments[request.nameArgument] === grant.name) === true,
+              file, `missing request for ${grant.name} at step ${grant.step}`);
+          }
+        }
+      }
+    }
     if (record.blocks.publicEvidence) {
       const file = named(`${runDirectoryOf(fact.id)}/grading-evidence.json`);
       const evidence = await readPublicEvidence(record, fact.id);

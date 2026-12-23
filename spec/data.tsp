@@ -122,6 +122,12 @@ model BenchmarkFile {
   /** The tools whose calls the timeline marks as the benchmark's key action */
   changeTools: string[];
 
+  /** The tool that requests a resource and the argument that identifies it in the trajectory. */
+  resourceRequest?: {
+    tool: string;
+    nameArgument: string;
+  };
+
   /** How grading decides that a run passed */
   passRule: string;
 
@@ -478,7 +484,7 @@ model RunFile {
   /** The run's result in the benchmark's own words, such as 检出 3/5 */
   resultLabel: TextByLocale;
 
-  metrics: OmitProperties<RunMetrics, "steps" | "cost">;
+  metrics: OmitProperties<RunMetrics, "steps" | "cost" | "resourceRequests">;
   input: RunInputRecord;
   output: RunOutput;
   grading: RunGrading;
