@@ -133,7 +133,7 @@ export function ChecksGrading({ run, filePath, check, onCheck, checkDetail }: Gr
   const visible = onlyFailed && grading.passCount < grading.total ? grading.checks.filter(item => !item.passed) : grading.checks;
   const detail = (item: RunDetail['grading']['checks'][number]) => (
     <>
-      <CheckDetail check={item} reason={run.failure?.failedChecks.find(failed => failed.id === item.id)?.detail} filePath={filePath} />
+      <CheckDetail check={item} reason={run.failure?.failedChecks.find(failed => failed.id === item.id)?.detail} filePath={filePath} hasEvidence={!!checkDetail} />
       {checkDetail?.(item)}
     </>
   );
@@ -187,13 +187,13 @@ export function ChecksGrading({ run, filePath, check, onCheck, checkDetail }: Gr
 }
 
 /** What a check holds beyond its row: the rubric a model review follows, the code a script runs, and what this run produced. */
-export function CheckDetail({ check, filePath, reason }: { check: RunDetail['grading']['checks'][number]; filePath: TaskFilePath; reason?: string }) {
+export function CheckDetail({ check, filePath, reason, hasEvidence }: { check: RunDetail['grading']['checks'][number]; filePath: TaskFilePath; reason?: string; hasEvidence?: boolean }) {
   const { t } = useTranslation();
   return (
     <div className={styles.checkDetail}>
       <p className="t-small">{check.title}</p>
       {check.rubric && <p className="t-small c-muted">{t('runs.grading.rubric', { rubric: check.rubric })}</p>}
-      {reason && <p className="t-small c-muted">{reason}</p>}
+      {reason && reason !== check.observed && <p className="t-small c-muted">{reason}</p>}
       {check.observed && <p className={clsx('t-small', check.passed ? 'c-muted' : 'c-bad')}>{t('runs.grading.observed', { observed: check.observed })}</p>}
       {check.code && (
         <>
@@ -201,7 +201,7 @@ export function CheckDetail({ check, filePath, reason }: { check: RunDetail['gra
           <CodeView text={check.code.source} language={languageOf(check.code.path)} />
         </>
       )}
-      {!check.code && !check.rubric && <p className="t-micro c-faint">{t('runs.grading.codeInPackage')}</p>}
+      {!hasEvidence && !check.code && !check.rubric && <p className="t-micro c-faint">{t('runs.grading.codeInPackage')}</p>}
     </div>
   );
 }

@@ -23,6 +23,7 @@ using AegisBench.Console;
  *   benchmarks/<benchmark>/runs.json          RunIndexFile
  *   benchmarks/<benchmark>/runs/<run>/run.json         RunFile
  *   benchmarks/<benchmark>/runs/<run>/trajectory.json  TrajectoryFile
+ *   benchmarks/<benchmark>/runs/<run>/grading-evidence.json  GradingEvidenceFile when publicEvidence is enabled
  *   benchmarks/<benchmark>/runs/<run>/annotations.json AnnotationListFile, for a benchmark that declares annotation categories
  *   benchmarks/<benchmark>/runs/<run>/footprint.json   FootprintFile, for a benchmark that declares world layers
  *   benchmarks/<benchmark>/runs/<run>/signals.json     SignalsFile, for a benchmark whose replay panel shows metrics, logs or traces
@@ -166,6 +167,8 @@ model FileViewRecord {
 model BenchmarkBlocks {
   /** Only task inputs and grades are published. Output and trajectory files stay private. */
   resultsOnly?: boolean;
+  /** Publish each run's recorded grading evidence from its own grading-evidence.json file. */
+  publicEvidence?: boolean;
 
   /** Show the recorded construction board in the console. */
   constructionMonitor?: boolean;
@@ -494,6 +497,9 @@ model RunInputRecord {
  * it ran under `extra.spans`, which ATIF leaves open, each a StepSpan.
  */
 model TrajectoryFile is ATIF.Trajectory;
+
+/** The evidence attached to a published run's grading checks. */
+model GradingEvidenceFile is GradingEvidence;
 
 /**
  * A span a trajectory step records under `extra.spans`: something the step ran, such as a command or a call to a

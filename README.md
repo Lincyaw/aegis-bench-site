@@ -179,6 +179,7 @@ public/data/
     runs.json                           每次运行的索引：组合、结果、得分、步数、成本、复核分类、未通过的检查
     runs/<运行>/run.json                运行的其余记录：输入、输出、评分、失败原因与复核（或放在 Hugging Face）
     runs/<运行>/trajectory.json         运行轨迹，ATIF-v1.8（或放在 Hugging Face）
+    runs/<运行>/grading-evidence.json   公开评分证据（仅在启用 publicEvidence 时提供）
     runs/<运行>/annotations.json        标注模型给各步的标注：步骤、类别、标注者、时间、理由（声明了标注类别的评测基准才有）
     runs/<运行>/footprint.json          运行在世界上留下的足迹：各步碰到的节点、当时看到的内容，以及世界的变化（声明了世界分层的评测基准才有）
     runs/<运行>/signals.json            运行期间世界产生的指标、日志和调用链，与轨迹同一个时钟（回放侧栏显示指标、日志或调用链的评测基准才有）
@@ -206,6 +207,7 @@ public/data/
   - `comparison` 是任务的运行对照，中台的任务页和对外的运行记录页共用，可选 `fileChanges`、`checks`、`reply`、`performance`、`decisions`、`trajectory`。
   - `runOutput` 是运行详情的「输出」，可选 `fileChanges`、`reply`、`performance`、`decisions`。可用 `initialRunTab` 选择默认打开的标签页。
   - 只发布任务输入和评分时，设置 `resultsOnly: true`、`initialRunTab: "grading"`、`runOutput: []`、`comparison: ["checks"]`，省略标注类别。把 `run.json` 中的 `output` 写为 `{"artifacts":[]}`，省略回放链接和决策。静态目录里的文件都能直接下载，发布前应移除轨迹、私有输出和其他未公开的文件。
+  - 对完整记录启用 `publicEvidence: true` 后，每次运行需单独提供可公开的 `grading-evidence.json`。评分和失败原因页按需读取其中的失败请求、影响和部署错误。请求组可以关联多个检查项，公开接口只读取已发布运行的证据文件。中台归档和 `run.json` 内的 `gradingEvidence` 继续供中台使用。
   - `replayPanel` 是回放的节点侧栏，见下文「回放」。
   - `initialReplayView` 选择从运行详情进入回放时的视图，默认为足迹（`footprint`）。也可选全局（`global`）或舞台（`stage`）。从这里进入舞台时会同时打开轨迹。
   - `constructionMonitor: true` 在中台开启构造看板。静态站从同目录的 `construction.json` 读取一次快照，格式见 `spec/data.tsp` 的 `ConstructionMonitorFile`。看板的每次运行在 `details` 中按运行编号索引，日志按尝试编号索引，事件编号从 1 开始递增。提交文件可用 `submission.eventIndex` 关联到具体步骤。接入实时服务时，由服务在 `ConsoleBenchmark` 中返回 `constructionMonitor: "live"` 开启轮询。

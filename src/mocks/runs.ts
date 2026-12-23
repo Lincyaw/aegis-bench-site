@@ -17,14 +17,14 @@ export async function runDetailOf(runId: string, locale: Locale): Promise<RunDet
   }
   const { benchmarkId, fact } = located;
   const { record } = benchmarkOf(benchmarkId);
-  const { resultsOnly } = record.blocks;
+  const { resultsOnly, publicEvidence } = record.blocks;
   const [run, trajectory] = await Promise.all([readRunFile(record, runId), resultsOnly ? undefined : readTrajectory(record, runId)]);
   const attemptCount = rankingOf(benchmarkId).find(entry => isSameCombination(entry, fact))?.runsPerTask ?? record.runsPerTask;
   const harness = harnessRef(fact.harnessId, locale);
   const huggingFaceUrl = huggingFacePageOf(record, runDirectoryOf(runId));
   return {
     id: fact.id, benchmark: benchmarkRef(benchmarkId), task: taskRefOf(benchmarkId, fact.taskId), initialTab: record.blocks.initialRunTab,
-    model: modelRef(fact.modelId, locale), harness, attempt: fact.attempt, attemptCount, outcome: fact.outcome, resultsOnly,
+    model: modelRef(fact.modelId, locale), harness, attempt: fact.attempt, attemptCount, outcome: fact.outcome, resultsOnly, publicEvidence,
     counted: isCounted(fact), inferredCount: fact.counted === undefined, performance: performanceOf(fact, run), decisions: run.decisions,
     metrics: { steps: fact.steps, ...run.metrics, cost: costOf(benchmarkId, fact.cost) },
     input: { ...run.input, harness: { ...harness, ...run.input.harness } },

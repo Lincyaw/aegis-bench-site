@@ -9,7 +9,7 @@ import { http, localeOf, pageOf, pageRangeOf, writtenIn } from './protocol';
 import {
   benchmarksPublishingModel, publishedEntrantOf, publishedEntriesOf, publishedRecentRunsOf, publishedRunRefsOf, publishedShowingOf, publishedTaskComparisonOf, publishedTaskRuns, publishedTaskSummariesOf, publishesRun,
 } from './published';
-import { openedIndexes } from './records';
+import { openedIndexes, readPublicEvidence } from './records';
 import { currentReleaseOf } from './releases';
 import { scorecardOf } from './scorecard';
 import { runDetailOf } from './runs';
@@ -188,6 +188,16 @@ export const publicHandlers = (delay: (ms: number) => Promise<void> = () => Prom
     const detail = publishesRun(params.runId) ? await runDetailOf(params.runId, locale) : undefined;
     await delay(100);
     return detail ? response(200).json(detail, writtenIn(locale)) : response(404).json({ message: `no published run ${params.runId}` });
+  }),
+
+  http.get('/runs/{runId}/grading-evidence', async ({ params, response }) => {
+    const { runId } = params;
+    const run = openedIndexes().runs.get(runId);
+    const record = run && publishesRun(runId) ? benchmarkOf(run.benchmarkId).record : undefined;
+    if (!record?.blocks.publicEvidence || record.blocks.resultsOnly) {
+      return response(404).json({ message: `no published grading evidence for ${runId}` });
+    }
+    return response(200).json(await readPublicEvidence(record, runId));
   }),
 
   http.get('/runs/{runId}/trajectory', async ({ params, response }) => {

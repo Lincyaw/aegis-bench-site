@@ -118,6 +118,9 @@ export function publishBenchmark(source: string, destination: string, selected?:
     }
     files.write(detail, file);
     files.copy(path(`${directory}/trajectory.json`));
+    if (record.blocks.publicEvidence) {
+      files.copy(path(`${directory}/grading-evidence.json`));
+    }
     if (record.annotationCategories) {
       files.copy(path(`${directory}/annotations.json`));
     }

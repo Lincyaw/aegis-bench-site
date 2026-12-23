@@ -228,6 +228,11 @@ export function readTrajectory(record: BenchmarkFile, runId: string): Promise<Tr
   return readFromDirectory(record, runDirectoryOf(runId), 'trajectory.json', location => readJson<Trajectory>(location));
 }
 
+/** Read the published evidence file independently of any console archive. */
+export function readPublicEvidence(record: BenchmarkFile, runId: string): Promise<GradingEvidence> {
+  return readFromDirectory(record, runDirectoryOf(runId), 'grading-evidence.json', readJson<GradingEvidence>);
+}
+
 /** The labels annotators gave a run's steps; only a benchmark that declares annotation categories has them. */
 export function readAnnotations(record: BenchmarkFile, runId: string): Promise<StepAnnotation[]> {
   return readFromDirectory(record, runDirectoryOf(runId), 'annotations.json', location => readJson<StepAnnotation[]>(location));

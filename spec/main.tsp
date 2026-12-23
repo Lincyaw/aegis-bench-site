@@ -714,6 +714,8 @@ model RunDetail {
   id: string;
   /** The public release has no model output or trajectory. */
   resultsOnly?: boolean;
+  /** A separate record of failed requests, consequences and deployment failures is available. */
+  publicEvidence?: boolean;
   initialTab?: InitialRunTab;
   performance?: Performance;
   decisions?: Decision[];
@@ -1013,6 +1015,11 @@ interface Runs {
   @get
   @route("/{runId}")
   read(@path runId: string, ...LanguageHeader): Localized<RunDetail> | NotFoundError | HuggingFaceUnreachableError;
+
+  /** The published record of this run's grading failures. */
+  @get
+  @route("/{runId}/grading-evidence")
+  gradingEvidence(@path runId: string): Console.GradingEvidence | NotFoundError | HuggingFaceUnreachableError;
 
   /** The run's full trajectory in ATIF, for export; a record, so it stays in the language it was made in */
   @get

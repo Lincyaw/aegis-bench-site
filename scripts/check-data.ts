@@ -19,7 +19,7 @@ import { tableShapeOf } from '../src/mocks/tables';
 import { traceOf } from '../src/mocks/trajectories';
 import {
   DATA_DIRECTORY, WORLD_DIRECTORY, dataDirectoryPathOf, keepsSignals, openRecords, openedIndexes, openedOpener, readAnnotations, readFootprint, readFromDirectory, readRunFile,
-  readSignals, readTaskFile, readTrajectory, readWorld, runDirectoryOf, taskDirectoryOf, type BenchmarkIndexes,
+  readPublicEvidence, readSignals, readTaskFile, readTrajectory, readWorld, runDirectoryOf, taskDirectoryOf, type BenchmarkIndexes,
 } from '../src/mocks/records';
 import { dataReaderAt, fileOpenerAt } from './dataReader';
 import { fileRevisions, matchesRevision } from './replayChanges';
@@ -132,6 +132,7 @@ export function checkIndexes(catalog: Catalog, benchmark: BenchmarkIndexes, dire
   expect(new Set(layerIds).size === layerIds.length, at('benchmark.json'), 'a world layer id appears twice');
   expect(!record.worldLayers || record.blocks.replayPanel !== undefined, at('benchmark.json'), 'declares world layers but no blocks for the replay\'s panel');
   if (record.blocks.resultsOnly) {
+    expect(!record.blocks.publicEvidence, at('benchmark.json'), 'results-only releases cannot publish grading evidence');
     expect(record.blocks.runOutput.length === 0 && record.blocks.initialRunTab === 'grading'
       && record.blocks.comparison.every(block => block === 'checks') && !record.annotationCategories,
     at('benchmark.json'), 'results-only releases open on grading and omit output, annotations and trajectory comparisons');
@@ -487,6 +488,16 @@ export function fileReadsOf(benchmark: BenchmarkIndexes): { reads: (() => Promis
       }
     }
     checkAgainst('RunFile', named(`${runDirectoryOf(fact.id)}/run.json`), run);
+    if (record.blocks.publicEvidence) {
+      const file = named(`${runDirectoryOf(fact.id)}/grading-evidence.json`);
+      const evidence = await readPublicEvidence(record, fact.id);
+      checkAgainst('GradingEvidenceFile', file, evidence);
+      const checks = new Set(run.grading.checks.map(check => check.id));
+      expect(evidence.consequenceCheck === undefined || checks.has(evidence.consequenceCheck), file, 'consequences reference an unknown check');
+      for (const group of evidence.groups) {
+        expect(group.checks.every(id => checks.has(id)), file, `group ${group.id} references an unknown check`);
+      }
+    }
     const task = tasks.find(candidate => candidate.id === fact.taskId);
     if (task) {
       checkRunRecords(fact, task, run, trajectory, record.costCurrency, named(`${runDirectoryOf(fact.id)}/run.json`));
@@ -511,7 +522,7 @@ export function fileReadsOf(benchmark: BenchmarkIndexes): { reads: (() => Promis
   const taskFiles = tasks.flatMap(task => task.files.map(file => ({ task, file })));
   const readable = taskFiles.filter(({ file }) => file.withheld || !leaveKept);
   const taskReads = readable.map(({ task, file }) => () => checkTaskFile(record, task, file, named));
-  const filesPerRun = record.blocks.resultsOnly ? 1 : 2 + (record.annotationCategories ? 1 : 0);
+  const filesPerRun = record.blocks.resultsOnly ? 1 : 2 + (record.annotationCategories ? 1 : 0) + (record.blocks.publicEvidence ? 1 : 0);
   const unreadRuns = runs.length * filesPerRun + runs.filter(fact => worlded.has(fact.taskId)).length * (keepsSignals(record) ? 2 : 1);
   return { reads: [...worldReads, ...(leaveKept ? [] : runReads), ...taskReads], unread: (leaveKept ? unreadRuns : 0) + taskFiles.length - readable.length };
 }

@@ -1,15 +1,24 @@
 import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useRun, useTrace, useTrajectoryPage, type TimelineLegend } from '../../../api/client';
+import { usePublicGradingEvidence, useRun, useTrace, useTrajectoryPage, type TimelineLegend } from '../../../api/client';
+import type { RunDetail } from '../../../api/types';
 import { useBenchmarkLinks } from '../../../components/benchmark/links';
 import { HuggingFaceBoundary } from '../../../components/run/HuggingFace';
 import { OUTCOME_LEGEND_KEY } from '../../../components/run/OutcomeLegend';
 import { RunHeader } from '../../../components/run/RunDetail';
 import { RunTabRow, RunViewTab } from '../../../components/run/RunTabs';
+import { RunTrafficTab } from '../../../components/run/RunTrafficTab';
 import type { TrajectorySource } from '../../../components/trajectory/TrajectoryView';
 import { RESULT_TABS, RUN_TABS, defaultRunTab, type RunRecordsQuery, type RunView } from '../../../routes/runRecords';
 import { Loading } from '../../../ui/content';
 import styles from './RunDetailPanel.module.css';
+
+function PublishedTraffic({ run, view, onView, filePath }: {
+  run: RunDetail; view: RunView; onView: (view: RunView) => void; filePath: (path: string) => string;
+}) {
+  const evidence = usePublicGradingEvidence(run.id);
+  return <RunTrafficTab run={run} view={view} onView={onView} filePath={filePath} evidence={evidence} />;
+}
 
 /**
  * One run's five views: what the model received, what it produced, how it was graded, why it failed and its trajectory.
@@ -25,6 +34,7 @@ export function RunDetailPanel({ benchmarkId, runId, legend, view, onView }: {
   }
   const tabs = run.resultsOnly ? RESULT_TABS : RUN_TABS;
   const tab = view.tab && tabs.includes(view.tab) ? view.tab : defaultRunTab(run);
+  const filePath = (path: string) => links.files(run.task.id, path);
   const source: TrajectorySource = { usePage: (offset, pageSize) => useTrajectoryPage(runId, offset, pageSize), useTrace: () => useTrace(runId) };
   return (
     <div className={styles.root}>
@@ -36,10 +46,9 @@ export function RunDetailPanel({ benchmarkId, runId, legend, view, onView }: {
       <div className={styles.content} role="tabpanel">
         <HuggingFaceBoundary resetKey={runId}>
           <Suspense fallback={<Loading />}>
-            <RunViewTab
-              run={run} tab={tab} view={view} legend={legend} legendKey={OUTCOME_LEGEND_KEY} source={source} onView={onView}
-              filePath={path => links.files(run.task.id, path)}
-            />
+            {run.publicEvidence && (tab === 'grading' || (tab === 'failure' && run.failure))
+              ? <PublishedTraffic key={run.id} run={run} view={{ ...view, tab }} onView={onView} filePath={filePath} />
+              : <RunViewTab run={run} tab={tab} view={view} legend={legend} legendKey={OUTCOME_LEGEND_KEY} source={source} onView={onView} filePath={filePath} />}
           </Suspense>
         </HuggingFaceBoundary>
       </div>

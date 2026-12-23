@@ -2,7 +2,9 @@ import { consoleReviewFilterValues, consoleRunEventKindValues, runOutcomeValues,
 import type { ConsoleRunQuery, PendingWork, RunEventQuery } from '../api/types';
 import { parseChoice, parseIndex, parseOffset, pathWithSearch, searchOf, type AddressTable } from './address';
 import { benchmarkSectionPath, parseCombinationScope } from './console';
-import { EMPTY_TRACE, RUN_TABS, parseTracePosition, type RunView } from './runRecords';
+import { EMPTY_TRACE, EMPTY_TRAFFIC, RUN_TABS, parseTracePosition, parseTrafficView, type RunView } from './runRecords';
+
+export { EMPTY_TRAFFIC };
 
 /** Runs per page of the console's run list. */
 export const RUN_LIST_PAGE_SIZE = 25;
@@ -63,20 +65,7 @@ export interface ConsoleRunView extends Omit<RunView, 'tab'>, RunEventQuery {
 
   /** The run list's search and page, separate from the raw event search. */
   list?: string;
-
-  flow?: boolean;
-  trafficGroup?: string;
-  trafficRequest?: number;
-  trafficCall?: string;
-  trafficResult?: boolean;
-  trafficFailed?: boolean;
-  trafficCollapsed?: boolean;
 }
-
-/** A new check or tab starts without a previous request's filters or call selection. */
-export const EMPTY_TRAFFIC = {
-  flow: false, trafficGroup: undefined, trafficRequest: undefined, trafficCall: undefined, trafficResult: false, trafficFailed: false, trafficCollapsed: false,
-};
 
 /** Every parameter a run's page keeps in its address; the tab a run opens on is the run's own, so the address always names it. */
 export const RUN_VIEW_PARAMS: AddressTable<Partial<ConsoleRunView>> = {
@@ -90,9 +79,7 @@ export function parseConsoleRunView(params: URLSearchParams, defaultTab: Console
     file: params.get('file') ?? undefined, event: parseIndex(params, 'event'), display: parseChoice(params, 'display', trajectoryDisplayValues),
     kind: parseChoice(params, 'kind', consoleRunEventKindValues), q: params.get('q') ?? '', offset: parseOffset(params, EVENT_PAGE_SIZE),
     hunt: params.get('hunt') ?? undefined, analysis: params.get('analysis') ?? undefined, list: params.get('list') ?? undefined,
-    flow: params.get('flow') === 'true', trafficGroup: params.get('trafficGroup') ?? undefined, trafficRequest: parseIndex(params, 'trafficRequest'),
-    trafficCall: params.get('trafficCall') ?? undefined, trafficResult: params.get('trafficResult') === 'true', trafficFailed: params.get('trafficFailed') === 'true',
-    trafficCollapsed: params.get('trafficCollapsed') === 'true',
+    ...parseTrafficView(params),
   };
 }
 

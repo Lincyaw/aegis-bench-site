@@ -210,7 +210,7 @@ export function TaskArea({ benchmark, taskId, query, level, onQuery, onCompare }
   const busy = combination !== query.combination || outcome !== query.outcome;
   const { task, combinations } = useTaskRuns(benchmark.id, taskId, combination, outcome);
   const visible = combinations.flatMap(entry => entry.runs);
-  const runId = query.run ?? (level === 'threePanes' ? defaultRunId(visible) : undefined);
+  const runId = query.run ?? (level === 'threePanes' || level === 'detail' ? defaultRunId(visible) : undefined);
   return (
     <div className={styles.taskArea} aria-busy={busy}>
       <div className={styles.taskHead}>
@@ -267,7 +267,7 @@ export function RunDetailColumn({ benchmark, runId, query, back, onQuery }: { be
       {back && <BackButton className={styles.detailBack} onClick={() => onQuery(withRun(query, undefined))}>{back}</BackButton>}
       <HuggingFaceBoundary resetKey={runId} context={runId} backTo={links.home} backLabel={t('runs.backToBenchmark', { benchmark: benchmark.name })}>
         <Suspense fallback={<Loading />}>
-          <RunDetailPanel benchmarkId={benchmark.id} runId={runId} legend={benchmark.timelineLegend} view={query} onView={view => onQuery(withDetail(query, view))} />
+          <RunDetailPanel benchmarkId={benchmark.id} runId={runId} legend={benchmark.timelineLegend} view={query} onView={view => onQuery(withDetail({ ...query, run: runId }, view))} />
         </Suspense>
       </HuggingFaceBoundary>
     </Pane>

@@ -34,8 +34,31 @@ export function parseTracePosition(params: URLSearchParams): TracePosition {
   return { step, span, traceFrom, traceTo };
 }
 
+export interface TrafficView {
+  flow?: boolean;
+  trafficGroup?: string;
+  trafficRequest?: number;
+  trafficCall?: string;
+  trafficResult?: boolean;
+  trafficFailed?: boolean;
+  trafficCollapsed?: boolean;
+}
+
+/** A new check or tab starts without a previous request's filters or call selection. */
+export const EMPTY_TRAFFIC = {
+  flow: false, trafficGroup: undefined, trafficRequest: undefined, trafficCall: undefined, trafficResult: false, trafficFailed: false, trafficCollapsed: false,
+};
+
+export function parseTrafficView(params: URLSearchParams): TrafficView {
+  return {
+    flow: params.get('flow') === 'true', trafficGroup: params.get('trafficGroup') ?? undefined, trafficRequest: parseIndex(params, 'trafficRequest'),
+    trafficCall: params.get('trafficCall') ?? undefined, trafficResult: params.get('trafficResult') === 'true', trafficFailed: params.get('trafficFailed') === 'true',
+    trafficCollapsed: params.get('trafficCollapsed') === 'true',
+  };
+}
+
 /** Which view of the run is shown, and which step, check or changed file it opens. */
-export interface RunView extends TracePosition {
+export interface RunView extends TracePosition, TrafficView {
   tab: RunTab;
   check?: string;
   file?: string;
@@ -110,7 +133,7 @@ export interface RunRecordsQuery extends ComparisonView, Partial<RunView> {
 /** Every parameter the page keeps in its address, with the value the address leaves unsaid. */
 export const RUN_RECORDS_PARAMS: AddressTable<RunRecordsQuery> = {
   by: 'task', q: '', group: undefined, combination: undefined, outcome: undefined, task: undefined, mode: 'runs', run: undefined, tab: undefined, ...EMPTY_TRACE,
-  check: undefined, file: undefined, display: undefined, ...EMPTY_COMPARISON,
+  check: undefined, file: undefined, display: undefined, ...EMPTY_TRAFFIC, ...EMPTY_COMPARISON,
 };
 
 /** The page's state from its address; a value outside its set fails the page rather than showing nothing. */
@@ -120,7 +143,7 @@ export function parseRunRecordsQuery(params: URLSearchParams): RunRecordsQuery {
     by: parseChoice(params, 'by', RUN_RECORD_VIEWS) ?? RUN_RECORDS_PARAMS.by, q: params.get('q') ?? '', combination: params.get('combination') ?? undefined,
     outcome: parseChoice(params, 'outcome', OUTCOME_FILTERS), task: params.get('task') ?? undefined, mode: parseChoice(params, 'mode', TASK_MODES) ?? RUN_RECORDS_PARAMS.mode,
     run: params.get('run') ?? undefined, tab: parseChoice(params, 'tab', RUN_TABS), ...parseTracePosition(params), check: params.get('check') ?? undefined,
-    file: params.get('file') ?? undefined, display: parseChoice(params, 'display', trajectoryDisplayValues), ...parseComparisonView(params),
+    file: params.get('file') ?? undefined, display: parseChoice(params, 'display', trajectoryDisplayValues), ...parseTrafficView(params), ...parseComparisonView(params),
   };
 }
 
@@ -139,7 +162,7 @@ export function withTask(query: RunRecordsQuery, task: string | undefined): RunR
 }
 
 export function withRun(query: RunRecordsQuery, run: string | undefined): RunRecordsQuery {
-  return { ...query, run, tab: undefined, ...EMPTY_TRACE, check: undefined, file: undefined };
+  return { ...query, run, tab: undefined, ...EMPTY_TRACE, ...EMPTY_TRAFFIC, check: undefined, file: undefined };
 }
 
 /** The model view's choice of combination, which starts its tasks afresh. */
@@ -166,7 +189,7 @@ export function withMode(query: RunRecordsQuery, mode: TaskMode, runInView: stri
 
 /** The detail's tab and, within it, the step, check or file it opens and how the trajectory is shown. */
 export function withDetail(query: RunRecordsQuery, view: RunView): RunRecordsQuery {
-  return { ...query, ...EMPTY_TRACE, check: undefined, file: undefined, display: undefined, ...view };
+  return { ...query, ...EMPTY_TRACE, ...EMPTY_TRAFFIC, check: undefined, file: undefined, display: undefined, ...view };
 }
 
 /** A wide window shows the three panes together; a narrow one shows one level at a time, from the list of tasks or combinations. */
@@ -174,7 +197,8 @@ export type RunRecordsLevel = 'threePanes' | 'list' | 'runs' | 'detail';
 
 export function runRecordsLevel(query: RunRecordsQuery, narrow: boolean): RunRecordsLevel {
   const chosen = query.by === 'task' ? query.task : query.combination;
-  return !narrow ? 'threePanes' : query.run && query.mode === 'runs' ? 'detail' : chosen ? 'runs' : 'list';
+  const detail = query.run || (query.by === 'task' && query.task && query.tab);
+  return !narrow ? 'threePanes' : detail && query.mode === 'runs' ? 'detail' : chosen ? 'runs' : 'list';
 }
 
 /**

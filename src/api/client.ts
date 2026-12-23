@@ -199,6 +199,14 @@ export function useRun(runId: string) {
   }).data;
 }
 
+/** The grading tab loads the published request records only when opened. */
+export function usePublicGradingEvidence(runId: string) {
+  return useSuspenseQuery({
+    queryKey: ['publicGradingEvidence', runId],
+    queryFn: () => responseBody(api.GET('/runs/{runId}/grading-evidence', { params: { path: { runId } } })),
+  }).data;
+}
+
 /** Published runs of a task side by side. */
 export function useTaskComparison(benchmarkId: string, taskId: string, runs: string[]) {
   const locale = useLocale();

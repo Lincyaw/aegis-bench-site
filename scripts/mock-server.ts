@@ -39,6 +39,8 @@ app.get(OPENAPI_PATH, context => context.json(openapi));
 app.get(DOCS_PATH, swaggerUI({ url: OPENAPI_PATH }));
 app.use(`${API_ROOT}/console/runs/:runId/replay`, compress());
 app.use(`${API_ROOT}/console/runs/:runId/grading-evidence`, compress());
+app.use(`${API_ROOT}/runs/:runId/grading-evidence`, compress());
+app.use(`${API_ROOT}/runs/:runId/trajectory/*`, compress());
 app.all(`${API_ROOT}/*`, async context => {
   const response = await getResponse(mockServer, context.req.raw, { baseUrl: new URL(context.req.url).origin });
   if (!response) {
