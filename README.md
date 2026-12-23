@@ -208,6 +208,7 @@ public/data/
   - `runOutput` 是运行详情的「输出」，可选 `fileChanges`、`reply`、`performance`、`decisions`。可用 `initialRunTab` 选择默认打开的标签页。
   - 只发布任务输入和评分时，设置 `resultsOnly: true`、`initialRunTab: "grading"`、`runOutput: []`、`comparison: ["checks"]`，省略标注类别。把 `run.json` 中的 `output` 写为 `{"artifacts":[]}`，省略回放链接和决策。静态目录里的文件都能直接下载，发布前应移除轨迹、私有输出和其他未公开的文件。
   - 对完整记录启用 `publicEvidence: true` 后，每次运行需单独提供可公开的 `grading-evidence.json`。评分和失败原因页按需读取其中的失败请求、影响和部署错误。请求组可以关联多个检查项，公开接口只读取已发布运行的证据文件。中台归档和 `run.json` 内的 `gradingEvidence` 继续供中台使用。
+  - 启用 `previewTaskFiles: true` 后，运行输入里的任务文件链接会在当前页打开文件浏览器。默认仍跳转到任务文件页。
   - `replayPanel` 是回放的节点侧栏，见下文「回放」。
   - `initialReplayView` 选择从运行详情进入回放时的视图，默认为足迹（`footprint`）。也可选全局（`global`）或舞台（`stage`）。从这里进入舞台时会同时打开轨迹。
   - `constructionMonitor: true` 在中台开启构造看板。静态站从同目录的 `construction.json` 读取一次快照，格式见 `spec/data.tsp` 的 `ConstructionMonitorFile`。看板的每次运行在 `details` 中按运行编号索引，日志按尝试编号索引，事件编号从 1 开始递增。提交文件可用 `submission.eventIndex` 关联到具体步骤。接入实时服务时，由服务在 `ConsoleBenchmark` 中返回 `constructionMonitor: "live"` 开启轮询。
@@ -221,6 +222,7 @@ public/data/
 - `fileTagKinds` 声明任务文件的标签种类：编号、中英文名称和样式（`accent` 用信息色填底，`dashed` 是虚线框）。每道任务在 `tasks.json` 的 `fileTags` 里给自己的文件和目录打标签，例如 agent 要申请才能看到的数据；目录的标签也属于它里面的文件。任务文件页在被标的条目上显示标签，悬停显示说明；目录里只有部分条目被标时，目录上显示「部分」。
 - `fileViews` 声明表格的读法：路径的 glob 规则对应一种视图，并写明视图读哪几列。`logs` 按时间、来源、级别、正文显示日志，展开一行显示其余各列，写了 `trace` 和 `traceFile` 时可以跳到这条日志所在的调用链；`traces` 按 span 列出，选定一条 traceId 后画成瀑布图。没有规则匹配的表格只有通用表格。
   - 任务文件在 `tasks.json` 里写了 `table` 时按表格显示：`table` 是评测基准目录下的一个 Parquet 文件，任务自己的 Parquet 文件就写它本身在 `tasks/` 下的路径，别的格式（例如 ClickHouse 的 native 导出）写它在 `tables/` 下的副本。目录树照原样列出原文件，文件头注明以 Parquet 表格显示。
+  - 其他文件默认预览前 256 KiB 文本。需要完整显示的文本可写 `content: "fullText"`，文件大小上限为 2 MiB。二进制文件写 `content: "binary"`，页面提供原文件下载。这两种模式都沿用文件原有的公开范围。
   - mock 用 hyparquet 按字节范围读 Parquet，只读一页需要的行组；按条件筛选时先读被筛的列，再读命中的行所在的行组。本地和 Hugging Face 都支持范围请求，所以几百 MB 的表也不用整个下载。
   - 世界节点可以写 `taskFile`，指向任务里存着它的数据的文件，回放侧栏给出「在任务文件中打开」。
 - `worldLayers` 声明回放用的世界分层：编号、中英文名称和画法，顺序就是回放里自上而下的顺序。层的数量和含义由评测基准自己定，画法有三种：

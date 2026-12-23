@@ -330,12 +330,11 @@ model TaskEntry {
 
 model TaskEntryPage is Page<TaskEntry>;
 
-/** The most text of a file a response carries: its first 256 KiB. */
-const MAX_FILE_TEXT_LENGTH = 262144;
+/** Upper bound for a complete text file. Ordinary previews retain their 256 KiB limit. */
+const MAX_FILE_TEXT_LENGTH = 2097152;
 
 /**
- * A published file of a task's Harbor directory; no response carries more than its first 256 KiB of text. Its path
- * names its kind, as a file's extension does in an editor.
+ * A published file from the task directory, with its text, a binary download or a table preview.
  */
 model TaskFile {
   path: string;
@@ -343,9 +342,12 @@ model TaskFile {
   /** Bytes in the whole file */
   size: safeint;
 
-  /** The file's text, cut at its first 256 KiB; absent for a binary file */
+  /** The file's text or its initial preview. */
   @maxLength(MAX_FILE_TEXT_LENGTH)
   text?: string;
+
+  /** Original bytes for a published binary file, encoded in base64. */
+  binary?: bytes;
 
   /** Whether text holds only the start of the file */
   truncated: boolean;
@@ -716,6 +718,8 @@ model RunDetail {
   resultsOnly?: boolean;
   /** A separate record of failed requests, consequences and deployment failures is available. */
   publicEvidence?: boolean;
+  /** Open the input's source file alongside the current run. */
+  previewTaskFiles?: boolean;
   initialTab?: InitialRunTab;
   performance?: Performance;
   decisions?: Decision[];

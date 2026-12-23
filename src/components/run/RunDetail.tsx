@@ -1,5 +1,5 @@
 import { clsx } from 'clsx';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { RunDetail } from '../../api/types';
 import { useLocale } from '../../i18n/localeContext';
@@ -64,7 +64,7 @@ export function RunMetrics({ run, inputTokens }: { run: RunDetail; inputTokens?:
 /** A run's tabs link the task's files where the reader can open them: the public task page, or the console's. */
 type TaskFilePath = (path: string) => string;
 
-export function InputTab({ run, filePath }: { run: RunDetail; filePath: TaskFilePath }) {
+export function InputTab({ run, filePath, instructionAction }: { run: RunDetail; filePath: TaskFilePath; instructionAction?: ReactNode }) {
   const { t } = useTranslation();
   const { input } = run;
   return (
@@ -74,7 +74,7 @@ export function InputTab({ run, filePath }: { run: RunDetail; filePath: TaskFile
           <p className={clsx(styles.prose, 't-body')}>{input.instruction}</p>
           {input.reportSchema && <CodeView text={input.reportSchema} language="json" />}
         </div>
-        <TextLink className="t-micro" to={filePath(INSTRUCTION_PATH)}>{t('tasks.viewFile')}</TextLink>
+        {instructionAction ?? <TextLink className="t-micro" to={filePath(INSTRUCTION_PATH)}>{t('tasks.viewFile')}</TextLink>}
       </DetailSection>
       <DetailSection title={t('runs.input.environment')}>
         <FactList layout="rows" facts={input.environment} />

@@ -992,6 +992,7 @@ export const consoleZh = {
     label: '{{model}} · {{harness}} · 第 {{attempt}} 次',
     tabList: '运行的各部分',
     tab: { events: '原始事件', usage: '资源消耗', hunts: '轨迹分析' },
+    files: { page: '打开文件页', full: '全屏查看', restore: '退出全屏', close: '关闭任务文件' },
     facts: { version: '任务版本', batch: '评测批次', finished: '结束于', reviewer: '复核人' },
     toTask: '查看任务',
     toConstruction: '查看构造台',

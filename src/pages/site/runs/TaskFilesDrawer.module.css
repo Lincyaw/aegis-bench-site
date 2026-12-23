@@ -1,0 +1,53 @@
+:global(body):has(.drawer[open]) { overflow: hidden; }
+
+.drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(82vw, 76rem);
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-inline-start: var(--rule-hairline);
+  color: var(--text-main);
+  background: var(--bg-page);
+  box-shadow: var(--shadow-float);
+  overscroll-behavior: contain;
+  overflow: hidden;
+  transition: width var(--duration-base) var(--ease-out);
+}
+.drawer[open] { animation: enter var(--duration-base) var(--ease-out); }
+.drawer::backdrop { background: var(--effect-shadow); animation: shade var(--duration-base) var(--ease-out); }
+.drawer[data-closing="true"] { animation: leave var(--duration-fast) ease-in forwards; }
+.drawer[data-closing="true"]::backdrop { animation: shade var(--duration-fast) ease-in reverse forwards; }
+.drawer[data-full="true"] { width: 100vw; }
+.panel { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); height: 100%; padding: 0 var(--space-5) var(--space-5); }
+.toolbar { display: flex; align-items: center; gap: var(--space-3); padding-block: var(--space-4); white-space: nowrap; }
+.title { flex: 1; display: grid; min-width: 0; gap: var(--space-1); }
+.title span { overflow: hidden; text-overflow: ellipsis; }
+.files { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-height: 0; }
+.browser { min-height: 0; }
+.panel[data-prose="true"] .browser pre > code {
+  --code-columns: auto minmax(0, 1fr);
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@keyframes enter { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes leave { from { transform: translateX(0); } to { transform: translateX(100%); } }
+@keyframes shade { from { opacity: 0; } to { opacity: 1; } }
+
+@media (max-width: 760px) {
+  .drawer { width: calc(100vw - var(--space-4)); }
+  .panel { padding: 0 var(--space-3); }
+  .toolbar { gap: var(--space-2); padding-block: var(--space-3); border-bottom: var(--rule-hairline); }
+  .title span { display: none; }
+  .files { display: block; overflow: auto; overscroll-behavior: contain; }
+}
+
+@media (max-width: 420px) {
+  .toolbar > a { display: none; }
+}

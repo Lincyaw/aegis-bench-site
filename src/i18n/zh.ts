@@ -528,6 +528,7 @@ export const zh = {
     loadMore: '显示 {{shown}} / {{total}} 项 · 继续加载',
     truncated: '文件超过 256 KB，只显示开头部分。',
     binary: '二进制文件，不提供预览。',
+    downloadOriginal: '下载原文件',
     viewFile: '在任务文件中查看',
     huggingFace: '公开的任务文件存放在 Hugging Face，可以在那里查看和下载。',
     tag: '{{name}} · {{label}}',

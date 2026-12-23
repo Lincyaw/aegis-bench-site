@@ -1,8 +1,11 @@
-import { MAX_FILE_TEXT_LENGTH } from '../api/constraints';
+import { FILE_PREVIEW_BYTES, MAX_FILE_TEXT_LENGTH } from '../api/constraints';
 import type { FileTag, FileTagKindRecord, Locale, TaskEntry, TaskFile, TaskFileRecord, TaskRecord, WithheldReason } from '../api/types';
 import { benchmarkOf } from './benchmarks';
-import { readTaskFile } from './records';
+import { openedOpener, readFromDirectory, readTaskFile, taskDirectoryOf } from './records';
 import { tableShapeOf } from './tables';
+
+// Keep each spread within the argument limit of String.fromCharCode.
+const BINARY_CHUNK_BYTES = 8192;
 
 /*
  * Each task's Harbor directory. The reference solution and the reference answers are part of it: the public site
@@ -64,6 +67,10 @@ export function directoryEntriesOf(files: TaskFileRecord[], directory: string, t
   for (const file of inside) {
     const [name, ...rest] = file.path.slice(prefix.length).split('/');
     const path = `${prefix}${name}`;
+    // A large subtree shares one row and one tag lookup.
+    if (entries.has(path)) {
+      continue;
+    }
     const tags = tagsOf(path);
     entries.set(path, rest.length > 0
       ? { path, kind: 'directory', withheld: withheldUnder(files, path), tags }
@@ -72,15 +79,27 @@ export function directoryEntriesOf(files: TaskFileRecord[], directory: string, t
   return [...entries.values()].sort((a, b) => (a.kind === b.kind ? a.path.localeCompare(b.path) : a.kind === 'directory' ? -1 : 1));
 }
 
-/** A task's file as the API serves it: its text cut where it passes the limit, or its table. */
+/** A task's published text, binary file or table. */
 export async function taskFileOf(benchmarkId: string, task: TaskRecord, file: TaskFileRecord, locale: Locale): Promise<TaskFile> {
   const { record } = benchmarkOf(benchmarkId);
   const described = { path: file.path, tags: fileTagsOf(benchmarkId, task, file.path, locale) };
   if (file.table) {
     return { ...described, size: file.size, truncated: false, table: await tableShapeOf(record, file.path, file.table) };
   }
+  if (file.content === 'binary') {
+    const buffer = await readFromDirectory(record, taskDirectoryOf(task.id), file.path, openedOpener());
+    const bytes = new Uint8Array(await buffer.slice(0, buffer.byteLength));
+    let raw = '';
+    for (let offset = 0; offset < bytes.length; offset += BINARY_CHUNK_BYTES) {
+      raw += String.fromCharCode(...bytes.subarray(offset, offset + BINARY_CHUNK_BYTES));
+    }
+    return { ...described, size: bytes.length, truncated: false, binary: btoa(raw) };
+  }
   const text = await readTaskFile(record, task.id, file);
   const bytes = new TextEncoder().encode(text);
-  const truncated = bytes.length > MAX_FILE_TEXT_LENGTH;
-  return { ...described, size: bytes.length, text: truncated ? new TextDecoder().decode(bytes.slice(0, MAX_FILE_TEXT_LENGTH)) : text, truncated };
+  const limit = file.content === 'fullText' ? MAX_FILE_TEXT_LENGTH : FILE_PREVIEW_BYTES;
+  const truncated = bytes.length > limit;
+  // Leave a partial UTF-8 character at the boundary out of the preview.
+  const preview = truncated ? new TextDecoder().decode(bytes.subarray(0, limit), { stream: true }) : text;
+  return { ...described, size: bytes.length, text: preview, truncated };
 }

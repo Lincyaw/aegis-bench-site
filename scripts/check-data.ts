@@ -6,6 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import remarkFrontmatter from 'remark-frontmatter';
+import { MAX_FILE_TEXT_LENGTH } from '../src/api/constraints';
 import type {
   BenchmarkFile, Catalog, Currency, FootprintFile, Member, ReportDraftRecord, RunFact, RunFile, Settings, SignalsFile, StageScene, TableView, TaskFileRecord, TaskRecord,
   TraceSpan, Trajectory, WorldFile,
@@ -449,6 +450,15 @@ export function viewColumnsOf(view: TableView): string[] {
 export async function checkTaskFile(record: BenchmarkFile, task: TaskRecord, file: TaskFileRecord, named: (path: string) => string) {
   const at = named(`${taskDirectoryOf(task.id)}/${file.path}`);
   const { table } = file;
+  expect(!table || !file.content, at, 'use either a table preview or a content mode');
+  if (file.content === 'binary') {
+    const opened = await readFromDirectory(record, taskDirectoryOf(task.id), file.path, openedOpener());
+    expect(opened.byteLength === file.size, at, `is not the ${file.size} bytes tasks.json says`);
+    return;
+  }
+  if (file.content === 'fullText') {
+    expect(file.size <= MAX_FILE_TEXT_LENGTH, at, 'complete text exceeds the file response limit');
+  }
   if (!table) {
     const text = await readTaskFile(record, task.id, file);
     expect(new TextEncoder().encode(text).length === file.size, at, `is not the ${file.size} bytes tasks.json says`);

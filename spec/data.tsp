@@ -169,6 +169,8 @@ model BenchmarkBlocks {
   resultsOnly?: boolean;
   /** Publish each run's recorded grading evidence from its own grading-evidence.json file. */
   publicEvidence?: boolean;
+  /** Offer an in-place file browser in the public run input. */
+  previewTaskFiles?: boolean;
 
   /** Show the recorded construction board in the console. */
   constructionMonitor?: boolean;
@@ -333,6 +335,9 @@ model TaskFileRecord {
 
   /** Bytes in the file */
   size: safeint;
+
+  /** Supply the complete text or a binary download in place of the standard text preview. */
+  content?: "fullText" | "binary";
 
   /** Why the public site withholds the file, if it does */
   withheld?: WithheldReason;

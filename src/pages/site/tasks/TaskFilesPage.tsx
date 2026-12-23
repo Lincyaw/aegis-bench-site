@@ -31,25 +31,38 @@ export function TaskFiles({ benchmark, links, taskId, view }: {
   const { t } = useTranslation();
   const navigate = useLocalizedNavigate();
   const task = useTask(benchmark.id, taskId);
-  const source: TaskFileSource = {
-    useDirectory: directory => directoryPagesOf(
-      useTaskEntryPages(benchmark.id, task.id, directory, ENTRY_PAGE_SIZE),
-      entry => entry.withheld && { label: t(`tasks.withheld.${entry.withheld}`), closed: true },
-    ),
-    useFile: path => useTaskFile(benchmark.id, task.id, path),
-    useRows: query => useTaskFileRows(benchmark.id, task.id, query),
-  };
   return (
     <div className={styles.workspace} data-half={benchmark.stage.half}>
       <header className={styles.toolbar}>
         <h1 className="visually-hidden">{t('tasks.pageTitle', { task: `${task.id} ${task.title}` })}</h1>
         <Breadcrumbs crumbs={benchmarkCrumbs(t, benchmark, [{ label: t('benchmarks.runRecords'), to: links.runs({ task: task.id }) }, { label: `${task.id} ${task.title}` }], links)} />
       </header>
-      <TaskFileBrowser
-        className={styles.browser} source={source} about={t('tasks.harbor')} huggingFaceUrl={task.huggingFaceUrl}
-        open={view.path} reading={view} addressOf={(file, reading) => links.files(task.id, file, reading)}
+      <PublicFileBrowser
+        className={styles.browser} benchmarkId={benchmark.id} taskId={task.id} view={view} huggingFaceUrl={task.huggingFaceUrl}
         onOpen={file => navigate(links.files(task.id, file), { replace: true, preventScrollReset: true })}
       />
     </div>
+  );
+}
+
+/** The file page and run preview share directory pagination, access labels and file rendering. */
+export function PublicFileBrowser({ benchmarkId, taskId, view, onOpen, className, huggingFaceUrl }: {
+  benchmarkId: string; taskId: string; view: TaskFilesView; onOpen: (file?: string) => void; className: string; huggingFaceUrl?: string;
+}) {
+  const { t } = useTranslation();
+  const links = useBenchmarkLinks(benchmarkId);
+  const source: TaskFileSource = {
+    useDirectory: directory => directoryPagesOf(
+      useTaskEntryPages(benchmarkId, taskId, directory, ENTRY_PAGE_SIZE),
+      entry => entry.withheld && { label: t(`tasks.withheld.${entry.withheld}`), closed: true },
+    ),
+    useFile: path => useTaskFile(benchmarkId, taskId, path),
+    useRows: query => useTaskFileRows(benchmarkId, taskId, query),
+  };
+  return (
+    <TaskFileBrowser
+      className={className} source={source} about={t('tasks.harbor')} huggingFaceUrl={huggingFaceUrl}
+      open={view.path} reading={view} addressOf={(file, reading) => links.files(taskId, file, reading)} onOpen={onOpen}
+    />
   );
 }

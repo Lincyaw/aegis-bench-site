@@ -31,7 +31,13 @@ export function useBringToTop<Element extends HTMLElement>(rowOf: (element: Elem
     if (!row) {
       throw new Error('a dropped-down detail renders by its row before its layout effect runs');
     }
-    window.scrollTo({ top: row.getBoundingClientRect().top + window.scrollY - readingLine(), behavior: reduceMotion ? 'auto' : 'smooth' });
+    const behavior = reduceMotion ? 'auto' : 'smooth';
+    const pane = row.closest<HTMLElement>('[data-detail-scroll]');
+    if (pane) {
+      pane.scrollTo({ top: row.getBoundingClientRect().top + pane.scrollTop - pane.getBoundingClientRect().top, behavior });
+      return;
+    }
+    window.scrollTo({ top: row.getBoundingClientRect().top + window.scrollY - readingLine(), behavior });
   });
   useLayoutEffect(() => bring(), []);
   return ref;

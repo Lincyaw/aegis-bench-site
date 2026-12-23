@@ -996,6 +996,7 @@ export const consoleEn: ConsoleMessages = {
     label: '{{model}} · {{harness}} · attempt {{attempt}}',
     tabList: 'Parts of the run',
     tab: { events: 'Raw events', usage: 'Usage', hunts: 'Trajectory analysis' },
+    files: { page: 'Open files page', full: 'Full screen', restore: 'Exit full screen', close: 'Close task files' },
     facts: { version: 'Task version', batch: 'Batch', finished: 'Finished', reviewer: 'Reviewer' },
     toTask: 'Open the task',
     toConstruction: 'Open the construction',

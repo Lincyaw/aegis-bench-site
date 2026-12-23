@@ -1,10 +1,12 @@
 import { clsx } from 'clsx';
 import { Suspense, useDeferredValue, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
+import { FILE_PREVIEW_BYTES } from '../../api/constraints';
 import type { FileTag, TableRowPage, TableRowQuery, TaskFile } from '../../api/types';
 import type { TableReadingView } from '../../routes/tables';
 import { Loading, Tag } from '../../ui/content';
-import { ChevronIcon, CopyButton, IconButton, MoreButton } from '../../ui/controls';
+import { CodeBox } from '../../ui/code';
+import { ButtonLink, ChevronIcon, CopyButton, IconButton, MoreButton } from '../../ui/controls';
 import { useDetailLayout } from '../../ui/detailLayout';
 import { Hint, InfoHint } from '../../ui/hint';
 import { CloseIcon } from '../../ui/icons';
@@ -211,7 +213,15 @@ export function FileView({ source, path, reading, addressOf, onClose }: {
       </div>}
       {file.truncated && <p className="t-micro c-faint">{t('tasks.truncated')}</p>}
       {file.table && <TableFile source={source} path={file.path} table={file.table} reading={reading} addressOf={addressOf} />}
-      {!file.table && (file.text === undefined ? <p className="t-small c-faint">{t('tasks.binary')}</p> : <SourceFile path={file.path} text={file.text} />)}
+      {!file.table && file.text === undefined && <p className="t-small c-faint">{t('tasks.binary')}</p>}
+      {file.binary !== undefined && (
+        <div><ButtonLink variant="line" size="medium" href={`data:application/octet-stream;base64,${file.binary}`} download={nameOf(file.path)}>
+          {t('tasks.downloadOriginal')}
+        </ButtonLink></div>
+      )}
+      {!file.table && file.text !== undefined && (file.size > FILE_PREVIEW_BYTES && !file.truncated
+        ? <CodeBox><span>{file.text}</span></CodeBox>
+        : <SourceFile path={file.path} text={file.text} />)}
     </div>
   );
 }

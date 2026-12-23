@@ -34,6 +34,9 @@ export const MAX_EXCERPT_LENGTH = openapi.components.schemas['Console.RunEventRo
 /** The most text of a task's file a response carries. */
 export const MAX_FILE_TEXT_LENGTH = openapi.components.schemas.TaskFile.properties.text.maxLength;
 
+/** Standard size of a task file preview in bytes. */
+export const FILE_PREVIEW_BYTES = 256 * 1024;
+
 /**
  * The key the spec names a model and harness pair by, "<model id>-<harness id>": a combination's identity in the API's
  * paths and queries and in the site's addresses.
