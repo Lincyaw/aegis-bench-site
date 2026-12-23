@@ -1,5 +1,5 @@
 import { clsx } from 'clsx';
-import { Suspense, type ReactNode } from 'react';
+import { startTransition, Suspense, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { useBenchmarks, useLeaderboardPages, useStages, type BenchmarkSummary, type LeaderboardView } from '../../../api/client';
@@ -58,6 +58,31 @@ export function BenchmarkLeaderboardPage() {
   return <Ranking benchmark={benchmark} query={query} choose={choose} />;
 }
 
+function ViewPicker({ view, onChange }: { view: LeaderboardView; onChange: (view: LeaderboardView) => void }) {
+  const { t } = useTranslation();
+  return (
+    <SegmentedControl label={t('leaderboard.viewLabel')} choices={leaderboardViewValues.map(value => ({ value, label: t(`leaderboard.view.${value}`) }))} value={view} onChange={onChange} />
+  );
+}
+
+/** A benchmark's own board keeps its view local so the document and section anchors stay in place. */
+export function InlineLeaderboard({ top }: { top?: number }) {
+  const benchmark = useCurrentBenchmark();
+  const [query, setQuery] = useState<LeaderboardQuery>({ view: 'combination' });
+  const choose = (next: Partial<LeaderboardQuery>) => startTransition(() => setQuery(current => ({ ...current, ...next })));
+  const picker = <ViewPicker view={query.view} onChange={view => choose({ view, pin: undefined })} />;
+  return (
+    <Suspense fallback={<Loading />}>
+      {benchmark.scorecard ? (
+        <>
+          <div className={styles.scope}>{picker}</div>
+          <ScorecardBoard benchmark={benchmark} options={benchmark.scorecard} query={query} choose={choose} fixedDataset />
+        </>
+      ) : <Board benchmark={benchmark} view={query.view} controls={picker} pageSize={top} />}
+    </Suspense>
+  );
+}
+
 export function Ranking({ benchmark, query, choose, children }: {
   benchmark: BenchmarkSummary; query: LeaderboardQuery; choose: (next: Partial<LeaderboardQuery>) => void; children?: ReactNode;
 }) {
@@ -83,7 +108,7 @@ export function Ranking({ benchmark, query, choose, children }: {
           </span>
         </div>
         <div className={styles.tools}>
-          <SegmentedControl label={t('leaderboard.viewLabel')} choices={leaderboardViewValues.map(value => ({ value, label: t(`leaderboard.view.${value}`) }))} value={view} onChange={next => choose({ view: next, pin: undefined })} />
+          <ViewPicker view={view} onChange={next => choose({ view: next, pin: undefined })} />
           <TextLink className="t-small" to={links.home}>{t('leaderboard.details')}</TextLink>
         </div>
       </div>
@@ -97,18 +122,21 @@ export function Ranking({ benchmark, query, choose, children }: {
 }
 
 /** The ranking, a page at a time. */
-export function Board({ benchmark, view, model }: { benchmark: BenchmarkSummary; view: LeaderboardView; model: string | undefined }) {
+export function Board({ benchmark, view, model, controls, pageSize = LEADERBOARD_PAGE_SIZE }: {
+  benchmark: BenchmarkSummary; view: LeaderboardView; model?: string; controls?: ReactNode; pageSize?: number;
+}) {
   const { t } = useTranslation();
   const links = useBenchmarkLinks(benchmark.id);
-  const pages = useLeaderboardPages(benchmark.id, view, model, LEADERBOARD_PAGE_SIZE);
+  const pages = useLeaderboardPages(benchmark.id, view, model, pageSize);
   const entries = pages.data.pages.flatMap(page => page.items);
   const { total, ranked, scope } = pages.data.pages[0];
   return (
     <div data-half={benchmark.stage.half}>
       <div className={clsx(styles.scope, 't-micro c-muted')}>
+        {controls}
         {model && <ScopeChip name={scope?.name ?? model} to={links.leaderboard({ view })} />}
         <span>{t(benchmark.metric.higherIsBetter ? 'leaderboard.descending' : 'leaderboard.ascending', { metric: benchmark.metric.name })}</span>
-        <span role="status">{pages.isFetchingNextPage ? t('leaderboard.loadingMore') : t(model ? 'leaderboard.matching' : 'leaderboard.loaded', { shown: entries.length, total, ranked })}</span>
+        {(!controls || pages.hasNextPage) && <span role="status">{pages.isFetchingNextPage ? t('leaderboard.loadingMore') : t(model ? 'leaderboard.matching' : 'leaderboard.loaded', { shown: entries.length, total, ranked })}</span>}
         <span className={styles.entryHint}>{t(links.entry === 'standalone' ? 'benchmarkSite.modelResults' : 'leaderboard.entryHint')}</span>
       </div>
       {entries.length > 0

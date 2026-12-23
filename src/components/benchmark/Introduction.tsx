@@ -37,7 +37,9 @@ export function Introduction({ benchmark, links, title, summary, children }: {
         <BenchmarkFacts benchmark={benchmark} />
         <div className={styles.actions}>
           <ButtonLink variant="solid" to={links.runs()}>{t('benchmarkSite.browse')}</ButtonLink>
-          <ButtonLink variant="line" to={links.leaderboard()}>{t('benchmarks.viewLeaderboard')}</ButtonLink>
+          {benchmark.combinationCount > benchmark.topFive.length && (
+            <ButtonLink variant="line" to={links.leaderboard()}>{t('benchmarks.viewLeaderboard')}</ButtonLink>
+          )}
         </div>
       </div>
       {children && <div className={styles.feature}>{children}</div>}

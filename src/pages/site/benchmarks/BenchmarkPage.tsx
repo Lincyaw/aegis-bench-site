@@ -4,7 +4,7 @@ import { useParams } from 'react-router-dom';
 import { useBenchmark, useStages, type BenchmarkDetail } from '../../../api/client';
 import { Document } from '../../../articles/Document';
 import { BenchmarkContext } from '../../../articles/benchmarkContext';
-import { BenchmarkCitation, LeaderboardBlock, RecentRunsBlock } from '../../../articles/benchmarkBlocks';
+import { BenchmarkCitation, RecentRunsBlock } from '../../../articles/benchmarkBlocks';
 import { benchmarkDocumentPath, benchmarkSites, documentSections } from '../../../articles/library';
 import { benchmarkCrumbs } from '../../../components/benchmark/crumbs';
 import { BenchmarkFacts } from '../../../components/benchmark/Introduction';
@@ -17,11 +17,12 @@ import { stageName } from '../../../components/result/presentation';
 import { useLocale } from '../../../i18n/localeContext';
 import { spelledNumber } from '../../../i18n/locales';
 import { runRecordsPath } from '../../../routes/runRecords';
-import { benchmarkHomePath, leaderboardPath } from '../../../routes/site';
+import { benchmarkHomePath } from '../../../routes/site';
 import { Tag } from '../../../ui/content';
 import { ButtonLink, TextLink } from '../../../ui/controls';
 import { Breadcrumbs } from '../../../ui/navigation';
 import { useHandPageSections } from '../pageSections';
+import { InlineLeaderboard } from '../leaderboard/LeaderboardPage';
 import styles from './BenchmarkPage.module.css';
 
 /** A benchmark's page: a fixed head with its data, then its editorial document, whose sections the section bar lists. */
@@ -37,7 +38,7 @@ export function BenchmarkPage() {
         <BenchmarkHero benchmark={benchmark} />
         <SectionBar sections={documentSections(document)} handToNav={handToNav} />
         <div className={clsx('page', styles.body)}>
-          <Document path={document} blocks={{ Leaderboard: LeaderboardBlock, RecentRuns: RecentRunsBlock, Citation: BenchmarkCitation }} />
+          <Document path={document} blocks={{ Leaderboard: InlineLeaderboard, RecentRuns: RecentRunsBlock, Citation: BenchmarkCitation }} />
         </div>
       </div>
     </BenchmarkContext.Provider>
@@ -60,13 +61,12 @@ export function BenchmarkHero({ benchmark }: { benchmark: BenchmarkDetail }) {
         <p className={styles.version}><Tag>{benchmark.version}</Tag><span className="t-micro c-faint">{t('benchmarks.updated', { date: benchmark.updatedOn })} · {t(HALF_LABELS[stage.half])} · {stageName(stage)}</span></p>
         <BenchmarkFacts benchmark={benchmark} />
         <div className={styles.actions}>
-          <ButtonLink variant="solid" to={leaderboardPath({ bench: benchmark.id })}>{t('benchmarks.fullLeaderboard')}</ButtonLink>
-          <ButtonLink variant="line" to={runRecordsPath(benchmark.id)}>{t('benchmarks.allRuns')}</ButtonLink>
+          <ButtonLink variant="solid" to={runRecordsPath(benchmark.id)}>{t('benchmarks.allRuns')}</ButtonLink>
           <TextLink className="t-small" href={`#${CITATION_ANCHOR}`}>{t('benchmarks.cite')}</TextLink>
           <TextLink className="t-small" {...home}>{t('benchmarkSite.open', { name: benchmark.name })}</TextLink>
         </div>
       </div>
-      <div className={styles.stagePanel}>
+      <div className={clsx(styles.stagePanel, !benchmark.observationChain?.length && styles.illustration)}>
         {benchmark.observationChain?.length ? <ObservationChain events={benchmark.observationChain} /> : <StageScene stageId={stage.id} />}
         <div className={styles.position}>
           <div className={styles.miniMap}><LifecycleMiniMap stages={stages} current={stage.id} /></div>

@@ -7,15 +7,25 @@
 .position { display: flex; align-items: center; gap: var(--space-4); }
 .miniMap { width: 8rem; flex: none; }
 
-.body { padding-top: var(--space-12); }
+.body { padding-top: var(--space-8); }
+
+@media (max-height: 51.25rem) {
+  .hero { padding-block: var(--space-4); }
+  .heroText { gap: var(--space-3); }
+  .body { padding-top: var(--space-4); }
+}
 
 @media (max-width: 1100px) {
   .hero { grid-template-columns: 1fr; gap: var(--space-10); }
   .stagePanel { max-width: 18.75rem; }
+  .illustration { display: none; }
 }
 
 @media (max-width: 760px) {
-  .hero { padding-top: var(--space-6); gap: var(--space-8); }
+  .hero { padding-block: var(--space-4); gap: var(--space-8); }
+  .heroText { gap: var(--space-3); }
+  .heroText > p:first-of-type { font: var(--type-body); }
+  .body { padding-top: var(--space-4); }
   .stagePanel > svg { max-width: 12.75rem; }
   .position { flex-direction: column; align-items: flex-start; }
 }

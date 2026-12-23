@@ -14,8 +14,8 @@ import { InfoHint } from '../../../ui/hint';
 import { CloseIcon } from '../../../ui/icons';
 import styles from './ScorecardBoard.module.css';
 
-export function ScorecardBoard({ benchmark, options, query, choose }: {
-  benchmark: BenchmarkSummary; options: ScorecardOptions; query: LeaderboardQuery; choose: (next: Partial<LeaderboardQuery>) => void;
+export function ScorecardBoard({ benchmark, options, query, choose, fixedDataset }: {
+  benchmark: BenchmarkSummary; options: ScorecardOptions; query: LeaderboardQuery; choose: (next: Partial<LeaderboardQuery>) => void; fixedDataset?: boolean;
 }) {
   const { t } = useTranslation();
   const { group, model, view, pin } = query;
@@ -36,7 +36,7 @@ export function ScorecardBoard({ benchmark, options, query, choose }: {
   return (
     <div data-half={benchmark.stage.half}>
       <div className={styles.controls}>
-        {links.entry === 'catalogue' && (
+        {links.entry === 'catalogue' && !fixedDataset && (
           <Select label={t('scorecard.dataset')} value={benchmark.id} choices={options.datasets.map(data => ({ value: data.id, label: data.version }))}
             onChange={bench => choose({ bench, group: undefined, pin: undefined })} />
         )}

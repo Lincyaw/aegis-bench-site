@@ -35,7 +35,9 @@ export function LeaderboardBlock({ top = 5 }: { top?: number }) {
   return (
     <div className={styles.block}>
       <LeaderboardTable links={links} entries={benchmark.topFive.slice(0, top)} metric={benchmark.metric} />
-      <TextLink className="t-small" to={links.leaderboard()}>{t('benchmarks.fullLeaderboard')}</TextLink>
+      {benchmark.combinationCount > Math.min(top, benchmark.topFive.length) && (
+        <TextLink className="t-small" to={links.leaderboard()}>{t('benchmarks.fullLeaderboard')}</TextLink>
+      )}
     </div>
   );
 }
