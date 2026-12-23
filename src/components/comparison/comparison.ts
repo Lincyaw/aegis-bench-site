@@ -10,6 +10,7 @@ export interface ComparisonSource {
   useComparison: (runIds: string[]) => TaskComparison;
   useTrajectories: (runIds: string[]) => Trajectory[];
   runPath: (runId: string) => string;
+  usagePath?: (runId: string) => string;
 }
 
 /** Runs are told apart by Roman numeral in the order they were chosen; letters already name vendors and harnesses. */
@@ -30,7 +31,7 @@ export function numeralOf(comparison: TaskComparison, runId: string): string {
 }
 
 /** The key a row of a block opens in place by: the block's kind of row and, for a row per item, the item. */
-export function rowKeyOf(kind: 'file' | 'check' | 'reply' | 'review' | 'decision', item?: string): string {
+export function rowKeyOf(kind: 'file' | 'check' | 'reply' | 'review' | 'decision' | 'usage', item?: string): string {
   return item === undefined ? kind : `${kind}:${item}`;
 }
 
@@ -40,6 +41,7 @@ export function rowKeyOf(kind: 'file' | 'check' | 'reply' | 'review' | 'decision
  */
 export interface BlockProps {
   comparison: TaskComparison;
+  usagePath?: ComparisonSource['usagePath'];
 
   /** The row open in place */
   expanded: string | undefined;

@@ -74,7 +74,7 @@ mock 服务端的作用除了提供演示数据，还在于检验接口设计是
 - 报告的 frontmatter 由 `src/articles/library.ts` 的 `ReportFrontmatter` 在加载时校验。
 - 需要为 Presmium 图表提供文字说明和数据表时，在 `report.json` 旁放 `handout.json`。以文稿小节的 ID 为键，填入印刷页码 `page`、正文说明 `summary` 和可选的 `table`。表格包含 `caption`、`rowLabel`、`columnLabel`、列名数组 `columns` 与行数组 `rows`。每行的 `label` 是行名，`values` 与列名逐一对应，使用和图表相同的数值及单位。网页把说明放在原图下，放映时可以在工具栏中查表。
 - `##` 标题会成为页面的分区导航。站内链接写成以 `/` 开头的路径，会自动保持当前语言。
-- 可以直接使用的块：`Flow`/`Step`、`Sample`、`Facts`/`Fact`、`Versions`/`Version`、`Faq`/`Question`、`Citation`、`Callout`，以及嵌入 presmium 文稿幻灯片的 `Presentation`（`document` 是文稿在 `content/` 下的目录，`section`、`step` 是开始的节和步；讲稿字幕默认关闭，正文要写出讲稿说的话）。评测基准页另有 `Leaderboard` 和 `RecentRuns`，数据取自接口。
+- 可以直接使用的块：`Flow`/`Step`、`Sample`、`Facts`/`Fact`、`Versions`/`Version`、`Faq`/`Question`、`Citation`、`Callout`，以及嵌入 presmium 文稿幻灯片的 `Presentation`（`document` 是文稿在 `content/` 下的目录，`section`、`step` 是开始的节和步；讲稿字幕默认关闭，正文要写出讲稿说的话）。评测基准页另有 `Leaderboard`、`ResourceFrontier` 和 `RecentRuns`，数据取自接口。
 - 分区的说明（这一部分怎样评测、怎样计数）不写成标题下的段落，而写进标题：`## 评估方式<About text="……" />`，页面上收在标题旁的 ⓘ 里。说明写在属性里，分区的锚点和分区导航里的名称都只取标题。
 
 ## 代码规则

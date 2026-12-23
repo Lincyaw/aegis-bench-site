@@ -53,6 +53,8 @@ model StepAnnotation {
  * to show its whole content. A benchmark's configuration lists the blocks it uses, in order.
  */
 enum ComparisonBlock {
+  /** Measured time, tokens, and data access for each selected run. */
+  resources,
   performance,
   decisions,
   /** The files the last submission changed, with their diffs */

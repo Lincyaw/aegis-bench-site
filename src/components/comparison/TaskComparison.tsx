@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { MAX_COMPARED_RUNS, combinationKey } from '../../api/constraints';
 import type { CombinationRuns, ComparedRun, TaskComparison } from '../../api/types';
 import { LIST_SEPARATOR, MAX_PANEL_TRAJECTORIES, type ComparisonIntents, type ComparisonView } from '../../routes/comparison';
+import { useLocale } from '../../i18n/localeContext';
 import { CodeView } from '../../ui/code';
 import { Loading } from '../../ui/content';
 import { IconButton, SmallPill, TextLink } from '../../ui/controls';
@@ -16,6 +17,7 @@ import { CombinationLabel, VendorBadge } from '../model/ModelBadge';
 import { FailureClassTag } from '../result/FailureClassTag';
 import { combinationName, formatCost } from '../result/presentation';
 import { HuggingFaceBoundary } from '../run/HuggingFace';
+import { formatResource } from '../run/resourceCosts';
 import { OutcomeBadge, OutcomeDot } from '../run/Outcome';
 import { PanelTrajectories } from '../trajectory/AnnotatedTrajectory';
 import { COMPARISON_BLOCKS } from './blocks';
@@ -188,7 +190,7 @@ export function ComparedRuns({ runIds, source, view, intents, legendKey }: {
           const Block = COMPARISON_BLOCKS[block].Component;
           return (
             <Block
-              key={block} comparison={comparison} expanded={view.expand} allChecks={view.allChecks}
+              key={block} comparison={comparison} expanded={view.expand} allChecks={view.allChecks} usagePath={source.usagePath}
               onExpand={intents.onExpand} onTrajectory={intents.onTrajectory} onAllChecks={intents.onAllChecks}
             />
           );
@@ -263,6 +265,10 @@ export function TrajectoryPanel({ comparison, shown, source, view, intents }: {
 /** Who ran a run and what came of it, under the numeral the comparison gives it. */
 export function RunHead({ run, numeral, children }: { run: ComparedRun; numeral: string; children: ReactNode }) {
   const { t } = useTranslation();
+  const locale = useLocale();
+  const { timing, durationMinutes, cost } = run.metrics;
+  const duration = timing ? `${t('console.run.usage.axis.elapsedSeconds')} ${formatResource(locale, 'elapsedSeconds', timing.elapsedSeconds)}`
+    : durationMinutes !== undefined && t('benchmarks.minutes', { count: durationMinutes });
   return (
     <div className={styles.runHead}>
       <p className={styles.runName}>
@@ -275,9 +281,9 @@ export function RunHead({ run, numeral, children }: { run: ComparedRun; numeral:
         <OutcomeBadge outcome={run.outcome} />
         <span className="t-micro c-muted">{t(run.outcome !== 'failed' ? 'runs.failure.exempt' : run.review || run.failureClass ? 'runs.failure.reviewed' : 'runs.failure.pending')}</span>
         {run.outcome === 'failed' && run.failureClass && <FailureClassTag failureClass={run.failureClass} />}
-        {(run.metrics.durationMinutes !== undefined || run.metrics.cost) && (
+        {(duration || cost) && (
           <span className="t-micro c-muted">
-            {[run.metrics.durationMinutes !== undefined && t('benchmarks.minutes', { count: run.metrics.durationMinutes }), run.metrics.cost && formatCost(run.metrics.cost)].filter(Boolean).join(' · ')}
+            {[duration, cost && formatCost(cost)].filter(Boolean).join(' · ')}
           </span>
         )}
       </p>

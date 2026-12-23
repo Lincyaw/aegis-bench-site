@@ -19,6 +19,7 @@ import { RUN_OUTPUT_BLOCKS } from './blocks';
 import { RUN_GRADING_BLOCKS, type GradingBlockProps } from './GradingBlocks';
 import { DetailSection } from './DetailSection';
 import { resourceTotals } from './resourceMetrics';
+import { formatResource } from './resourceCosts';
 import { HuggingFaceLink } from './HuggingFace';
 import { OutcomeBadge, OutcomeText } from './Outcome';
 import { FilePatch, type OutputBlockProps } from './OutputBlocks';
@@ -52,7 +53,10 @@ export function RunMetrics({ run, inputTokens }: { run: RunDetail; inputTokens?:
     <>
       <FactList layout="inline" facts={[
         { label: t('runs.metrics.steps'), value: run.metrics.steps },
-        ...(run.metrics.durationMinutes === undefined ? [] : [{ label: t('runs.metrics.duration'), value: t('benchmarks.minutes', { count: run.metrics.durationMinutes }) }]),
+        ...(run.metrics.timing ? [
+          { label: t('console.run.usage.axis.elapsedSeconds'), value: formatResource(locale, 'elapsedSeconds', run.metrics.timing.elapsedSeconds) },
+          { label: t('console.run.usage.axis.agentSeconds'), value: formatResource(locale, 'agentSeconds', run.metrics.timing.agentSeconds) },
+        ] : run.metrics.durationMinutes === undefined ? [] : [{ label: t('runs.metrics.duration'), value: t('benchmarks.minutes', { count: run.metrics.durationMinutes }) }]),
         { label: t('runs.metrics.submissions'), value: t('benchmarks.times', { count: run.metrics.submissions }) },
         ...(tokens === undefined ? [] : [{ label: t('runs.metrics.inputTokens'), value: groupedNumber(locale, tokens) }]),
         ...(run.metrics.outputTokens === undefined ? [] : [{ label: t('runs.metrics.outputTokens'), value: groupedNumber(locale, run.metrics.outputTokens) }]),

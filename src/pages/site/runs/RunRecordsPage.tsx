@@ -284,6 +284,7 @@ export function TaskComparePane({ benchmark, taskId, entrants, query, onCompare 
   const useComparison = (runIds: string[]) => useTaskComparison(benchmark.id, taskId, runIds);
   const source: ComparisonSource = {
     useComparison, useTrajectories, runPath: runId => links.runs({ task: taskId, run: runId, group: query.group, combination: query.combination, outcome: query.outcome }),
+    usagePath: runId => links.runs({ ...query, task: taskId, run: runId, mode: 'runs', tab: 'usage' }),
   };
   return (
     <Pane label={t('compare.label')} className={styles.compareArea}>

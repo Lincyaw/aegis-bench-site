@@ -1,10 +1,11 @@
 import type {
   AnnotationCategory, BenchmarkFile, ComparedCheck, ComparedFile, ComparedRun, Locale, RunFact, RunFile, StepAnnotation, TaskComparison, TaskRecord, Trajectory,
 } from '../api/types';
-import { benchmarkOf, costOf } from './benchmarks';
+import { benchmarkOf } from './benchmarks';
 import { harnessRef, modelRef } from './catalog';
 import { huggingFacePageOf, openedIndexes, readAnnotations, readRunFile, readTrajectory, runDirectoryOf } from './records';
 import { isCounted } from './results';
+import { runMetricsOf } from './runs';
 import { performanceOf } from './measurements';
 import { timelineOf } from './trajectories';
 
@@ -33,7 +34,7 @@ export function comparedRunOf(record: BenchmarkFile, { fact, run, trajectory, an
   const { submission } = run.output;
   return {
     id: fact.id, model: modelRef(fact.modelId, locale), harness: harnessRef(fact.harnessId, locale), attempt: fact.attempt, outcome: fact.outcome,
-    metrics: { steps: fact.steps, ...run.metrics, cost: costOf(record.id, fact.cost) }, passCount: run.grading.passCount,
+    metrics: runMetricsOf(record, fact, run), passCount: run.grading.passCount,
     performance: performanceOf(fact, run), decisions: run.decisions,
     submission: submission && {
       attempt: submission.attempt, step: submission.step, changedFiles: submission.files.length,

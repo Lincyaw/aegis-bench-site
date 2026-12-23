@@ -394,6 +394,9 @@ model RegradeRecord {
 model RunIndexFile is RunFact[];
 
 model RunFact {
+  /** Indexed observations for resource comparisons without fetching every trajectory. */
+  resourceSample?: ResourceSample;
+
   /** Additional per-run observations. Missing values are absent, never imputed. */
   measurements?: Record<float64>;
 
@@ -484,7 +487,7 @@ model RunFile {
   /** The run's result in the benchmark's own words, such as 检出 3/5 */
   resultLabel: TextByLocale;
 
-  metrics: OmitProperties<RunMetrics, "steps" | "cost" | "resourceRequests">;
+  metrics: OmitProperties<RunMetrics, "steps" | "cost" | "resourceRequests" | "timing">;
   input: RunInputRecord;
   output: RunOutput;
   grading: RunGrading;

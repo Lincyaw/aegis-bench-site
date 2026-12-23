@@ -499,6 +499,23 @@ export function fileReadsOf(benchmark: BenchmarkIndexes): { reads: (() => Promis
     }
     checkAgainst('RunFile', named(`${runDirectoryOf(fact.id)}/run.json`), run);
     const { resources } = run.metrics;
+    const sample = fact.resourceSample;
+    if (sample) {
+      const file = named(`${runDirectoryOf(fact.id)}/run.json`);
+      expect(Object.values(sample).every(value => Number.isFinite(value) && value >= 0), file, 'invalid resource sample');
+      expect(sample.elapsedSeconds >= sample.agentSeconds && (run.metrics.durationMinutes === undefined
+        || Math.round(sample.agentSeconds / 60) === run.metrics.durationMinutes), file, 'inconsistent run timing');
+      expect(Number.isInteger(sample.requests), file, 'invalid resource request count');
+      expect(resources?.inputTokens === sample.inputTokens && run.metrics.outputTokens === sample.outputTokens, file, 'indexed tokens differ from the run');
+      expect(resources?.totalBytes === sample.totalBytes && resources.totalCost === sample.resourceCost, file, 'indexed costs differ from the ledger');
+      const request = record.resourceRequest;
+      if (request) {
+        const calls = resources?.toolCalls.find(call => call.tool === request.tool);
+        expect((calls?.calls ?? 0) === sample.requests, file, 'indexed requests differ from tool calls');
+      }
+      const accesses = resources?.grants.reduce((sum, grant) => sum + (grant.answered ?? 0) + (grant.refused ?? 0) + (grant.failed ?? 0), 0);
+      expect(sample.accesses === accesses, file, 'indexed accesses differ from the ledger');
+    }
     if (resources) {
       const file = named(`${runDirectoryOf(fact.id)}/run.json`);
       const { grants } = resources;

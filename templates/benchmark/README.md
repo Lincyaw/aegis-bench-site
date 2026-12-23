@@ -48,7 +48,9 @@ import example from './example.json'
 <Leaderboard top={3} />
 ```
 
-在 MDX 里可以直接放置 `Hero`、`Scene`、`Tasks`、`TaskRuns`、`Trajectory`、`Leaderboard`、`RecentRuns`、`RunCard`、`RunNumber` 和 `Citation`。例如 `<Trajectory run={example.run} from={2} />` 从第 2 步起展示最多 5 步，点击任一步可打开完整轨迹。任务编号和运行编号分别来自 `tasks.json` 和 `runs.json`。
+在 MDX 里可以直接放置 `Hero`、`Scene`、`Tasks`、`TaskRuns`、`Trajectory`、`Leaderboard`、`ResourceFrontier`、`RecentRuns`、`RunCard`、`RunNumber` 和 `Citation`。例如 `<Trajectory run={example.run} from={2} />` 从第 2 步起展示最多 5 步，点击任一步可打开完整轨迹。任务编号和运行编号分别来自 `tasks.json` 和 `runs.json`。
+
+若运行索引提供了 `resourceSample`，可以用 `<ResourceFrontier />` 比较各组合的成绩与平均消耗。只有全部计入运行都提供了样本的组合才会出现在图中。
 
 在 React 组件里从 `@aegis-bench/site` 导入数据组件。下面的首屏可以直接替代 `Hero`。
 

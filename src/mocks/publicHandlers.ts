@@ -11,6 +11,7 @@ import {
 } from './published';
 import { openedIndexes, readPublicEvidence } from './records';
 import { currentReleaseOf } from './releases';
+import { resourceFrontierOf } from './resourceFrontier';
 import { scorecardOf } from './scorecard';
 import { runDetailOf } from './runs';
 import { directoryEntriesOf, entryTagsOf, taskFileOf, withheldUnder } from './taskFiles';
@@ -37,7 +38,9 @@ export const publicHandlers = (delay: (ms: number) => Promise<void> = () => Prom
     }
     const locale = localeOf(request);
     await delay(120);
-    return response(200).json(benchmarkDetail(params.benchmarkId, publishedShowingOf(params.benchmarkId, locale), locale), writtenIn(locale));
+    const showing = publishedShowingOf(params.benchmarkId, locale);
+    const detail = benchmarkDetail(params.benchmarkId, showing, locale);
+    return response(200).json({ ...detail, resourceFrontier: resourceFrontierOf(params.benchmarkId, showing.entries) }, writtenIn(locale));
   }),
 
   http.get('/benchmarks/{benchmarkId}/recent-runs', async ({ params, request, response }) => {

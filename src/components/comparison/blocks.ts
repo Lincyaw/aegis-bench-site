@@ -4,6 +4,7 @@ import { TrajectoryBlock } from '../trajectory/AnnotatedTrajectory';
 import type { BlockProps } from './comparison';
 import { Checks, FileChanges, Reply } from './ResultBlocks';
 import { DecisionComparison, PerformanceComparison } from './PerformanceBlocks';
+import { ResourceComparison } from './ResourceComparison';
 
 /**
  * Every block a comparison of a task's runs can be made of. A benchmark's configuration names the blocks and their
@@ -13,6 +14,7 @@ export const COMPARISON_BLOCKS: Record<ComparisonBlock, {
   Component: ComponentType<BlockProps>;
   marks: ('difference' | 'sameAs' | 'verdict')[];
 }> = {
+  resources: { Component: ResourceComparison, marks: ['difference'] },
   performance: { Component: PerformanceComparison, marks: [] },
   decisions: { Component: DecisionComparison, marks: ['difference'] },
   fileChanges: { Component: FileChanges, marks: ['difference', 'sameAs'] },

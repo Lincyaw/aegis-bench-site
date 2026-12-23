@@ -7,6 +7,7 @@ import { HintedHeading, StatTile, StatTiles } from '../../ui/content';
 import table from '../../ui/table.module.css';
 import { formatCost } from '../result/presentation';
 import { GrantedResources, ResourceSummary } from './ResourceUsage';
+import { formatResource } from './resourceCosts';
 import styles from './RunUsage.module.css';
 
 /** What the run consumed: tokens, cost and calls, and how often it called each tool. */
@@ -18,6 +19,15 @@ export function RunUsageTab({ run, onStep }: { run: Pick<ConsoleRunDetail, 'metr
     <div className={styles.tab}>
       <StatTiles>
         {metrics.resources && <ResourceSummary usage={metrics.resources} />}
+        {metrics.timing && (
+          <StatTile label={t('console.run.usage.axis.elapsedSeconds')} value={formatResource(locale, 'elapsedSeconds', metrics.timing.elapsedSeconds)}
+            about={t('console.run.usage.chart.elapsedSeconds')}
+            note={`${t('console.run.usage.axis.agentSeconds')} · ${formatResource(locale, 'agentSeconds', metrics.timing.agentSeconds)}`} />
+        )}
+        {metrics.resources && usage.inputTokens !== undefined && metrics.outputTokens !== undefined && (
+          <StatTile label={t('console.run.usage.axis.tokens')} value={groupedNumber(locale, usage.inputTokens + metrics.outputTokens)}
+            about={t('console.run.usage.chart.tokens')} />
+        )}
         {usage.inputTokens !== undefined && (
           <StatTile label={t('console.run.usage.inputTokens')} value={groupedNumber(locale, usage.inputTokens)} note={usage.cachedTokens === undefined ? undefined : t('console.run.usage.cachedTokens', { tokens: groupedNumber(locale, usage.cachedTokens) })} />
         )}

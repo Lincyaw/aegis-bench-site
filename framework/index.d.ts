@@ -28,6 +28,8 @@ export function useCurrentBenchmark(): {
   taskCount: number;
   combinationCount: number;
   runsPerTask: number;
+  runsPerTaskVariants?: number[];
+  resultsOnly?: boolean;
   updatedOn: string;
 };
 
@@ -37,6 +39,7 @@ export function Tasks(props: { limit?: number }): ReactElement;
 export function TaskRuns(props: { task: string }): ReactElement;
 export function Trajectory(props: { run: string; from?: number }): ReactElement;
 export function Leaderboard(props: { top?: number }): ReactElement;
+export function ResourceFrontier(): ReactElement;
 export function RecentRuns(): ReactElement;
 export function RunCard(props: { run: string }): ReactElement;
 export function RunNumber(props: { run: string; field: 'steps' | 'durationMinutes' | 'outputTokens' | 'cost' }): ReactElement;

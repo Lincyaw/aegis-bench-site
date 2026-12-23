@@ -4,7 +4,7 @@ import { useParams } from 'react-router-dom';
 import { useBenchmark, useStages, type BenchmarkDetail } from '../../../api/client';
 import { Document } from '../../../articles/Document';
 import { BenchmarkContext } from '../../../articles/benchmarkContext';
-import { BenchmarkCitation, RecentRunsBlock } from '../../../articles/benchmarkBlocks';
+import { BenchmarkCitation, RecentRunsBlock, ResourceFrontierBlock } from '../../../articles/benchmarkBlocks';
 import { benchmarkDocumentPath, benchmarkSites, documentSections } from '../../../articles/library';
 import { benchmarkCrumbs } from '../../../components/benchmark/crumbs';
 import { BenchmarkFacts } from '../../../components/benchmark/Introduction';
@@ -38,7 +38,7 @@ export function BenchmarkPage() {
         <BenchmarkHero benchmark={benchmark} />
         <SectionBar sections={documentSections(document)} handToNav={handToNav} />
         <div className={clsx('page', styles.body)}>
-          <Document path={document} blocks={{ Leaderboard: InlineLeaderboard, RecentRuns: RecentRunsBlock, Citation: BenchmarkCitation }} />
+          <Document path={document} blocks={{ Leaderboard: InlineLeaderboard, ResourceFrontier: ResourceFrontierBlock, RecentRuns: RecentRunsBlock, Citation: BenchmarkCitation }} />
         </div>
       </div>
     </BenchmarkContext.Provider>

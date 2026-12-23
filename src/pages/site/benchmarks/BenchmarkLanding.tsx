@@ -2,14 +2,14 @@ import { clsx } from 'clsx';
 import type { MDXComponents, MDXContent } from 'mdx/types';
 import { useEffect } from 'react';
 import { Article } from '../../../articles/Article';
-import { BenchmarkCitation, LeaderboardBlock, RecentRunsBlock } from '../../../articles/benchmarkBlocks';
+import { BenchmarkCitation, LeaderboardBlock, RecentRunsBlock, ResourceFrontierBlock } from '../../../articles/benchmarkBlocks';
 import { HeroBlock, SceneBlock, TaskRunsBlock, TasksBlock, TrajectoryBlock } from '../../../articles/landingBlocks';
 import { RunCard, RunNumber } from '../../../articles/runBlocks';
 import styles from './BenchmarkSite.module.css';
 
 const LANDING_BLOCKS = {
   Hero: HeroBlock, Scene: SceneBlock, Tasks: TasksBlock, TaskRuns: TaskRunsBlock, Trajectory: TrajectoryBlock,
-  Leaderboard: LeaderboardBlock, RecentRuns: RecentRunsBlock, Citation: BenchmarkCitation, RunCard, RunNumber,
+  Leaderboard: LeaderboardBlock, ResourceFrontier: ResourceFrontierBlock, RecentRuns: RecentRunsBlock, Citation: BenchmarkCitation, RunCard, RunNumber,
 };
 
 /** The home document owns the whole page body. Only a reused catalogue introduction needs a default header. */

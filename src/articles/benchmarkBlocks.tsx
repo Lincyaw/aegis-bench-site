@@ -1,9 +1,15 @@
 import { clsx } from 'clsx';
-import { Suspense, type ReactNode } from 'react';
+import { Suspense, useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router-dom';
 import { useRecentRuns } from '../api/client';
+import { resourceAxisValues } from '../api/schema';
+import type { ResourceAxis } from '../api/types';
 import { LocaleLink } from '../i18n/LocaleRouting';
+import { useLocalizedNavigate } from '../i18n/localeContext';
+import { pathWithSearch } from '../routes/address';
 import { useBenchmarkLinks } from '../components/benchmark/links';
+import { ResourceFrontier } from '../components/benchmark/ResourceFrontier';
 import { Citation } from '../components/citation/Citation';
 import { LeaderboardTable } from '../components/leaderboard/LeaderboardTable';
 import { CombinationLabel } from '../components/model/ModelBadge';
@@ -25,6 +31,37 @@ import styles from './benchmarkBlocks.module.css';
 export function BenchmarkCitation({ children }: { children: ReactNode }) {
   const benchmark = useCurrentBenchmark();
   return <Citation edition={`${benchmark.name} · ${benchmark.version}`}>{children}</Citation>;
+}
+
+/** Both public benchmark routes share the cost axis, including on refresh and shared links. */
+export function ResourceFrontierBlock() {
+  const benchmark = useCurrentBenchmark();
+  const links = useBenchmarkLinks(benchmark.id);
+  const { search, hash } = useLocation();
+  const navigate = useLocalizedNavigate();
+  const section = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // The document may arrive after the browser's initial jump to its heading.
+    const heading = section.current?.previousElementSibling;
+    if (!window.scrollY && heading?.id && location.hash === `#${encodeURIComponent(heading.id)}`) {
+      heading.scrollIntoView();
+    }
+  }, []);
+  const params = new URLSearchParams(search);
+  const axis = resourceAxisValues.find(key => key === params.get('cost')) ?? 'tokens';
+  const select = (value: ResourceAxis) => {
+    if (value === 'tokens') {
+      params.delete('cost');
+    } else {
+      params.set('cost', value);
+    }
+    navigate(pathWithSearch(links.home, params) + hash, { replace: true, preventScrollReset: true });
+  };
+  return (
+    <div ref={section}>
+      <ResourceFrontier points={benchmark.resourceFrontier ?? []} metric={benchmark.metric} axis={axis} onAxis={select} links={links} />
+    </div>
+  );
 }
 
 /** The benchmark's top combinations, at most five, with a link to its full leaderboard. */

@@ -117,7 +117,7 @@ npm run dev
 - `Tasks` 默认展示前 4 个任务，点击任务可查看该题的运行记录、评分、轨迹和同题对照。导航中的「任务与运行」始终提供完整列表。
 - `TaskRuns` 按任务编号展示该题的运行记录。首页最多显示一次同题对照容纳的运行数，每次运行都有评分和轨迹链接，点击任务可查看其余运行。
 - `Trajectory` 使用本基准已发布的运行编号，从 `from` 指定的步骤起展示最多 5 步，默认从第 1 步开始。每一步都能直达完整轨迹中的相应位置。
-- 还可使用 `Leaderboard`、`RecentRuns`、`RunCard`、`RunNumber`、`Citation` 和介绍页的其他内容块。可对照 [Bench D 首页](content/benchmarks/bench-d/landing/zh-CN.mdx) 和 [Bench E 首页](content/benchmarks/bench-e/landing/zh-CN.mdx)。
+- 还可使用 `Leaderboard`、`ResourceFrontier`、`RecentRuns`、`RunCard`、`RunNumber`、`Citation` 和介绍页的其他内容块。可对照 [Bench D 首页](content/benchmarks/bench-d/landing/zh-CN.mdx) 和 [Bench E 首页](content/benchmarks/bench-e/landing/zh-CN.mdx)。
 
 综合站的基准介绍页在正文内展示可切换视图的排行榜。普通榜单用 `<Leaderboard top={5} />` 指定每次加载的条数，省略 `top` 时每次加载 20 条。多指标榜单使用该基准配置的图表和筛选项。独立首页上的 `Leaderboard` 保留精简展示，最多列出前 5 个组合。
 
@@ -200,12 +200,16 @@ public/data/
 
 轨迹的每一步可以在 `extra.spans` 里记录这一步运行的 span，例如模型的一次回复、一条命令、一次工具调用，格式见 `spec/data.tsp` 的 `StepSpan`。名称、种类和属性都由数据给出，站点不预设任何标签。轨迹页的「调用链」把每个记录了时间的步骤画成一个 span，步骤里的 span 嵌在它下面；种类按出现的顺序配色，数值属性可以选作累计曲线和右列。
 
+在 `runs.json` 的每条计入运行上提供 `resourceSample` 后，可以在基准介绍页或独立首页用 `<ResourceFrontier />` 显示成绩和平均消耗的关系。每条样本记录输入和输出 token 数、总耗时、智能体耗时、返回字节数、申请次数、访问次数和资源费用，字段见 [ResourceSample](spec/main.tsp)。耗时以秒为单位，其他数值需与 `run.json` 的记录一致。
+
+图表只纳入已发布且计入运行都有样本的组合。每个点的成绩与排行榜一致，横轴取该组合的每次运行平均值。若另一个组合成绩至少同样好、消耗至多同样多，且其中一项严格更好，该点就不在前沿上。切换消耗指标时，页面地址用 `cost` 保留选择。
+
 按评测基准变化的部分写在 `benchmark.json` 里：
 - 如果主指标是按是否通过计算的通过率，可以设置 `binaryPassRate: true`，使用百分比指标并省略 `scoring`。计入统计的运行通过时得 1 分，其他结果得 0 分。每个组合在所有任务上的计入次数相同时，排行榜会标明该组合的统计口径，单次为 `pass@1`，多次为 `avg@N`。各组合的次数可以不同。
 - 在 `run.json` 的 `metrics.resources` 里记录工具调用、授权清单、返回字节数和费用总计，完整运行的详情页就会提供资源消耗视图。若申请资源对应轨迹中的某种工具，在 `benchmark.json` 顶层声明 `resourceRequest`，例如 `{"tool":"read_file","nameArgument":"path"}`。页面会显示申请次数，数据检查也会核对每项带 `step` 的授权是否对应这一步的工具名和参数。
 - `blocks` 写明可配置的页面各用哪些 block、按什么顺序：
   - `leaderboard` 指定多指标排行榜的指标、组件和排序方向，计算方式由 `scoring` 声明。见[评分和排行榜配置](spec/scoring.md)。
-  - `comparison` 是任务的运行对照，中台的任务页和对外的运行记录页共用，可选 `fileChanges`、`checks`、`reply`、`performance`、`decisions`、`trajectory`。
+  - `comparison` 是任务的运行对照，中台的任务页和对外的运行记录页共用，可选 `fileChanges`、`checks`、`reply`、`performance`、`decisions`、`resources`、`trajectory`。`resources` 对比各次运行的消耗，展开一行可查看费用、访问次数等明细。
   - `runOutput` 是运行详情的「输出」，可选 `fileChanges`、`reply`、`performance`、`decisions`。可用 `initialRunTab` 选择默认打开的标签页。
   - 只发布任务输入和评分时，设置 `resultsOnly: true`、`initialRunTab: "grading"`、`runOutput: []`、`comparison: ["checks"]`，省略标注类别。把 `run.json` 中的 `output` 写为 `{"artifacts":[]}`，省略回放链接和决策。静态目录里的文件都能直接下载，发布前应移除轨迹、私有输出和其他未公开的文件。
   - 对完整记录启用 `publicEvidence: true` 后，每次运行需单独提供可公开的 `grading-evidence.json`。评分和失败原因页按需读取其中的失败请求、影响和部署错误。请求组可以关联多个检查项，公开接口只读取已发布运行的证据文件。中台归档和 `run.json` 内的 `gradingEvidence` 继续供中台使用。

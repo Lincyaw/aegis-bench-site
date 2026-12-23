@@ -127,6 +127,42 @@ model LeaderboardEntry {
   evaluatedIn: string;
 }
 
+/** Per-run observations, also used for arithmetic means over counted runs. */
+model ResourceSample {
+  inputTokens: float64;
+  outputTokens: float64;
+  elapsedSeconds: float64;
+  agentSeconds: float64;
+  totalBytes: float64;
+  requests: float64;
+  accesses: float64;
+  resourceCost: float64;
+}
+
+enum ResourceAxis {
+  tokens,
+  elapsedSeconds,
+  totalBytes,
+  requests,
+  accesses,
+  resourceCost,
+  agentSeconds,
+  inputTokens,
+  outputTokens,
+}
+
+/** One published combination. Costs use exactly the runs counted in the leaderboard score. */
+model ResourcePoint {
+  ...PickProperties<LeaderboardEntry, "model" | "harness" | "score" | "metricLabel">;
+  runs: int32;
+  means: {
+    ...ResourceSample;
+    tokens: float64;
+  };
+  /** Axes for which no other point improves score or cost without worsening the other. */
+  frontier: ResourceAxis[];
+}
+
 model BenchmarkRef {
   id: string;
   name: string;
@@ -244,6 +280,7 @@ model BenchmarkDetail {
   resultsOnly?: boolean;
   observationChain?: ChainObservation[];
   topFive: LeaderboardEntry[];
+  resourceFrontier?: ResourcePoint[];
   timelineLegend: TimelineLegend;
 }
 
@@ -444,6 +481,8 @@ model RunMetrics {
     calls: int32;
     failures?: int32;
   };
+  /** The full trial and the agent phase, measured independently of queue and retry timestamps. */
+  timing?: PickProperties<ResourceSample, "elapsedSeconds" | "agentSeconds">;
   endReason: RunEndReason;
 }
 

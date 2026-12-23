@@ -11,11 +11,13 @@ const CHECKS_ONLY: GradingBlock[] = ['checks'];
 
 /** The benchmark identifies the request tool, independently of the timeline's highlighted actions. */
 export function runMetricsOf(record: BenchmarkFile, fact: RunFact, run: RunFile): RunDetail['metrics'] {
+  const sample = fact.resourceSample;
   const request = record.resourceRequest;
   const calls = request && run.metrics.resources?.toolCalls.find(entry => entry.tool === request.tool);
   return {
     steps: fact.steps, ...run.metrics, cost: costOf(record.id, fact.cost),
-    resourceRequests: calls && { calls: calls.calls, failures: calls.failures },
+    resourceRequests: calls ? { calls: calls.calls, failures: calls.failures } : sample && { calls: sample.requests },
+    timing: sample && { agentSeconds: sample.agentSeconds, elapsedSeconds: sample.elapsedSeconds },
   };
 }
 
