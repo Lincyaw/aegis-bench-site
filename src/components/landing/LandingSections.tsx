@@ -1,14 +1,12 @@
 import { clsx } from 'clsx';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { BenchmarkSummary, Stage } from '../../api/types';
 import { LocaleLink } from '../../i18n/LocaleRouting';
-import { BENCHMARKS_PATH, benchmarkPath, leaderboardPath } from '../../routes/site';
-import { HintedHeading, Tag } from '../../ui/content';
-import { ButtonLink, CopyButton } from '../../ui/controls';
+import { benchmarkPath } from '../../routes/site';
+import { Tag } from '../../ui/content';
 import { GoArrowIcon } from '../../ui/icons';
 import { REDUCED_MOTION_QUERY, useMediaQuery } from '../../ui/media';
-import { Citation } from '../citation/Citation';
 import { HALF_LABELS } from '../lifecycle/stages';
 import { VendorBadge } from '../model/ModelBadge';
 import { formatScore } from '../result/presentation';
@@ -18,40 +16,36 @@ import { LOOP_MARK } from './lemniscate';
 import { beatAttributes, stageBeatAttributes } from './scrollStory';
 import styles from './LandingSections.module.css';
 
-/** Placeholder slots until the institutions and the team are named. */
-export const INSTITUTION_SLOTS = 6;
-export const TEAM_SLOTS = 5;
-
 /** The title over the drifting smoke, dated by the latest benchmark update. */
-export function Hero({ benchmarks }: { benchmarks: BenchmarkSummary[] }) {
+export function Hero({ benchmarks, title, titleEnd, summary, edition, children }: {
+  benchmarks: BenchmarkSummary[]; title: string; titleEnd?: string; summary?: string; edition?: string; children?: ReactNode;
+}) {
   const { t } = useTranslation();
-  const updatedOn = benchmarks.reduce((latest, benchmark) => (benchmark.updatedOn > latest ? benchmark.updatedOn : latest), benchmarks[0].updatedOn);
+  const updatedOn = benchmarks.reduce<string | undefined>((latest, benchmark) => !latest || benchmark.updatedOn > latest ? benchmark.updatedOn : latest, undefined);
   return (
     <section className={styles.hero} {...beatAttributes('smoke')}>
       <div className={styles.heroCopy} data-part={PART.copy}>
-        <p className={styles.eyebrow}>
+        {updatedOn && <p className={styles.eyebrow}>
           <span className={styles.live} />
           {t('landing.updated', { date: new Date(updatedOn), formatParams: { date: { dateStyle: 'long', timeZone: 'UTC' } } })}
-        </p>
-        <h1 className={styles.title}><span className={styles.titleHalf}>{t('landing.titleStart')}</span><wbr /><span className={styles.titleHalf}>{t('landing.titleEnd')}</span></h1>
-        <p className={clsx(styles.lead, 't-lead c-muted')}>{t('landing.lead')}</p>
-        <div className={styles.actions}>
-          <ButtonLink to={leaderboardPath()} variant="solid">{t('benchmarks.viewLeaderboard')}</ButtonLink>
-          <ButtonLink to={BENCHMARKS_PATH} variant="line">{t('landing.browseBenchmarks')}</ButtonLink>
-        </div>
+          {edition && ` · ${edition}`}
+        </p>}
+        <h1 className={styles.title}>{titleEnd ? <><span className={styles.titleHalf}>{title}</span><wbr /><span className={styles.titleHalf}>{titleEnd}</span></> : title}</h1>
+        {summary && <p className={clsx(styles.lead, 't-lead c-muted')}>{summary}</p>}
+        {children && <div className={styles.actions}>{children}</div>}
       </div>
     </section>
   );
 }
 
 /** The loop seen whole: its stations labelled, with a legend of covered and planned stages. */
-export function LifecycleIntro() {
+export function LifecycleIntro({ title }: { title: string }) {
   const { t } = useTranslation();
   return (
     <section className={styles.mapPanel} {...beatAttributes('map')}>
       <div className={styles.copy} data-part={PART.copy}>
         <p className={styles.eyebrow}>{t('landing.lifecycle')}</p>
-        <h2 className={styles.heading}>{t('landing.mapTitle')}</h2>
+        <h2 className={styles.heading}>{title}</h2>
         <p className={clsx(styles.legend, 't-small c-muted')}>
           <span><i className={styles.dot} />{t('landing.published')}</span>
           <span><i className={clsx(styles.dot, styles.planned)} />{t('landing.planned')}</span>
@@ -104,57 +98,24 @@ export function BenchmarkCard({ benchmark }: { benchmark: BenchmarkSummary }) {
   );
 }
 
-/** Who uses the benchmark and what is new, read while the loop drifts back into mist. */
-export function Updates() {
-  const { t } = useTranslation();
+/** Each panel is one more stop while the loop drifts back into mist. */
+export function Panel({ children }: { children: ReactNode }) {
   return (
     <section className={styles.panel} {...beatAttributes('far')}>
-      <div className={clsx(styles.copy, styles.wide)} data-part={PART.copy}>
-        <p className={styles.eyebrow}>{t('landing.institutions')}</p>
-        <div className={clsx(styles.logos, 't-micro c-faint')}>{Array.from({ length: INSTITUTION_SLOTS }, (_, k) => <span key={k}>{t('landing.institution')}</span>)}</div>
-        <p className={styles.eyebrow}>{t('landing.news')}</p>
-        <ul className={styles.updates}>
-          {t('landing.updates', { returnObjects: true }).map(update => (
-            <li key={update.date}>
-              <time className="t-numeric c-faint" dateTime={update.date}>{update.date}</time>
-              <span className="t-micro c-muted">{update.kind}</span>
-              <p>{update.title}<small className="t-micro c-faint">{update.source}</small></p>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <div className={clsx(styles.copy, styles.wide)} data-part={PART.copy}>{children}</div>
     </section>
   );
 }
 
-/** The team, the citation and the contact, then the footer, where the loop settles into the mark. */
-export function Closing({ contactEmail, footerLinks }: { contactEmail: string; footerLinks: readonly FooterLink[] }) {
-  const { t } = useTranslation();
+export function Pair({ children }: { children: ReactNode }) {
+  return <div className={styles.pair}>{children}</div>;
+}
+
+/** The footer is part of the last camera framing, where the loop settles into the mark. */
+export function Closing({ children, footerLinks }: { children?: ReactNode; footerLinks: readonly FooterLink[] }) {
   return (
     <section className={styles.closing} {...beatAttributes('mark')}>
-      <div className={clsx(styles.copy, styles.wide)}>
-        <p className={styles.eyebrow}>{t('landing.team')}</p>
-        <div className={styles.team}>
-          {Array.from({ length: TEAM_SLOTS }, (_, k) => (
-            <div key={k} className={styles.member}>
-              <span className={clsx(styles.avatar, 'c-faint')}>{t('landing.member.initial')}</span>
-              <strong className="t-label">{t('landing.member.name')}</strong>
-              <small className="t-micro c-faint">{t('landing.member.role')}</small>
-            </div>
-          ))}
-        </div>
-        <div className={styles.pair}>
-          <div>
-            <HintedHeading rank="h3" className="t-heading" title={t('landing.citeTitle')} about={t('landing.citeBody')} />
-            <Citation><pre>{t('landing.bibtex')}</pre></Citation>
-          </div>
-          <div>
-            <HintedHeading rank="h3" className="t-heading" title={t('site.contact')} about={t('landing.contactBody')} />
-            <span className={styles.email}>{contactEmail}</span>
-            <CopyButton label={t('landing.copyEmail')} text={() => contactEmail} />
-          </div>
-        </div>
-      </div>
+      <div className={clsx(styles.copy, styles.wide)}>{children}</div>
       <div className={styles.markSlot} data-part={PART.markSlot}><LoopMark /></div>
       <SiteFooter links={footerLinks} />
     </section>

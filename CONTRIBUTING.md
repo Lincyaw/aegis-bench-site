@@ -67,6 +67,7 @@ mock 服务端的作用除了提供演示数据，还在于检验接口设计是
 
 ## 内容
 
+- 综合站首页由 `content/landing/<语言>.mdx` 编排，见 [README](README.md#编排综合站首页)。整页布局由文档按需导入；布局专用的动画和数据依赖留在布局中。
 - 评测基准介绍页放在 `content/benchmarks/<评测基准 id>/<语言>.mdx`，研究报告放在 `content/reports/<slug>/<语言>.md` 或 `.mdx`。
 - 单个评测基准的独立首页可以在 `content/benchmarks/<评测基准 id>/landing/<语言>.mdx` 中自行编排，见 [README](README.md#编排独立首页)。共享的排行榜、任务和运行组件从当前入口取得跳转地址，保留读者所在的基准和语言。
 - 独立仓库通过 `src/standalone.ts` 导出公共组件，通过 `scripts/standaloneVite.ts` 构建。它与综合站共用 `benchmarkRoutes`、`BenchmarkLanding` 和公开接口。更改导出时同步更新 `framework/` 的类型及包版本。构建独立站与生成模板都调用 `scripts/benchmarkData.ts` 选择当前版本的公开记录。发布流程会再从生成的仓库安装、构建一个[独立示例](https://profile.aoyangfang.top/aegis-bench-site/standalone/)。

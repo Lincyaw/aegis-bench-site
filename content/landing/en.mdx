@@ -1,0 +1,56 @@
+import * as Loop from '../../src/pages/site/landing/InfinityLoop'
+
+export default Loop.Layout
+
+<Loop.Hero
+  title="Agent evaluation across the whole "
+  titleEnd="software engineering lifecycle"
+  summary="Real engineering tasks that measure how agents work, from requirements analysis to operations."
+  edition="Edition 3"
+>
+  <ButtonLink to="/leaderboard" variant="solid">View leaderboard</ButtonLink>
+  <ButtonLink to="/benchmarks" variant="line">Browse benchmarks</ButtonLink>
+</Loop.Hero>
+
+<Loop.Lifecycle title="Eight stages in one continuous loop" />
+
+<Loop.Panel>
+  <Institutions>
+    <span>Institution logo</span>
+    <span>Institution logo</span>
+    <span>Institution logo</span>
+    <span>Institution logo</span>
+    <span>Institution logo</span>
+    <span>Institution logo</span>
+  </Institutions>
+
+  <News>
+    <Update date="2026-11-26" kind="Report" source="Reports · Bench C">Why a cache avalanche run failed on a health check its task never stated</Update>
+    <Update date="2026-11-20" kind="News" source="Release notes">Edition 3 of the benchmark adds tasks for the incident response stage</Update>
+    <Update date="2026-11-18" kind="Paper" source="Conference 2027">An agent benchmark across the whole software engineering lifecycle</Update>
+  </News>
+</Loop.Panel>
+
+<Loop.Closing>
+  <Team>
+    <Member initial="N" name="Name" role="Institution · Role" />
+    <Member initial="N" name="Name" role="Institution · Role" />
+    <Member initial="N" name="Name" role="Institution · Role" />
+    <Member initial="N" name="Name" role="Institution · Role" />
+    <Member initial="N" name="Name" role="Institution · Role" />
+  </Team>
+
+  <Loop.Pair>
+    <Paper>
+      ```bibtex
+      @inproceedings{benchmark2027,
+        title     = {Paper title},
+        author    = {Authors},
+        booktitle = {Conference},
+        year      = {2027}
+      }
+      ```
+    </Paper>
+    <Contact />
+  </Loop.Pair>
+</Loop.Closing>

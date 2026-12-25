@@ -16,24 +16,31 @@ import styles from './ReportsPage.module.css';
 /** The reports in the reader's language, newest first. */
 export function ReportsPage() {
   const { t } = useTranslation();
-  const reports = reportsIn(useLocale());
   return (
     <div className={clsx('page', styles.page)}>
       <header className={styles.head}>
         <HintedHeading rank="h1" className="t-display" title={t('reports.title')} about={t('reports.lead')} />
       </header>
-      <ul className={styles.list}>
-        {reports.map(report => (
-          <li key={report.slug}>
-            <LocaleLink className={styles.item} to={reportPath(report.slug)}>
-              <span className="t-mono c-faint">{report.date}</span>
-              <div><span className={clsx('t-heading', styles.title)}>{report.title}{report.kind === 'presentation' && <><SlidesIcon /><span className="visually-hidden">{t('reports.form.slides')}</span></>}</span><span className="t-small c-muted">{report.summary}</span></div>
-              <span className={styles.arrow}><GoArrowIcon /></span>
-            </LocaleLink>
-          </li>
-        ))}
-      </ul>
+      <ReportList />
     </div>
+  );
+}
+
+export function ReportList({ limit }: { limit?: number }) {
+  const { t } = useTranslation();
+  const reports = reportsIn(useLocale());
+  return (
+    <ul className={styles.list}>
+      {reports.slice(0, limit).map(report => (
+        <li key={report.slug}>
+          <LocaleLink className={styles.item} to={reportPath(report.slug)}>
+            <span className="t-mono c-faint">{report.date}</span>
+            <div><span className={clsx('t-heading', styles.title)}>{report.title}{report.kind === 'presentation' && <><SlidesIcon /><span className="visually-hidden">{t('reports.form.slides')}</span></>}</span><span className="t-small c-muted">{report.summary}</span></div>
+            <span className={styles.arrow}><GoArrowIcon /></span>
+          </LocaleLink>
+        </li>
+      ))}
+    </ul>
   );
 }
 

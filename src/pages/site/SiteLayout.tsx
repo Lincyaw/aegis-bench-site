@@ -1,5 +1,5 @@
 import { clsx } from 'clsx';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet, useLocation, useMatches } from 'react-router-dom';
 import { BrandLink } from '../../components/shell/BrandMark';
@@ -22,15 +22,15 @@ import styles from './SiteLayout.module.css';
 /** How far the page scrolls, in pixels, before the nav floats over it. */
 const NAV_FLOAT_SCROLL = 8;
 
-/** Every page but the landing page: the nav, the page, and the footer unless the page fills the window. */
-export function SiteLayout() {
+/** Shared chrome for the site's routes and the default MDX home page. */
+export function SiteLayout({ children }: { children?: ReactNode }) {
   const wide = fillsWindow(useMatches());
   const [sections, setSections] = useState<PageSections | null>(null);
   return (
     <PageSectionsContext.Provider value={setSections}>
       <SiteNav sections={sections} />
       <main>
-        <Suspense fallback={<div className="page"><Loading /></div>}><Outlet /></Suspense>
+        {children ?? <Suspense fallback={<div className="page"><Loading /></div>}><Outlet /></Suspense>}
       </main>
       {!wide && <SiteFooter links={FOOTER_LINKS} />}
     </PageSectionsContext.Provider>

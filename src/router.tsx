@@ -33,6 +33,7 @@ import { BenchmarkPage } from './pages/site/benchmarks/BenchmarkPage';
 import { BenchmarkSite } from './pages/site/benchmarks/BenchmarkSite';
 import { benchmarkRoutes } from './pages/site/benchmarks/benchmarkRoutes';
 import { BenchmarksPage } from './pages/site/benchmarks/BenchmarksPage';
+import { LandingPage } from './pages/site/landing/LandingPage';
 import { LeaderboardPage } from './pages/site/leaderboard/LeaderboardPage';
 import { ModelPage } from './pages/site/models/ModelPage';
 import { ReportPage, ReportsPage } from './pages/site/reports/ReportsPage';
@@ -55,12 +56,7 @@ function consoleRoute(pattern: string): string {
 /** The site's pages, built afresh for each locale's root so that no route object has two parents. */
 export function sitePages(): RouteObject[] {
   return [
-    {
-      index: true,
-      // The landing page brings three.js and anime.js, so it loads on its own.
-      lazy: async () => ({ Component: (await import('./pages/site/landing/LandingPage')).LandingPage }),
-      hydrateFallbackElement: null,
-    },
+    { index: true, element: <LandingPage />, errorElement: <PageError /> },
     {
       path: siteRoute(BENCHMARK_HOME),
       element: <BenchmarkSite />,

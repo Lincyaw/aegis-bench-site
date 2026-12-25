@@ -36,11 +36,29 @@ mock 的 service worker 只能在 HTTPS 或 localhost 下运行。从别的机�
 | `spec/atif.tsp` | 运行轨迹的格式，ATIF-v1.8，按 Harbor 的参考模型（`harbor.models.trajectories`）声明 |
 | `spec/data.tsp` | 数据目录里每种文件的格式，生成发布用的 JSON Schema 和 mock 的类型 |
 | `src/` | 站点代码，按层分目录：设计系统 `ui`、业务组件 `components`、地址 `routes`、对外站点与中台的页面 `pages`；各层的职责和依赖方向见工程规范 |
-| `content/` | 各评测基准的介绍页、独立首页与研究报告（MD/MDX） |
+| `content/` | 综合站首页、各评测基准的介绍页和独立首页、研究报告（MD/MDX） |
 | `public/data/` | mock 服务端读取的评测记录：评测基准、任务、运行、轨迹、轨迹分析与发布记录 |
 | `scripts/` | 仓库自带的检查脚本（译文、数据）与本地 mock 服务 |
 | `framework/`、`templates/benchmark/` | 独立站框架的包声明与类型、生成独立仓库时使用的首页、配置和发布工作流 |
 | `examples/` | 接入示例：Bench E 数据的离线生成程序，演示怎样从代码推出世界和足迹（见「接入新的评测基准」） |
+
+## 编排综合站首页
+
+编辑 [中文首页](content/landing/zh-CN.mdx)（`/`）或[英文首页](content/landing/en.mdx)（`/en`）。两种语言可以使用不同的布局。要做一个只有标题和排行榜的首页，把对应文件的**全部内容**替换为：
+
+```mdx
+# 智能体评测
+
+<Leaderboard benchmark="bench-e" />
+```
+
+默认布局提供站点导航和页脚。正文按 MDX 的顺序显示，可以混排 Markdown、[通用内容块](CONTRIBUTING.md#内容)和自己导入的 React 组件。以 `/` 开头的站内链接保留当前语言。
+
+- `Leaderboard` 展示指定评测基准的前三名，点击名称进入完整排行榜。省略 `benchmark` 时采用目录中第一个已发布的评测基准。
+- `<Benchmarks />` 列出已发布的评测基准，`<Reports />` 按日期从新到旧列出当前语言的报告。两者都可用 `limit={3}` 限制条数。
+- `ButtonLink`、`Institutions`、`News` / `Update`、`Team` / `Member`、`Paper` 和 `Contact` 可单独使用。`Contact` 读取中台设置的对外联系邮箱。
+
+无限循环是一个自选的整页布局。示例通过 `import * as Loop` 和 `export default Loop.Layout` 启用它。保留 `Loop.Lifecycle` 和末尾的 `Loop.Closing`，它们分别提供动画的环节和落点；首屏 `Loop.Hero` 和各屏 `Loop.Panel` 的内容可以自行编排。普通首页无需导入这个布局，也不会加载它的动画库。需要完全自定义页面时，可将自己的布局组件作为 MDX 的默认导出，在其中渲染 `children`。
 
 ## 一个评测基准一个仓库
 

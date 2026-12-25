@@ -9,11 +9,10 @@ import type { PageSection } from '../ui/navigation';
 import { PRESENTATIONS } from './presentations';
 import { SiteAddress } from './siteAddress';
 
-/**
- * The site's editorial documents: one body per benchmark page and one per report, each in every language, at
- * content/benchmarks/<benchmark>/<locale>.mdx and content/reports/<slug>/<locale>.md or .mdx.
- */
-const DOCUMENT_LOADERS = import.meta.glob<MDXContent>(['/content/benchmarks/*/*.mdx', '/content/benchmarks/*/landing/*.mdx', '/content/reports/*/*.{md,mdx}'], { import: 'default' });
+/** Home pages have no automatic section navigation: keep their layouts and imports lazy. */
+const DOCUMENT_LOADERS = import.meta.glob<MDXContent>([
+  '/content/landing/*.mdx', '/content/benchmarks/*/*.mdx', '/content/benchmarks/*/landing/*.mdx', '/content/reports/*/*.{md,mdx}',
+], { import: 'default' });
 const DOCUMENT_HEADINGS = import.meta.glob<Toc>(['/content/benchmarks/*/*.mdx', '/content/reports/*/*.{md,mdx}'], { import: 'tableOfContents', eager: true });
 const REPORT_FRONTMATTER = import.meta.glob<unknown>('/content/reports/*/*.{md,mdx}', { import: 'frontmatter', eager: true });
 const REPORT_PATH = /^\/content\/reports\/([^/]+)\/([^/]+)\.mdx?$/;
@@ -101,6 +100,14 @@ export function reportSourceOf(slug: string, locale: Locale): Promise<string> {
     throw new Error(`report ${slug} is a Presmium document, not Markdown`);
   }
   return REPORT_SOURCE_LOADERS[report.path]();
+}
+
+export function siteLanding(locale: Locale) {
+  const path = `/content/landing/${locale}.mdx`;
+  if (!(path in DOCUMENTS)) {
+    throw new Error(`Missing site home page: ${path}`);
+  }
+  return DOCUMENTS[path];
 }
 
 export function benchmarkDocumentPath(benchmarkId: string, locale: Locale): string {

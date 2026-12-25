@@ -1,66 +1,68 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { useBenchmarks, useSiteInfo, useStages, type Stage } from '../../../api/client';
-import { LandingMotion } from '../../../components/landing/landingMotion';
-import { Closing, Hero, LifecycleIntro, StagePanel, Updates } from '../../../components/landing/LandingSections';
-import { LoopBackdrop, StageChooser, StageRail, type StageChoice } from '../../../components/landing/LandingStage';
-import { benchmarksAt } from '../../../components/lifecycle/stages';
-import { useLocalizedNavigate } from '../../../i18n/localeContext';
-import { benchmarkPath } from '../../../routes/site';
-import { SiteNav } from '../SiteLayout';
-import { FOOTER_LINKS } from '../siteNav';
+import { clsx } from 'clsx';
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useBenchmarks, useSiteInfo } from '../../../api/client';
+import { ArticleContent, ArticleLayout } from '../../../articles/Article';
+import { siteLanding } from '../../../articles/library';
+import { Presentation } from '../../../articles/presentationBlock';
+import { RunCard, RunNumber } from '../../../articles/runBlocks';
+import { BenchmarkRow } from '../../../components/benchmark/BenchmarkList';
+import { ContactDetails, Institutions, Member, News, Paper, Team, Update } from '../../../components/landing/LandingContent';
+import { LeaderboardTable } from '../../../components/leaderboard/LeaderboardTable';
+import { useLocale } from '../../../i18n/localeContext';
+import { catalogueLinks } from '../../../routes/benchmarkLinks';
+import { ButtonLink, TextLink } from '../../../ui/controls';
+import { useDocumentAnchor } from '../pageSections';
+import { ReportList } from '../reports/ReportsPage';
+import { SiteLayout } from '../SiteLayout';
 import styles from './LandingPage.module.css';
 
-/**
- * The landing page: the lifecycle as an infinity loop that starts as smoke behind the title, condenses into a line,
- * visits each stage with a small scene of what it is, and settles into the mark at the end.
- */
+/** MDX uses `wrapper` only when the author has not exported a layout of their own. */
 export function LandingPage() {
-  const stages = useStages();
-  const benchmarks = useBenchmarks();
-  const { contactEmail } = useSiteInfo();
-  const navigate = useLocalizedNavigate();
-  const root = useRef<HTMLDivElement>(null);
-  const motion = useRef<LandingMotion | null>(null);
-  const [currentStage, setCurrentStage] = useState<number | null>(null);
-  const [choice, setChoice] = useState<StageChoice | null>(null);
-  const closeChoice = useCallback(() => setChoice(null), []);
-  useLayoutEffect(() => {
-    if (!root.current) {
-      throw new Error('The landing page is not rendered');
-    }
-    const mounted = new LandingMotion(root.current, stages, setCurrentStage);
-    motion.current = mounted;
-    return () => {
-      mounted.unmount();
-      motion.current = null;
-    };
-  }, [stages]);
-  const openStage = (stage: Stage, anchor: HTMLElement) => {
-    if (stage.benchmarks.length === 1) {
-      navigate(benchmarkPath(stage.benchmarks[0].id));
-    } else {
-      setChoice({ stage, anchor });
-    }
-  };
-  const scrollToStage = (index: number) => {
-    if (!motion.current) {
-      throw new Error('The landing motion is not mounted');
-    }
-    motion.current.scrollToStage(index);
-  };
+  const Content = siteLanding(useLocale());
+  useDocumentAnchor();
+  return <ArticleContent Content={Content} blocks={{
+    wrapper: LandingLayout, ButtonLink, Presentation, Benchmarks, Leaderboard, Reports: ReportList, RunCard, RunNumber,
+    Institutions, News, Update, Team, Member, Paper, Contact,
+  }} />;
+}
+
+export function LandingLayout({ children }: { children?: ReactNode }) {
   return (
-    <div ref={root}>
-      <LoopBackdrop stages={stages} onOpenStage={openStage} />
-      <SiteNav sections={null} />
-      <StageRail stages={stages} current={currentStage} onSelect={scrollToStage} />
-      <main className={styles.main}>
-        <Hero benchmarks={benchmarks} />
-        <LifecycleIntro />
-        {stages.map((stage, index) => <StagePanel key={stage.id} stage={stage} index={index} benchmarks={benchmarksAt(stage, benchmarks)} />)}
-        <Updates />
-        <Closing contactEmail={contactEmail} footerLinks={FOOTER_LINKS} />
-      </main>
-      <StageChooser choice={choice} onClose={closeChoice} />
-    </div>
+    <SiteLayout>
+      <div className={clsx('page', styles.page)}>
+        <ArticleLayout>{children}</ArticleLayout>
+      </div>
+    </SiteLayout>
   );
+}
+
+export function Benchmarks({ limit }: { limit?: number }) {
+  const benchmarks = useBenchmarks();
+  return <div>{benchmarks.slice(0, limit).map(benchmark => <BenchmarkRow key={benchmark.id} benchmark={benchmark} />)}</div>;
+}
+
+/** The same published podium as the catalogue, linked to the full board for that benchmark. */
+export function Leaderboard({ benchmark }: { benchmark?: string }) {
+  const { t } = useTranslation();
+  const benchmarks = useBenchmarks();
+  const selected = benchmark === undefined ? benchmarks[0] : benchmarks.find(entry => entry.id === benchmark);
+  if (!selected) {
+    if (benchmark !== undefined) {
+      throw new Error(t('leaderboard.unknownBenchmark', { id: benchmark }));
+    }
+    return <p className="t-small c-muted">{t('leaderboard.noEntries')}</p>;
+  }
+  const links = catalogueLinks(selected.id);
+  return (
+    <section className={styles.board} data-half={selected.stage.half}>
+      <h2 className="t-bench"><TextLink to={links.leaderboard()}>{selected.name}</TextLink></h2>
+      <LeaderboardTable links={links} entries={selected.topThree} metric={selected.metric} />
+    </section>
+  );
+}
+
+export function Contact() {
+  const { contactEmail } = useSiteInfo();
+  return <ContactDetails email={contactEmail} />;
 }

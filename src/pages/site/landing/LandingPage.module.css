@@ -1,1 +1,11 @@
-.main { position: relative; z-index: 3; padding-inline: max(var(--space-4), env(safe-area-inset-left, 0rem)) max(var(--space-4), env(safe-area-inset-right, 0rem)); }
+.page { --section-gap: var(--space-64); padding-top: var(--space-10); }
+.page > article { grid-template-columns: minmax(0, 1fr); }
+.page > article > h1 { margin-bottom: var(--space-6); font: var(--type-hero); letter-spacing: var(--tracking-display); }
+.page img { max-width: 100%; height: auto; }
+.board { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); margin-bottom: var(--space-10); }
+
+.loop { position: relative; z-index: 3; padding-inline: max(var(--space-4), env(safe-area-inset-left, 0rem)) max(var(--space-4), env(safe-area-inset-right, 0rem)); }
+
+@media (max-width: 760px) {
+  .page { --section-gap: var(--space-10); padding-top: var(--space-8); }
+}
