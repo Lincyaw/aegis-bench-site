@@ -8,6 +8,7 @@
 .tab { flex: none; padding: var(--tab-padding, var(--space-2) 0); color: var(--text-muted); white-space: nowrap; transition: color var(--duration-base); }
 .count { margin-left: var(--space-1); color: var(--text-faint); font-variant-numeric: tabular-nums; }
 .tab:hover, .tab:is([aria-current="true"], [aria-selected="true"]) { color: var(--text-main); }
+.tab:focus-visible { outline-offset: calc(-1 * var(--size-border-thick)); }
 .indicator {
   position: absolute;
   left: 0;

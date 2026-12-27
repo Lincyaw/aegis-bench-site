@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useBenchmarks, useLeaderboardPages, useStages, type BenchmarkSummary, type LeaderboardView } from '../../../api/client';
 import { leaderboardViewValues } from '../../../api/schema';
 import { useCurrentBenchmark } from '../../../articles/benchmarkContext';
+import { DataNotice } from '../../../components/benchmark/DataNotice';
 import { useBenchmarkLinks } from '../../../components/benchmark/links';
 import { LeaderboardTable } from '../../../components/leaderboard/LeaderboardTable';
 import { HalfDot } from '../../../components/lifecycle/LifecycleMap';
@@ -41,9 +42,8 @@ export function LeaderboardPage() {
           choices={covered.flatMap(stage => benchmarksAt(stage, benchmarks)).map(candidate => ({
             value: candidate.id, label: candidate.name, icon: narrow ? candidate.shortName : undefined,
           }))}
-          captions={covered.map(stage => ({ label: <><HalfDot half={stage.half} />{narrow ? stage.id : stageName(stage)}</>, span: stage.benchmarks.length }))}
+          captions={covered.map(stage => ({ label: <><HalfDot half={stage.half} />{stageName(stage)}</>, span: stage.benchmarks.length }))}
         />
-        <span className={styles.otherStages}><InfoHint label={t('ui.about', { subject: t('site.nav.benchmarks') })}>{t('leaderboard.otherStages')}</InfoHint></span>
       </div>
     </Ranking>
   );
@@ -75,7 +75,7 @@ export function InlineLeaderboard({ top }: { top?: number }) {
     <Suspense fallback={<Loading />}>
       {benchmark.scorecard ? (
         <>
-          <div className={styles.scope}>{picker}</div>
+          <div className={styles.scope}>{picker}<DataNotice benchmark={benchmark} /></div>
           <ScorecardBoard benchmark={benchmark} options={benchmark.scorecard} query={query} choose={choose} fixedDataset />
         </>
       ) : <Board benchmark={benchmark} view={query.view} controls={picker} pageSize={top} />}
@@ -89,41 +89,58 @@ export function Ranking({ benchmark, query, choose, children }: {
   const { t } = useTranslation();
   const links = useBenchmarkLinks(benchmark.id);
   const { view, model } = query;
+  const metric = benchmark.metric.name;
+  const narrow = useMediaQuery(NARROW_QUERY);
+  const version = (
+    <span className="c-faint">
+      {narrow && (benchmark.demo || benchmark.scorecard?.simulated) && <><DataNotice benchmark={benchmark} /> · </>}
+      {benchmark.version} · {t('benchmarks.updated', { date: benchmark.updatedOn })}
+    </span>
+  );
+  const about = (
+    <InfoHint label={t('ui.about', { subject: metric })}>
+      <p>{benchmark.scorecard || benchmark.runsPerTaskVariants ? benchmark.summary : t('leaderboard.note', { metric, count: benchmark.runsPerTask })}</p>
+      <p>{t(`leaderboard.method.${view}`)}</p>
+      <p>{t(benchmark.metric.higherIsBetter ? 'leaderboard.descending' : 'leaderboard.ascending', { metric })}</p>
+    </InfoHint>
+  );
   return (
-    <div className={clsx('page', styles.page, benchmark.scorecard && styles.multi)}>
+    <div className="page">
       <header className={styles.head}>
-        <HintedHeading rank="h1" className="t-display" title={t('leaderboard.title')} about={<><p>{t('leaderboard.lead')}</p><p>{benchmark.runsPerTaskVariants ? benchmark.summary : t(benchmark.scorecard ? 'scorecard.guidance' : 'leaderboard.conditions')}</p></>} />
-      </header>
-      {children}
-      <div className={styles.boardHead}>
         <div className={styles.title}>
-          <h2 className="t-bench">{benchmark.name}</h2>
-          <span className={clsx(styles.meta, 't-micro c-faint')}>
-            {benchmark.scorecard?.simulated ? t('scorecard.simulated') : t('leaderboard.meta', { stage: stageName(benchmark.stage), metric: benchmark.metric.name, version: benchmark.version, date: benchmark.updatedOn })}
-            <InfoHint label={t('ui.about', { subject: benchmark.metric.name })}>
-              <p>{benchmark.scorecard || benchmark.runsPerTaskVariants ? benchmark.summary : t('leaderboard.note', { metric: benchmark.metric.name, count: benchmark.runsPerTask })}</p>
-              <p>{t(`leaderboard.method.${view}`)}</p>
-              {!benchmark.scorecard && <p>{t(links.entry === 'standalone' ? 'benchmarkSite.modelResults' : 'leaderboard.entryHint')}</p>}
-            </InfoHint>
-          </span>
+          <HintedHeading rank="h1" className="t-title" title={t('leaderboard.title')} about={<>
+            <p>{t('leaderboard.lead')}</p>
+            <p>{benchmark.runsPerTaskVariants ? benchmark.summary : t(benchmark.scorecard ? 'scorecard.guidance' : 'leaderboard.conditions')}</p>
+            {benchmark.demo && <p>{t('site.footnote')}</p>}
+          </>} />
+          {!narrow && <DataNotice benchmark={benchmark} />}
         </div>
+        <TextLink className="t-small" to={links.home}>{t('leaderboard.details')}</TextLink>
+      </header>
+      <div className={styles.boardHead}>
+        {children ?? <h2 className="t-bench">{benchmark.name}</h2>}
         <div className={styles.tools}>
+          {!benchmark.scorecard && <span className={clsx(styles.mobileMetric, 't-label')}>{metric}{about}</span>}
           <ViewPicker view={view} onChange={next => choose({ view: next, pin: undefined })} />
-          <TextLink className="t-small" to={links.home}>{t('leaderboard.details')}</TextLink>
         </div>
       </div>
+      {benchmark.scorecard && (
+        <div className={clsx(styles.scope, 't-micro c-faint')}>
+          {version}{about}
+        </div>
+      )}
       <Suspense fallback={<Loading />}>
         {benchmark.scorecard
           ? <ScorecardBoard benchmark={benchmark} options={benchmark.scorecard} query={query} choose={choose} />
-          : <Board benchmark={benchmark} view={view} model={model} />}
+          : <Board benchmark={benchmark} view={view} model={model} version={version} metricHint={about} />}
       </Suspense>
     </div>
   );
 }
 
 /** The ranking, a page at a time. */
-export function Board({ benchmark, view, model, controls, pageSize = LEADERBOARD_PAGE_SIZE }: {
-  benchmark: BenchmarkSummary; view: LeaderboardView; model?: string; controls?: ReactNode; pageSize?: number;
+function Board({ benchmark, view, model, controls, version, metricHint, pageSize = LEADERBOARD_PAGE_SIZE }: {
+  benchmark: BenchmarkSummary; view: LeaderboardView; model?: string; controls?: ReactNode; version?: ReactNode; metricHint?: ReactNode; pageSize?: number;
 }) {
   const { t } = useTranslation();
   const links = useBenchmarkLinks(benchmark.id);
@@ -133,14 +150,19 @@ export function Board({ benchmark, view, model, controls, pageSize = LEADERBOARD
   return (
     <div data-half={benchmark.stage.half}>
       <div className={clsx(styles.scope, 't-micro c-muted')}>
-        {controls}
+        {controls ?? version}
         {model && <ScopeChip name={scope?.name ?? model} to={links.leaderboard({ view })} />}
-        <span>{t(benchmark.metric.higherIsBetter ? 'leaderboard.descending' : 'leaderboard.ascending', { metric: benchmark.metric.name })}</span>
-        {(!controls || pages.hasNextPage) && <span role="status">{pages.isFetchingNextPage ? t('leaderboard.loadingMore') : t(model ? 'leaderboard.matching' : 'leaderboard.loaded', { shown: entries.length, total, ranked })}</span>}
-        <span className={styles.entryHint}>{t(links.entry === 'standalone' ? 'benchmarkSite.modelResults' : 'leaderboard.entryHint')}</span>
+        {controls && <span>{t(benchmark.metric.higherIsBetter ? 'leaderboard.descending' : 'leaderboard.ascending', { metric: benchmark.metric.name })}</span>}
+        {(!controls || pages.hasNextPage) && (
+          <span role="status">
+            {pages.isFetchingNextPage ? t('leaderboard.loadingMore')
+              : model || pages.hasNextPage ? t(model ? 'leaderboard.matching' : 'leaderboard.loaded', { shown: entries.length, total, ranked })
+              : t(`leaderboard.total.${view}`, { count: total })}
+          </span>
+        )}
       </div>
       {entries.length > 0
-        ? <LeaderboardTable links={links} entries={entries} metric={benchmark.metric} view={view} />
+        ? <LeaderboardTable links={links} entries={entries} metric={benchmark.metric} view={view} metricHint={metricHint} />
         : <p className="t-small c-muted">{t(model && view === 'harness' ? 'leaderboard.noBest' : 'leaderboard.noEntries')}</p>}
       {pages.isFetchNextPageError && <p role="alert" className="t-small c-bad">{t('leaderboard.loadFailed')}</p>}
       {pages.hasNextPage && (

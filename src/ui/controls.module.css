@@ -71,10 +71,12 @@
 .captioned { display: inline-grid; gap: var(--space-1) var(--space-2); max-width: 100%; }
 .captioned > .segmented { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; padding: 0; background: transparent; }
 .captioned .thumb { inset-block: 0; border-radius: var(--radius-md); background: var(--bg-inverted); }
-.captioned .segment { height: var(--space-8); border-radius: var(--radius-md); }
+.captioned .segment { height: var(--space-8); border-radius: var(--radius-md); outline-offset: calc(-1 * var(--size-border-thick)); }
+.captioned .segment:not(.iconSegment) { min-width: 5.25rem; font: var(--type-label); }
+.captioned .iconSegment { justify-content: center; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; }
 .captioned .segment:hover:not([aria-pressed="true"]) { background: var(--bg-muted); }
 .captioned .segment[aria-pressed="true"] { color: var(--text-on-inverted); }
-.caption { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); padding: 0 var(--space-1); text-align: center; word-break: keep-all; }
+.caption { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); text-align: center; word-break: keep-all; }
 
 .textField { display: grid; gap: var(--space-2); }
 .input { justify-content: flex-start; width: 100%; padding: 0 var(--space-5); background: none; font: var(--type-body); outline: 0; }

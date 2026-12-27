@@ -1,33 +1,22 @@
-.page { padding-top: var(--space-96); }
-.head { display: grid; gap: var(--space-4); max-width: var(--measure-intro); padding-bottom: var(--space-64); }
-
-.picker { display: flex; align-items: flex-end; gap: var(--space-2); padding: var(--space-6) 0; border-top: var(--rule-hairline); border-bottom: var(--rule-hairline); overflow-x: auto; }
-.picker > div { flex: none; max-width: none; }
-/* The ⓘ on the stages still to come sits beside the benchmarks' track, centred on its height. */
-.otherStages { display: flex; margin-bottom: calc((var(--control-small) + 2 * var(--space-px) + 2 * var(--size-hairline) - var(--space-5)) / 2); }
-
-.boardHead { display: flex; justify-content: space-between; align-items: center; gap: var(--space-6); padding: var(--space-8) 0 var(--space-5); }
-.title { display: flex; align-items: baseline; gap: var(--space-4); flex-wrap: wrap; }
-.tools, .scope { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-6); }
-.scope { padding-bottom: var(--space-4); }
-.entryHint { margin-inline-start: auto; }
-.meta { display: inline-flex; align-items: center; gap: var(--space-1); }
+.head, .boardHead, .tools, .title, .scope, .mobileMetric { display: flex; align-items: center; gap: var(--space-2); }
+.head, .boardHead, .tools { justify-content: space-between; flex-wrap: wrap; }
+.head { min-height: calc(2 * var(--space-10)); padding-block: var(--space-4); }
+.boardHead { gap: var(--space-3) var(--space-6); padding-block: var(--space-1); }
+.picker { min-width: 0; max-width: 100%; overflow-x: auto; }
+.picker > div { max-width: none; }
+.tools { gap: var(--space-3); }
+.title { flex-wrap: wrap; }
+.mobileMetric { display: none; }
+.scope { min-height: var(--space-12); padding-block: var(--space-2); flex-wrap: wrap; }
+.scope [role="status"] { margin-inline-start: auto; }
 .more { margin-top: var(--space-4); }
 
-@media (min-width: 761px) {
-  .multi { padding-top: var(--space-8); }
-  .multi .head { padding-bottom: var(--space-6); }
-  .multi .picker { padding-block: var(--space-3); }
-  .multi .boardHead { padding-block: var(--space-5) var(--space-4); }
-}
-
 @media (max-width: 760px) {
-  .page { padding-top: var(--space-5); }
-  .head { padding-bottom: var(--space-4); }
-  .head h1 { font: var(--type-title); }
-  .picker { padding-block: var(--space-3); }
-  .boardHead { flex-direction: column; align-items: flex-start; gap: var(--space-3); padding: var(--space-4) 0; }
-  .title { gap: var(--space-1) var(--space-3); }
-  .tools, .scope { column-gap: var(--space-3); }
-  .entryHint { display: none; }
+  .head { min-height: var(--space-64); padding-block: var(--space-3); }
+  .boardHead { gap: var(--space-4); padding-block: 0 var(--space-1); }
+  .picker, .tools { width: 100%; }
+  .picker > div { min-width: 100%; }
+  .mobileMetric { display: inline-flex; gap: var(--space-1); }
+  .tools { gap: var(--space-2); }
+  .scope { min-height: var(--space-10); border-bottom: var(--rule-hairline); }
 }
