@@ -8,16 +8,15 @@ import { MoreButton, SmallPill } from '../../ui/controls';
 import { Hint, InfoHint } from '../../ui/hint';
 import { CombinationLabel } from '../model/ModelBadge';
 import { formatRate } from '../result/presentation';
-import { OutcomeDot } from './Outcome';
+import { OutcomeDot, OutcomeText } from './Outcome';
 import styles from './RunRecords.module.css';
 
 /** An inline key keeps the controls and the selected attempt visible on first visit. */
 export function AttemptKey() {
   const { t } = useTranslation();
   return (
-    <span className={clsx(styles.key, 't-micro c-muted')}>
-      {t('runs.numberKey')}
-      {runOutcomeValues.map(outcome => <span key={outcome}><OutcomeDot outcome={outcome} />{t(`runs.outcome.${outcome}`)}</span>)}
+    <span className={clsx(styles.key, 't-small')}>
+      {runOutcomeValues.map(outcome => <OutcomeText key={outcome} outcome={outcome}>{t(`runs.outcome.${outcome}`)}</OutcomeText>)}
     </span>
   );
 }
@@ -90,20 +89,25 @@ export function TaskColumn({ tasks, total, busy, currentTask, onTask, loadingMor
   );
 }
 
-/** A group's runs as chips by attempt. */
-export function RunChips({ runs, runId, labelOf, onRun }: { runs: RunRef[]; runId: string | undefined; labelOf: (run: RunRef) => string; onRun: (run: string) => void }) {
+/** The current run in a list, or the attempts chosen for a comparison. */
+export function RunChips({ runs, runId, selection, labelOf, onRun }: {
+  runs: RunRef[]; runId?: string; selection?: { ids: string[]; limit: number }; labelOf: (run: RunRef) => string; onRun: (run: string) => void;
+}) {
   const { t } = useTranslation();
   return (
     <span className={styles.chips}>
       {runs.map(run => {
         const label = [labelOf(run), t(`runs.outcome.${run.outcome}`), t(run.counted ? 'runs.included' : 'runs.omitted')].join(' · ');
-        return (
-          <Hint key={run.id} content={label}>
-            <SmallPill className={styles.chip} onClick={() => onRun(run.id)} aria-label={label} current={run.id === runId}>
-              <OutcomeDot outcome={run.outcome} />{run.attempt}
-            </SmallPill>
-          </Hint>
+        const chosen = selection?.ids.includes(run.id);
+        const button = (
+          <SmallPill
+            key={run.id} className={styles.chip} onClick={() => onRun(run.id)} aria-label={label}
+            current={run.id === runId} pressed={chosen} disabled={selection && !chosen && selection.ids.length >= selection.limit}
+          >
+            <OutcomeDot outcome={run.outcome} />{run.attempt}
+          </SmallPill>
         );
+        return selection ? button : <Hint key={run.id} content={label}>{button}</Hint>;
       })}
     </span>
   );

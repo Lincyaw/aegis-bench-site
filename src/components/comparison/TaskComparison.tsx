@@ -1,6 +1,5 @@
-import * as Popover from '@radix-ui/react-popover';
 import { clsx } from 'clsx';
-import { Suspense, useDeferredValue, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Suspense, useDeferredValue, useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MAX_COMPARED_RUNS, combinationKey } from '../../api/constraints';
 import type { CombinationRuns, ComparedRun, TaskComparison } from '../../api/types';
@@ -9,16 +8,17 @@ import { useLocale } from '../../i18n/localeContext';
 import { CodeView } from '../../ui/code';
 import { Loading } from '../../ui/content';
 import { IconButton, SmallPill, TextLink } from '../../ui/controls';
+import { Dialog } from '../../ui/dialog';
 import { useLegendPanel } from '../../ui/legendPanel';
 import { Hint, InfoHint } from '../../ui/hint';
-import hint from '../../ui/hint.module.css';
-import { CloseIcon, FileIcon, LinkArrowIcon } from '../../ui/icons';
+import { CloseIcon, FileIcon, LinkArrowIcon, PlusIcon } from '../../ui/icons';
 import { CombinationLabel, VendorBadge } from '../model/ModelBadge';
 import { FailureClassTag } from '../result/FailureClassTag';
 import { combinationName, formatCost } from '../result/presentation';
 import { HuggingFaceBoundary } from '../run/HuggingFace';
 import { formatResource } from '../run/resourceCosts';
-import { OutcomeBadge, OutcomeDot } from '../run/Outcome';
+import { OutcomeBadge } from '../run/Outcome';
+import { AttemptKey, RunChips } from '../run/RunRecords';
 import { PanelTrajectories } from '../trajectory/AnnotatedTrajectory';
 import { COMPARISON_BLOCKS } from './blocks';
 import { numeralAt, numeralOf, type ComparisonSource } from './comparison';
@@ -87,76 +87,39 @@ export function RunComparison({ entrants, source, view, intents, legendKey }: {
   );
 }
 
-/** A pill that counts the runs chosen and opens every run of the task to choose from. */
-export function RunChooser({ entrants, view, onCompare }: { entrants: Entrant[]; view: ComparisonView; onCompare: (runId: string) => void }) {
+/** Keep the dialog open across changes to the comparison, including removal of its last column. */
+function RunChooser({ entrants, view, onCompare }: { entrants: Entrant[]; view: ComparisonView; onCompare: (runId: string) => void }) {
   const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
   const full = view.compared.length >= MAX_COMPARED_RUNS;
   const selection = t('compare.selection', { selected: view.compared.length, max: MAX_COMPARED_RUNS });
   const hidden = view.compared.filter(id => !entrants.some(entrant => entrant.runs.some(run => run.id === id)));
+  const title = t(full ? 'compare.manage' : 'compare.pick');
   return (
-    <Popover.Root>
-      <Popover.Trigger asChild>
-        <SmallPill className={styles.choose} disabled={!entrants.length && !view.compared.length}>
-          {t(full ? 'compare.manage' : 'compare.pick')}<span className="t-micro c-muted">{selection}</span>
-        </SmallPill>
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content className={clsx(hint.popover, styles.chooser)} align="start" sideOffset={8} collisionPadding={12} aria-label={t('compare.pickTitle')}>
-          <header className={styles.pickerHead}>
-            <span className="t-label" role="status">{selection}</span>
-            <Popover.Close asChild><SmallPill>{t('compare.closePicker')}</SmallPill></Popover.Close>
-            {full && <p className="t-micro c-muted">{t('compare.atLimit')}</p>}
-          </header>
+    <>
+      <SmallPill className={styles.choose} aria-haspopup="dialog" aria-expanded={open} disabled={!entrants.length && !view.compared.length} onClick={() => setOpen(true)}>
+        {!full && <PlusIcon />}{title}
+      </SmallPill>
+      <span className="t-small c-muted" role="status">{selection}</span>
+      {open && (
+        <Dialog title={title} onClose={() => setOpen(false)} picker={{
+          done: t('compare.closePicker'), status: selection,
+          key: <><AttemptKey /><span className={clsx(styles.numberKey, 't-micro c-faint')}>{t('runs.numberKey')}</span></>,
+        }}>
+          {full && <p className="t-micro c-muted" role="status">{t('compare.atLimit')}</p>}
           {hidden.map(id => <TextLink key={id} className="t-micro" onClick={() => onCompare(id)}>{t('compare.remove')} · {id}</TextLink>)}
-          <RunPicker entrants={entrants} view={view} onCompare={onCompare} />
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
-  );
-}
-
-/** Every combination's runs of the task as chips that add a run to the comparison or take it out. */
-export function RunPicker({ entrants, view, onCompare }: { entrants: Entrant[]; view: ComparisonView; onCompare: (runId: string) => void }) {
-  const { t } = useTranslation();
-  const list = useRef<HTMLUListElement>(null);
-  const [widths, setWidths] = useState<{ name: number; runs: number }>();
-  useLayoutEffect(() => {
-    const listElement = list.current;
-    if (!listElement) {
-      throw new Error('The run picker renders its list before its layout effect runs');
-    }
-    // A range spans a part's contents at their own width, whatever width the part itself is given.
-    const widest = (selector: string) => Math.ceil(Math.max(0, ...[...listElement.querySelectorAll(selector)].map(part => {
-      const range = document.createRange();
-      range.selectNodeContents(part);
-      return range.getBoundingClientRect().width;
-    })));
-    const measure = () => setWidths({ name: widest(`.${styles.entrantName}`), runs: widest(`.${styles.chips}`) });
-    measure();
-    // Names change width when the fonts arrive.
-    void document.fonts.ready.then(measure);
-  }, [entrants]);
-  return (
-    <ul ref={list} className={styles.entrants} style={widths && { '--name-width': `${widths.name}px`, '--runs-width': `${widths.runs}px` } as CSSProperties}>
-      {entrants.map(({ model, harness, runs }) => (
-        <li key={combinationKey(model.id, harness.id)} className={styles.entrant}>
-          <span className={styles.entrantName}><CombinationLabel model={model} harness={harness} /></span>
-          <span className={styles.chips}>
-            {runs.map(run => {
-              const chosen = view.compared.includes(run.id);
-              return (
-                <SmallPill
-                  key={run.id} pressed={chosen} disabled={!chosen && view.compared.length >= MAX_COMPARED_RUNS} onClick={() => onCompare(run.id)}
-                  aria-label={`${combinationName(model, harness)} · ${t('compare.runOf', { attempt: run.attempt, outcome: t(`runs.outcome.${run.outcome}`) })}`}
-                >
-                  <OutcomeDot outcome={run.outcome} />{run.attempt}
-                </SmallPill>
-              );
-            })}
-          </span>
-        </li>
-      ))}
-    </ul>
+          <ul>
+            {entrants.map(({ model, harness, runs }) => (
+              <li key={combinationKey(model.id, harness.id)} className={styles.entrant}>
+                <CombinationLabel model={model} harness={harness} />
+                <RunChips runs={runs} selection={{ ids: view.compared, limit: MAX_COMPARED_RUNS }}
+                  labelOf={run => t('runs.runOf', { model: model.name, harness: harness.name, attempt: run.attempt })} onRun={onCompare} />
+              </li>
+            ))}
+          </ul>
+        </Dialog>
+      )}
+    </>
   );
 }
 
@@ -219,7 +182,7 @@ export function TrajectoryPanel({ comparison, shown, source, view, intents }: {
   };
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !(event.target instanceof Element && event.target.closest('dialog'))) {
         close();
       }
     };
