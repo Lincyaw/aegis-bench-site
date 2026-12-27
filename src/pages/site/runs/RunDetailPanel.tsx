@@ -12,6 +12,7 @@ import { RunUsageTab } from '../../../components/run/RunUsage';
 import type { TrajectorySource } from '../../../components/trajectory/TrajectoryView';
 import { PUBLIC_RUN_TABS, RESULT_TABS, RUN_TABS, defaultRunTab, type RunRecordsQuery, type RunView } from '../../../routes/runRecords';
 import { Loading } from '../../../ui/content';
+import { NARROW_QUERY, useMediaQuery } from '../../../ui/media';
 import styles from './RunDetailPanel.module.css';
 import { TaskFilesDrawer } from './TaskFilesDrawer';
 
@@ -30,6 +31,7 @@ export function RunDetailPanel({ benchmarkId, runId, legend, view, onView }: {
 }) {
   const { t } = useTranslation();
   const links = useBenchmarkLinks(benchmarkId);
+  const narrow = useMediaQuery(NARROW_QUERY);
   const run = useRun(runId);
   if (run.benchmark.id !== benchmarkId || (view.run && view.task && run.task.id !== view.task)) {
     throw new Error(t('site.notFound.body'));
@@ -53,10 +55,10 @@ export function RunDetailPanel({ benchmarkId, runId, legend, view, onView }: {
   };
   return (
     <div className={styles.root}>
-      <RunHeader run={run} />
+      <RunHeader key={run.id} run={run} narrow={narrow} byModel={view.by === 'model'} onTrajectory={() => onView({ tab: 'trajectory' })} />
       <RunTabRow
-        run={run} tabs={tabs} current={tab} className={styles.tabs} label={t('runs.detailLabel')}
-        labelOf={item => item === 'usage' ? t('console.run.tab.usage') : t(`runs.tab.${item}`)}
+        run={run} tabs={tabs} current={tab} className={styles.tabs} label={t('runs.detailLabel')} compact={narrow}
+        labelOf={item => item === 'usage' ? t('console.run.tab.usage') : narrow && item === 'failure' ? t('runs.shortFailure') : t(`runs.tab.${item}`)}
         onSelect={item => onView({ tab: item })}
       />
       <div className={styles.content} role="tabpanel">

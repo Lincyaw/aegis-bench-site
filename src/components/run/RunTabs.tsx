@@ -8,11 +8,15 @@ import { TrajectoryView, type TrajectorySource } from '../trajectory/TrajectoryV
 import { FailureTab, GradingTab, InputTab, OutputTab } from './RunDetail';
 
 /** The tabs of a run with the size of what each holds; the public site shows the five views, the console adds its own. */
-export function RunTabRow<Tabs extends string>({ run, tabs, current, label, labelOf, onSelect, className }: {
-  run: RunDetail; tabs: readonly Tabs[]; current: Tabs; label: string; labelOf: (tab: Tabs) => string; onSelect: (tab: Tabs) => void; className?: string;
+export function RunTabRow<Tabs extends string>({ run, tabs, current, label, labelOf, onSelect, className, compact }: {
+  run: RunDetail; tabs: readonly Tabs[]; current: Tabs; label: string; labelOf: (tab: Tabs) => string; onSelect: (tab: Tabs) => void; className?: string; compact?: boolean;
 }) {
   const { t } = useTranslation();
-  const counts: Partial<Record<string, string>> = {
+  const counts: Partial<Record<string, string | number>> = compact ? {
+    grading: run.grading.total,
+    failure: run.failure?.failedChecks.length,
+    trajectory: run.metrics.steps,
+  } : {
     grading: t('runs.grading.checkCount', { count: run.grading.total }),
     failure: run.failure && t('runs.grading.checkCount', { count: run.failure.failedChecks.length }),
     trajectory: t('benchmarks.steps', { count: run.metrics.steps }),

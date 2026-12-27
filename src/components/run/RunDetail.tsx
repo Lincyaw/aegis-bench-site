@@ -11,65 +11,113 @@ import content from '../../ui/content.module.css';
 import { TextLink, ToggleChip } from '../../ui/controls';
 import { languageOf } from '../../ui/highlight';
 import { InfoHint } from '../../ui/hint';
+import { ChevronIcon } from '../../ui/icons';
 import { DetailSplit, DropdownDetail } from '../../ui/split';
 import table from '../../ui/table.module.css';
 import { VendorBadge } from '../model/ModelBadge';
-import { combinationName, formatCost } from '../result/presentation';
+import { formatCost } from '../result/presentation';
 import { RUN_OUTPUT_BLOCKS } from './blocks';
 import { RUN_GRADING_BLOCKS, type GradingBlockProps } from './GradingBlocks';
 import { DetailSection } from './DetailSection';
 import { resourceTotals } from './resourceMetrics';
 import { formatResource } from './resourceCosts';
 import { HuggingFaceLink } from './HuggingFace';
-import { OutcomeBadge, OutcomeText } from './Outcome';
+import { OutcomeDot, OutcomeText } from './Outcome';
+import { RunTimeline } from './RunTimeline';
 import { FilePatch, type OutputBlockProps } from './OutputBlocks';
 import styles from './RunDetail.module.css';
 
-export function RunHeader({ run }: { run: RunDetail }) {
+export function RunHeader({ run, byModel, narrow, onTrajectory }: { run: RunDetail; byModel: boolean; narrow: boolean; onTrajectory: () => void }) {
   const { t } = useTranslation();
+  const status = [
+    t(run.counted ? 'runs.included' : 'runs.omitted'),
+    t(run.outcome !== 'failed' ? 'runs.failure.exempt' : run.failure?.review ? 'runs.failure.reviewed' : 'runs.failure.pending'),
+  ].join(' · ');
   return (
     <header className={styles.header}>
       <div className={styles.titleRow}>
         <VendorBadge model={run.model} />
-        <h2 className="t-heading">{combinationName(run.model, run.harness)}</h2>
-        <OutcomeBadge outcome={run.outcome} />
-        <span className="t-micro c-muted">{t(run.counted ? 'runs.included' : 'runs.omitted')}</span>
-        {run.inferredCount && <InfoHint label={t('runs.countingRule')}>{t('runs.grading.earlier')}</InfoHint>}
-        <span className="t-micro c-muted">{t(run.outcome !== 'failed' ? 'runs.failure.exempt' : run.failure?.review ? 'runs.failure.reviewed' : 'runs.failure.pending')}</span>
+        <h2 className="t-label">{run.model.name}</h2>
+        <span className="t-small c-muted">{run.harness.name}</span>
+        <span className="t-small">{t('runs.attemptOf', { attempt: run.attempt, count: run.attemptCount })}</span>
+        <OutcomeText outcome={run.outcome}>{t(`runs.outcome.${run.outcome}`)}</OutcomeText>
+        <span className={clsx(styles.status, 't-small c-muted')}>
+          {!narrow && status}
+          {(narrow || run.inferredCount) && (
+            <InfoHint label={t('runs.countingRule')}>
+              {narrow && <p>{status}</p>}
+              {run.inferredCount && <p>{t('runs.grading.earlier')}</p>}
+            </InfoHint>
+          )}
+        </span>
       </div>
-      <p className="t-small c-muted">{run.task.id} {run.task.title} · {t('runs.attemptOf', { attempt: run.attempt, count: run.attemptCount })}</p>
-      <RunMetrics run={run} />
+      {(narrow || byModel) && <p className="t-small c-muted">{run.task.id} · {run.task.title}</p>}
+      <RunMetrics run={run} compact={narrow} onTrajectory={onTrajectory} />
     </header>
   );
 }
 
 /** The figures of a run, in one format on the public site and in the console; the console adds what only it reads. */
-export function RunMetrics({ run, inputTokens }: { run: RunDetail; inputTokens?: number }) {
+export function RunMetrics({ run, inputTokens, compact, onTrajectory }: {
+  run: RunDetail; inputTokens?: number; compact?: boolean; onTrajectory?: () => void;
+}) {
   const { t } = useTranslation();
   const locale = useLocale();
-  const { resources, resourceRequests } = run.metrics;
+  const { resources, resourceRequests, timing, durationMinutes, submissions, cost, steps, outputTokens, endReason } = run.metrics;
   const tokens = inputTokens ?? resources?.inputTokens;
+  const duration = timing ? formatResource(locale, 'elapsedSeconds', timing.elapsedSeconds)
+    : durationMinutes === undefined ? undefined : t('benchmarks.minutes', { count: durationMinutes });
+  const extra = [
+    ...(timing ? [{ label: t('console.run.usage.axis.agentSeconds'), value: formatResource(locale, 'agentSeconds', timing.agentSeconds) }] : []),
+    ...(tokens === undefined ? [] : [{ label: t('runs.metrics.inputTokens'), value: groupedNumber(locale, tokens) }]),
+    ...(outputTokens === undefined ? [] : [{ label: t('runs.metrics.outputTokens'), value: groupedNumber(locale, outputTokens) }]),
+    ...(resourceRequests ? [{ label: t('console.run.usage.requests'), value: t('benchmarks.times', { count: resourceRequests.calls }) }] : []),
+    ...(resources ? [
+      { label: t('console.run.usage.grants'), value: resources.grants.length },
+      { label: t('console.run.usage.accesses'), value: t('benchmarks.times', { count: resourceTotals(resources).accesses }) },
+      { label: t('console.run.usage.resourceCost'), value: groupedNumber(locale, resources.totalCost) },
+    ] : []),
+    { label: t('runs.metrics.endReason'), value: t(`runs.endReason.${endReason}`) },
+  ];
+  const original = run.huggingFaceUrl && <HuggingFaceLink about={t('runs.huggingFace')} url={run.huggingFaceUrl} />;
+  if (!onTrajectory) {
+    return <>
+      <FactList layout="inline" facts={[
+        { label: t('runs.metrics.steps'), value: steps },
+        ...(duration ? [{ label: t(timing ? 'console.run.usage.axis.elapsedSeconds' : 'runs.metrics.duration'), value: duration }] : []),
+        { label: t('runs.metrics.submissions'), value: t('benchmarks.times', { count: submissions }) },
+        ...(cost ? [{ label: t('runs.metrics.cost'), value: formatCost(cost) }] : []),
+        ...extra,
+      ]} />
+      {original}
+    </>;
+  }
+  const timeline = !run.resultsOnly && run.timeline.length > 0 && (
+    <button type="button" className={styles.timeline} aria-label={t('runs.tab.trajectory')} onClick={onTrajectory}>
+      <RunTimeline timeline={run.timeline} />
+    </button>
+  );
   return (
     <>
-      <FactList layout="inline" facts={[
-        { label: t('runs.metrics.steps'), value: run.metrics.steps },
-        ...(run.metrics.timing ? [
-          { label: t('console.run.usage.axis.elapsedSeconds'), value: formatResource(locale, 'elapsedSeconds', run.metrics.timing.elapsedSeconds) },
-          { label: t('console.run.usage.axis.agentSeconds'), value: formatResource(locale, 'agentSeconds', run.metrics.timing.agentSeconds) },
-        ] : run.metrics.durationMinutes === undefined ? [] : [{ label: t('runs.metrics.duration'), value: t('benchmarks.minutes', { count: run.metrics.durationMinutes }) }]),
-        { label: t('runs.metrics.submissions'), value: t('benchmarks.times', { count: run.metrics.submissions }) },
-        ...(tokens === undefined ? [] : [{ label: t('runs.metrics.inputTokens'), value: groupedNumber(locale, tokens) }]),
-        ...(run.metrics.outputTokens === undefined ? [] : [{ label: t('runs.metrics.outputTokens'), value: groupedNumber(locale, run.metrics.outputTokens) }]),
-        ...(run.metrics.cost === undefined ? [] : [{ label: t('runs.metrics.cost'), value: formatCost(run.metrics.cost) }]),
-        ...(resourceRequests ? [{ label: t('console.run.usage.requests'), value: t('benchmarks.times', { count: resourceRequests.calls }) }] : []),
-        ...(resources ? [
-          { label: t('console.run.usage.grants'), value: resources.grants.length },
-          { label: t('console.run.usage.accesses'), value: t('benchmarks.times', { count: resourceTotals(resources).accesses }) },
-          { label: t('console.run.usage.resourceCost'), value: groupedNumber(locale, resources.totalCost) },
-        ] : []),
-        { label: t('runs.metrics.endReason'), value: t(`runs.endReason.${run.metrics.endReason}`) },
-      ]} />
-      {run.huggingFaceUrl && <HuggingFaceLink about={t('runs.huggingFace')} url={run.huggingFaceUrl} />}
+      <div className={clsx(styles.metrics, 't-small c-muted')}>
+        <span>{t('benchmarks.steps', { count: steps })}</span>
+        {duration && <span>{timing && <>{t('console.run.usage.axis.elapsedSeconds')} </>}{duration}</span>}
+        <span>{t('runs.metrics.submissions')} {t('benchmarks.times', { count: submissions })}</span>
+        {cost && <span>{formatCost(cost)}</span>}
+        {!compact && <FactList layout="inline" facts={extra} />}
+      </div>
+      {(compact || original || timeline) && (
+        <div className={styles.sources}>
+          {compact ? (
+            <details>
+              <summary className="t-small">{t('runs.detailLabel')}<ChevronIcon /></summary>
+              <FactList layout="inline" facts={extra} />
+              {timeline}
+            </details>
+          ) : timeline}
+          {original}
+        </div>
+      )}
     </>
   );
 }
@@ -231,24 +279,29 @@ export function FailureTab({ run, onCheck, onStep }: { run: RunDetail; onCheck: 
     throw new Error(`Run ${run.id} failed without a failure record`);
   }
   const { failedChecks, review } = run.failure;
+  // CheckDetail includes the reason. Other grading blocks and public evidence may add information only available here.
+  const linked = !run.publicEvidence && run.gradingBlocks.includes('checks') ? new Set(run.grading.checks.map(check => check.id)) : undefined;
   return (
     <>
       <DetailSection title={t('runs.failure.failedChecks')} aside={t('runs.failure.failedOf', { failed: failedChecks.length, count: run.grading.total })}>
         <ul className={styles.failedList}>
           {failedChecks.map(item => (
             <li key={item.id}>
-              <span className={styles.ring} aria-hidden="true" />
-              <div><p><span className="t-mono c-faint">{item.id}</span> {item.title !== item.id && <span className="t-small">{item.title}</span>}</p><p className="t-micro c-muted">{item.detail}</p></div>
-              <TextLink className="t-micro c-muted" onClick={() => onCheck(item.id)}>{t('runs.failure.viewCheck')}</TextLink>
+              <OutcomeDot outcome="failed" />
+              <div>
+                <p className="t-small"><span className="t-mono c-faint">{item.id}</span> {item.title !== item.id && item.title}</p>
+                {item.detail && !linked?.has(item.id) && <p className="t-micro c-muted">{item.detail}</p>}
+              </div>
+              <TextLink className="t-small" onClick={() => onCheck(item.id)}>{t('runs.failure.viewCheck')}<span className="visually-hidden"> {item.id}</span></TextLink>
             </li>
           ))}
         </ul>
       </DetailSection>
       <DetailSection title={t('runs.failure.review')} about={t('runs.failure.note')} aside={review && t('runs.failure.reviewedOn', { date: review.reviewedOn })}>
         {review ? (
-          <div className={content.panel}>
+          <div className={styles.review}>
             <p className="t-body">{review.text}</p>
-            {!run.resultsOnly && (
+            {!run.resultsOnly && review.evidenceSteps.length > 0 && (
               <p className={styles.evidence}>
                 <span className="t-micro c-faint">{t('runs.failure.evidence')}</span>
                 {review.evidenceSteps.map(step => <TextLink key={step} className="t-micro" onClick={() => onStep(step)}>{t('runs.step', { step })}</TextLink>)}
