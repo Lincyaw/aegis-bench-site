@@ -1,25 +1,43 @@
 .bench {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem) var(--space-6);
+  grid-template-columns: minmax(0, 1fr) minmax(20rem, 39%) var(--space-4);
   overflow-wrap: anywhere;
-  gap: var(--space-10);
+  gap: var(--space-8);
   align-items: center;
-  padding: var(--space-8) var(--space-4);
+  padding-block: var(--space-5);
   border-bottom: var(--rule-hairline);
-  border-radius: var(--radius-md);
   transition: background-color var(--duration-base);
 }
-.bench:last-child { border-bottom: 0; }
 .bench:hover { background: var(--bg-muted); }
-.benchMain { display: grid; gap: var(--space-2); }
-.benchName { display: flex; align-items: center; gap: var(--space-3); }
-.top p { display: flex; justify-content: space-between; gap: var(--space-3); }
-.top ol { display: grid; gap: var(--space-1); margin-top: var(--space-2); }
-.top li { display: grid; grid-template-columns: var(--space-4) 1fr auto; align-items: center; gap: var(--space-3); }
-.arrow { color: var(--text-faint); transition: transform var(--duration-base), color var(--duration-base); }
+.benchMain { display: grid; min-width: 0; gap: var(--space-2); max-width: var(--measure); }
+.meta, .benchName { display: flex; align-items: center; gap: var(--space-3); }
+.meta { flex-wrap: wrap; }
+.benchName svg { display: none; }
+.top > p { display: flex; justify-content: space-between; gap: var(--space-3); }
+.top > p span:last-child { text-align: right; }
+.top .scores { margin-top: var(--space-1); }
+
+.scores li {
+  display: grid;
+  grid-template-columns: var(--space-4) var(--space-5) minmax(0, 1fr) minmax(3rem, 1fr) 3.5rem;
+  min-height: var(--space-8);
+  padding-block: var(--space-1);
+  align-items: center;
+  column-gap: var(--space-2);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.scores:not([data-unit="percent"]) li { grid-template-columns: var(--space-4) var(--space-5) minmax(0, 1fr) 3.5rem; }
+.names { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-3); }
+.names > span:first-child { min-width: min(45%, var(--space-64)); }
+.scores li > [aria-hidden="true"] { height: var(--space-1); }
+.value { text-align: right; }
+.arrow { display: inline-flex; transition: transform var(--duration-base), color var(--duration-base); }
 .bench:hover .arrow { color: var(--text-main); transform: translateX(var(--space-1)); }
 
 @media (max-width: 760px) {
-  .bench { grid-template-columns: 1fr; gap: var(--space-4); padding: var(--space-5) 0; }
+  .bench { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+  .benchName svg { display: block; flex: none; }
+  .scores li { grid-template-columns: var(--space-4) var(--space-5) minmax(0, 1fr) minmax(3rem, .7fr) 3.5rem; }
   .arrow { display: none; }
 }

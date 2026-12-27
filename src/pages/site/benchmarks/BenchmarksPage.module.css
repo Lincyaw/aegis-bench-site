@@ -1,25 +1,27 @@
-.page { padding-top: var(--space-96); }
+.page { padding-top: var(--space-6); }
+.head, .stages, .legend, .groupHead, .groupHead h2 { display: flex; align-items: center; gap: var(--space-3); }
+.head { flex-wrap: wrap; }
+.head .mapButton { margin-left: auto; gap: var(--space-3); height: var(--control-medium); padding: 0; border-color: transparent; font: var(--type-small); color: var(--text-main); }
+.mapButton svg:first-child { width: 2.25rem; height: 1rem; }
+.mapButton[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
+.stages { margin-top: var(--space-6); gap: var(--space-2) var(--space-10); flex-wrap: wrap; }
+.stages a, .legend li { display: inline-flex; align-items: center; gap: var(--space-2); }
+.stages a { min-height: var(--control-small); }
+.stages a:hover { color: var(--text-main); }
+.map { max-width: var(--measure-intro); margin: var(--space-6) auto 0; }
+.legend { flex-wrap: wrap; gap: var(--space-5); margin-top: var(--space-4); }
+.map .legend { justify-content: center; }
 
-.hero { display: grid; grid-template-columns: 32.5rem 1fr; gap: var(--space-10); align-items: center; padding-bottom: var(--space-96); }
-.intro { display: grid; gap: var(--space-4); }
-.legend { display: flex; flex-wrap: wrap; gap: var(--space-5); margin-top: var(--space-2); }
-.legend li { display: inline-flex; align-items: center; gap: var(--space-2); }
-.map { max-width: var(--measure-intro); justify-self: end; width: 100%; }
-
-.groups { display: grid; gap: var(--space-64); }
-.groupHead { display: flex; align-items: center; justify-content: space-between; padding-bottom: var(--space-4); border-bottom: var(--rule-hairline); }
-.groupHead h2 { display: flex; align-items: center; gap: var(--space-3); font: inherit; }
-
-.building { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); padding: var(--space-6) 0 0 var(--space-5); }
-
-@media (max-width: 1100px) {
-  .hero { grid-template-columns: 1fr; }
-  .map { justify-self: stretch; }
-}
+.groups { display: grid; margin-top: var(--space-12); gap: var(--space-12); }
+.groupHead { justify-content: space-between; padding-bottom: var(--space-3); border-bottom: var(--rule-hairline); }
+.groupHead h2 { font: inherit; }
+.number { flex: none; color: var(--half-ink); }
+.groupHead > span { flex: 1; text-align: right; }
+.building { display: grid; gap: var(--space-2); margin-top: var(--space-10); }
 
 @media (max-width: 760px) {
-  .page { padding-top: var(--space-8); }
-  .hero { gap: var(--space-6); padding-bottom: var(--space-10); }
-  .groups { gap: var(--space-10); }
-  .building { padding-left: 0; }
+  .page { padding-top: var(--space-5); }
+  .stages { column-gap: var(--space-5); }
+  .groups { margin-top: var(--space-10); gap: var(--space-10); }
+  .building { margin-top: var(--space-8); }
 }

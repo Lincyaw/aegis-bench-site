@@ -30,9 +30,11 @@ export function LifecycleMap({ stages, labels }: { stages: Stage[]; labels: Reco
         <LoopLobes />
         <text x={MAP.cx - 132} y={MAP.cy + 4} className={styles.halfName}>{t(HALF_LABELS.dev)}</text>
         <text x={MAP.cx + 132} y={MAP.cy + 4} className={styles.halfName}>{t(HALF_LABELS.ops)}</text>
-        <circle r="3.5" className={styles.agent}>
-          {!reducedMotion && <animateMotion dur="28s" repeatCount="indefinite" path={`${lobePath('dev', MAP.cx, MAP.cy, MAP.a, 64)} ${lobePath('ops', MAP.cx, MAP.cy, MAP.a, 64).replace('M', 'L')}`} />}
-        </circle>
+        {!reducedMotion && (
+          <circle r="3.5" className={styles.agent}>
+            <animateMotion dur="28s" repeatCount="indefinite" path={`${lobePath('dev', MAP.cx, MAP.cy, MAP.a, 64)} ${lobePath('ops', MAP.cx, MAP.cy, MAP.a, 64).replace('M', 'L')}`} />
+          </circle>
+        )}
       </svg>
       {stages.map(stage => <StageNode key={stage.id} stage={stage} caption={<StageCaption stage={stage} label={labels[stage.id]} />} />)}
     </div>
