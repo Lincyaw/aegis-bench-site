@@ -16,6 +16,7 @@ import { HintedHeading } from '../../../ui/content';
 import { ChevronIcon, SmallPill, TextLink } from '../../../ui/controls';
 import { InfoHint } from '../../../ui/hint';
 import { NARROW_QUERY, useMediaQuery } from '../../../ui/media';
+import { useDocumentAnchor } from '../pageSections';
 import styles from './BenchmarksPage.module.css';
 
 /** The benchmarks grouped by the lifecycle stage they evaluate, with the stages still under construction. */
@@ -26,6 +27,7 @@ export function BenchmarksPage() {
   const sites = benchmarkSites(useLocale());
   const [mapOpen, setMapOpen] = useState(false);
   const narrow = useMediaQuery(NARROW_QUERY);
+  useDocumentAnchor();
   const covered = stages.filter(stage => stage.benchmarks.length > 0);
   const building = stages.filter(stage => stage.benchmarks.length === 0);
   const sharedNotice = allDemo(benchmarks);

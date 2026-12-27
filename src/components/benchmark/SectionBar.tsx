@@ -14,20 +14,29 @@ export function SectionBar({ sections, handToNav }: { sections: PageSection[]; h
   const [current, setCurrent] = useState(sections[0]?.id ?? '');
   const [scrolledPast, setScrolledPast] = useState(false);
   useEffect(() => {
-    const observer = new IntersectionObserver(entries => {
-      const reading = entries.filter(entry => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-      if (reading) {
-        setCurrent(reading.target.id);
-      }
-    }, { rootMargin: `-${readingLine()}px 0px -60% 0px` });
-    sections.forEach(section => {
+    const headings = sections.map(section => {
       const heading = document.getElementById(section.id);
       if (!heading) {
         throw new Error(`The document has no heading #${section.id}`);
       }
-      observer.observe(heading);
+      return heading;
     });
-    return () => observer.disconnect();
+    // The last heading of a short section may never reach the reading line.
+    const update = () => {
+      const atEnd = scrollY > 0 && Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight;
+      const line = readingLine() + 1;
+      const heading = atEnd ? headings.at(-1) : headings.findLast(item => item.getBoundingClientRect().top <= line);
+      setCurrent(heading?.id ?? sections[0]?.id ?? '');
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(document.body);
+    addEventListener('scroll', update, { passive: true });
+    addEventListener('resize', update);
+    return () => {
+      observer.disconnect();
+      removeEventListener('scroll', update);
+      removeEventListener('resize', update);
+    };
   }, [sections]);
   useEffect(() => {
     const barElement = bar.current;

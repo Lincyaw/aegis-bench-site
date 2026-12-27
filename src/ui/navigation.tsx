@@ -1,16 +1,17 @@
 import { clsx } from 'clsx';
-import { useLayoutEffect, useRef, type HTMLAttributes, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LocaleLink } from '../i18n/LocaleRouting';
 import { useReturnPath } from '../i18n/trail';
 import { IconButton } from './controls';
 import { ArrowIcon } from './icons';
+import { REDUCED_MOTION_QUERY } from './media';
 import styles from './navigation.module.css';
 
 export interface Crumb {
   label: string;
 
-  /** Site path of the crumb; the last crumb, the current page, has none */
+  /** Site path of the crumb, omitted for the current page. */
   to?: string;
 }
 
@@ -104,11 +105,53 @@ export interface PageSections {
 
 /** Links to the sections of the page being read, with the one in view marked. */
 export function SectionLinks({ sections, current, className }: { sections: PageSection[]; current: string; className?: string }) {
+  const { t } = useTranslation();
+  const group = useRef<HTMLDivElement>(null);
+  const arrow = useRef<HTMLButtonElement>(null);
+  const [direction, setDirection] = useState<'left' | 'right'>();
+  useLayoutEffect(() => {
+    const links = group.current?.firstElementChild;
+    if (!links) {
+      return;
+    }
+    const measure = () => {
+      const overflow = links.scrollWidth - links.clientWidth;
+      if (overflow <= (arrow.current?.offsetWidth ?? 0)) {
+        setDirection(undefined);
+      } else {
+        setDirection(links.scrollLeft >= overflow - 1 ? 'left' : 'right');
+      }
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(links);
+    links.querySelectorAll('a').forEach(link => observer.observe(link));
+    links.addEventListener('scroll', measure);
+    return () => {
+      links.removeEventListener('scroll', measure);
+      observer.disconnect();
+    };
+  }, [sections]);
+  const move = () => {
+    const links = group.current?.firstElementChild;
+    if (links) {
+      links.scrollTo({
+        left: direction === 'left' ? 0 : links.scrollLeft + links.clientWidth * .8,
+        behavior: matchMedia(REDUCED_MOTION_QUERY).matches ? 'auto' : 'smooth',
+      });
+    }
+  };
   return (
-    <TabRow current={current} className={className}>
-      {sections.map(section => (
-        <a key={section.id} href={`#${section.id}`} data-tab={section.id} className={clsx(styles.tab, 't-small')} aria-current={section.id === current ? 'true' : undefined}>{section.label}</a>
-      ))}
-    </TabRow>
+    <div ref={group} className={clsx(styles.sections, className)}>
+      <TabRow current={current}>
+        {sections.map(section => (
+          <a key={section.id} href={`#${section.id}`} data-tab={section.id} className={clsx(styles.tab, 't-small')} aria-current={section.id === current ? 'true' : undefined}>{section.label}</a>
+        ))}
+      </TabRow>
+      {direction && (
+        <IconButton ref={arrow} label={t(direction === 'left' ? 'site.firstSections' : 'site.moreSections')} variant="quiet" onClick={move}>
+          <ArrowIcon direction={direction} />
+        </IconButton>
+      )}
+    </div>
   );
 }

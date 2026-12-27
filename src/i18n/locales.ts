@@ -17,11 +17,6 @@ export const LOCALE_PREFIX: Record<Locale, string> = { 'zh-CN': '', en: '/en' };
 /** How each locale names itself in the language switch. */
 export const LOCALE_NAMES: Record<Locale, string> = { 'zh-CN': '中文', en: 'EN' };
 
-/** A small count as the locale writes it in running text: Chinese numerals in Chinese, digits otherwise. */
-export function spelledNumber(locale: Locale, value: number): string {
-  return new Intl.NumberFormat(locale === 'zh-CN' ? 'zh-CN-u-nu-hanidec' : locale).format(value);
-}
-
 /** A count with the locale's digit grouping, such as 22,145. */
 export function groupedNumber(locale: Locale, value: number): string {
   return new Intl.NumberFormat(locale).format(value);

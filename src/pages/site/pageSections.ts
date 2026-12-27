@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect } from 'react';
 import type { PageSections } from '../../ui/navigation';
 
-/** A lazy home document can mount after the router's initial jump. Preserve restored history positions. */
+/** A document can mount after the router's initial jump. Preserve restored history positions. */
 export function useDocumentAnchor() {
   useEffect(() => {
     const fragment = location.hash.slice(1);

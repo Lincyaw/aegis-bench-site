@@ -3,6 +3,8 @@
 .crumbs a:hover { color: var(--text-main); }
 .crumbs > span { display: inline-flex; align-items: center; min-width: 0; }
 .crumbs svg { flex: none; margin: 0 var(--space-2); color: var(--text-faint); }
+.sections { display: flex; align-items: center; }
+.sections .tabs { min-width: 0; flex: 1; }
 
 /* A tab row's user may set --tab-gap and --tab-padding to fit the space it sits in. */
 .tabs { position: relative; display: flex; gap: var(--tab-gap, var(--space-8)); overflow-x: auto; scrollbar-width: none; }

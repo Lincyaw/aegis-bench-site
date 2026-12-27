@@ -1,31 +1,31 @@
-.hero { display: grid; grid-template-columns: minmax(0, var(--measure-intro)) 18.75rem; justify-content: space-between; gap: var(--space-64); padding-top: var(--space-8); padding-bottom: var(--space-8); }
-.heroText { display: grid; gap: var(--space-4); align-content: start; }
-.version { display: flex; align-items: center; gap: var(--space-3); }
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding-top: var(--space-1); }
-
-.stagePanel { display: grid; gap: var(--space-3); align-content: start; }
-.position { display: flex; align-items: center; gap: var(--space-4); }
-.miniMap { width: 8rem; flex: none; }
-
-.body { padding-top: var(--space-8); }
-
-@media (max-height: 51.25rem) {
-  .hero { padding-block: var(--space-4); }
-  .heroText { gap: var(--space-3); }
-  .body { padding-top: var(--space-4); }
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 36.5%);
+  gap: var(--space-64);
+  align-items: center;
+  padding-block: var(--space-5) var(--space-10);
+  overflow-wrap: anywhere;
 }
+.heroText { display: grid; gap: var(--space-4); justify-items: start; max-width: var(--measure); }
+.heroText h1 { margin-top: var(--space-1); }
+.heroText dl { margin-top: var(--space-2); }
+.actions, .links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-6); }
+.actions { padding-top: var(--space-1); }
+.stagePanel { min-width: 0; padding-top: var(--space-6); }
+.illustration { width: min(100%, 22.5rem); justify-self: center; }
+.body { padding-top: var(--space-10); }
 
 @media (max-width: 1100px) {
-  .hero { grid-template-columns: 1fr; gap: var(--space-10); }
-  .stagePanel { max-width: 18.75rem; }
-  .illustration { display: none; }
+  .hero { gap: var(--space-8); grid-template-columns: minmax(0, 1fr) minmax(18rem, 38%); }
 }
 
 @media (max-width: 760px) {
-  .hero { padding-block: var(--space-4); gap: var(--space-8); }
+  .hero { grid-template-columns: minmax(0, 1fr); padding-bottom: var(--space-6); }
   .heroText { gap: var(--space-3); }
   .heroText > p:first-of-type { font: var(--type-body); }
-  .body { padding-top: var(--space-4); }
-  .stagePanel > svg { max-width: 12.75rem; }
-  .position { flex-direction: column; align-items: flex-start; }
+  .heroText dl { column-gap: var(--space-5); }
+  .actions { flex-direction: column; align-items: start; padding-top: var(--space-2); }
+  .stagePanel { padding-top: 0; }
+  .illustration { display: none; }
+  .body { padding-top: var(--space-8); }
 }

@@ -47,16 +47,6 @@ export function LifecycleMap({ stages, labels, current, onSelect }: {
   );
 }
 
-/** The loop small, as a mark of where one stage sits; its nodes still open their benchmarks. */
-export function LifecycleMiniMap({ stages, current }: { stages: Stage[]; current: string }) {
-  return (
-    <div className={clsx(styles.map, styles.mini)}>
-      <svg viewBox={`0 0 ${MAP.width} ${MAP.height}`} aria-hidden="true"><LoopLobes /></svg>
-      {stages.map(stage => <StageNode key={stage.id} stage={stage} current={stage.id === current} />)}
-    </div>
-  );
-}
-
 /** A labelled stage also carries its number, which takes the label's place on a narrow map, where labels have no room. */
 export function StageCaption({ stage, label, showName }: { stage: Stage; label: StageLabel | undefined; showName: boolean }) {
   const [dx, dy] = numberOffset(stage.id);

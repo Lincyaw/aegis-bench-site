@@ -11,7 +11,7 @@ import { BenchmarkContext } from './benchmarkContext';
 
 /* Blocks an editor writes in a document; each lays out its children the site's way. */
 
-/** Numbered steps along a line, such as what an agent receives, how it works and what it submits. */
+/** Numbered steps, such as what an agent receives, how it works and what it submits. */
 export function Flow({ children }: { children: ReactNode }) {
   return <ol className={styles.flow}>{children}</ol>;
 }
@@ -19,7 +19,6 @@ export function Flow({ children }: { children: ReactNode }) {
 export function Step({ title, children }: { title: string; children: ReactNode }) {
   return (
     <li className={styles.step}>
-      <span className={styles.stepLine} aria-hidden="true" />
       <h3>{title}</h3>
       <div>{children}</div>
     </li>
@@ -30,8 +29,12 @@ export function Step({ title, children }: { title: string; children: ReactNode }
 export function Sample({ task, title, children }: { task: string; title: string; children: ReactNode }) {
   const { t } = useTranslation();
   return (
-    <div className={clsx(content.panel, styles.sample)}>
-      <p className={styles.sampleHead}><Tag>{t('articles.sample')}</Tag><span className="t-mono c-faint">{task}</span><span className="t-micro c-muted">{title}</span></p>
+    <div className={styles.sample}>
+      <p className={styles.sampleHead}>
+        <span className="t-micro c-muted">{t('articles.sample')}</span>
+        <span className="t-mono c-faint">{task}</span>
+        <span className="t-label">{title}</span>
+      </p>
       <div className="t-small">{children}</div>
     </div>
   );

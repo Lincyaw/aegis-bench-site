@@ -1,1 +1,7 @@
-.sectionBar { border-top: var(--rule-hairline); border-bottom: var(--rule-hairline); }
+.sectionBar { --tab-gap: var(--space-6); }
+.sectionBar > div { position: relative; }
+.sectionBar > div::after { content: ""; position: absolute; inset: auto var(--page-gutter) 0; border-bottom: var(--rule-hairline); }
+
+@media (max-width: 760px) {
+  .sectionBar { --tab-gap: var(--space-8); }
+}

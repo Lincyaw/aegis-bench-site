@@ -7,6 +7,8 @@
 .actions { padding-top: var(--space-2); }
 .feature { min-width: 0; }
 .feature > svg { display: block; max-width: 100%; }
+.version { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
+.version span + span::before { content: "·"; margin-right: var(--space-2); }
 
 @media (max-width: 1100px) {
   .intro { gap: var(--space-8); }

@@ -9,14 +9,13 @@ export function ObservationChain({ events }: { events: NonNullable<BenchmarkDeta
   const { t } = useTranslation();
   return (
     <section className={styles.chain}>
-      <header><h2 className="t-label">{t('lifecycle.chain')}</h2><span className="t-micro">{t('lifecycle.readOnly')}</span></header>
+      <header><h2 className="t-heading">{t('lifecycle.chain')}</h2><span className="t-micro">{t('lifecycle.readOnly')}</span></header>
       <ol>
-        {events.map(({ time, system, symptom }, index) => (
+        {events.map(({ time, system, symptom }) => (
           <li key={`${time}-${system}-${symptom}`}>
-            <span className="t-mono">{String(index + 1).padStart(2, '0')}</span>
-            <span className="t-small">{system}</span>
-            <span className="t-micro c-muted">{symptom}</span>
-            <span className="t-mono c-muted">{time}</span>
+            <span className="t-label">{system}</span>
+            <span className="t-small c-muted">{symptom}</span>
+            <span className="t-numeric c-muted">{time}</span>
           </li>
         ))}
       </ol>

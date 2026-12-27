@@ -5,6 +5,7 @@ import type { BenchmarkDetail } from '../../api/types';
 import type { BenchmarkLinks } from '../../routes/benchmarkLinks';
 import { FactList, Tag } from '../../ui/content';
 import { ButtonLink } from '../../ui/controls';
+import { DataNotice } from './DataNotice';
 import styles from './Introduction.module.css';
 
 export function BenchmarkFacts({ benchmark }: { benchmark: BenchmarkDetail }) {
@@ -16,6 +17,17 @@ export function BenchmarkFacts({ benchmark }: { benchmark: BenchmarkDetail }) {
       { label: t('benchmarks.facts.combinations'), value: t('benchmarks.combinations', { count: benchmark.combinationCount }) },
       { label: t('benchmarks.facts.runsPerTask'), value: (benchmark.runsPerTaskVariants ?? [benchmark.runsPerTask]).map(count => t('benchmarks.times', { count })).join(' / ') },
     ]} />
+  );
+}
+
+export function BenchmarkEdition({ benchmark }: { benchmark: BenchmarkDetail }) {
+  const { t } = useTranslation();
+  return (
+    <p className={clsx(styles.version, 't-micro c-faint')}>
+      <DataNotice benchmark={benchmark} />
+      <span>{benchmark.version}</span>
+      <span>{t('benchmarks.updated', { date: benchmark.updatedOn })}</span>
+    </p>
   );
 }
 
