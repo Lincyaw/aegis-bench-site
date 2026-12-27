@@ -5,7 +5,7 @@ import { LocaleLink } from '../i18n/LocaleRouting';
 import { useReturnPath } from '../i18n/trail';
 import { IconButton } from './controls';
 import { ArrowIcon } from './icons';
-import { REDUCED_MOTION_QUERY } from './media';
+import { REDUCED_MOTION_QUERY, revealHorizontally } from './media';
 import styles from './navigation.module.css';
 
 export interface Crumb {
@@ -50,8 +50,7 @@ export function TabRow({ current, className, children, ...attributes }: { curren
       barElement.style.width = `${tab?.offsetWidth ?? 0}px`;
       barElement.style.transform = `translateX(${tab?.offsetLeft ?? 0}px)`;
       if (tab) {
-        const firstVisible = tab.offsetLeft + tab.offsetWidth - rowElement.clientWidth;
-        rowElement.scrollLeft = Math.min(tab.offsetLeft, Math.max(rowElement.scrollLeft, firstVisible));
+        revealHorizontally(rowElement, tab);
       }
     };
     place();

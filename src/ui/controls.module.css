@@ -65,18 +65,21 @@
 
 /*
  * Captions sit over runs of choices: the track takes its columns from the captions' grid, so a run of choices widens
- * to its caption when the caption is the wider, and every caption stays over its own choices. A caption wraps before
- * the choices under it do, and only between words, so a Chinese name stays whole.
+ * to its caption when the caption is wider. The group scrolls as one unit when it cannot fit all the names.
  */
-.captioned { display: inline-grid; gap: var(--space-1) var(--space-2); max-width: 100%; }
+.captioned { display: inline-grid; gap: var(--space-1) var(--space-2); max-width: 100%; overflow-x: auto; }
 .captioned > .segmented { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; padding: 0; background: transparent; }
 .captioned .thumb { inset-block: 0; border-radius: var(--radius-md); background: var(--bg-inverted); }
 .captioned .segment { height: var(--space-8); border-radius: var(--radius-md); outline-offset: calc(-1 * var(--size-border-thick)); }
-.captioned .segment:not(.iconSegment) { min-width: 5.25rem; font: var(--type-label); }
-.captioned .iconSegment { justify-content: center; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; }
+.captioned .segment:not(.iconSegment) { min-width: 5.25rem; max-width: 18rem; font: var(--type-label); }
+.captioned .iconSegment { display: block; min-width: var(--control-medium); max-width: 12rem; padding-inline: var(--space-1); overflow: hidden; text-overflow: ellipsis; }
 .captioned .segment:hover:not([aria-pressed="true"]) { background: var(--bg-muted); }
 .captioned .segment[aria-pressed="true"] { color: var(--text-on-inverted); }
 .caption { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); text-align: center; word-break: keep-all; }
+
+@media (max-width: 760px) {
+  .captioned { column-gap: var(--space-1); }
+}
 
 .textField { display: grid; gap: var(--space-2); }
 .input { justify-content: flex-start; width: 100%; padding: 0 var(--space-5); background: none; font: var(--type-body); outline: 0; }

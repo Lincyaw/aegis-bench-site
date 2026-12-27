@@ -208,7 +208,7 @@
 | `CopyButton` | 复制一段文字，成功后在旁边画出对勾 |
 | `IconButton` | 圆形图标控件，执行操作（`onClick`）、打开站内页面（`to`）或在新标签页打开站外地址（`href`）；Radix 的触发器不给动作，由弹层接管。悬停时图标旋转半圈，箭头图标（`ArrowIcon`、`EdgeArrowIcon`、`LinkArrowIcon`）和播放（`PlayIcon`）则朝所指方向轻移，有正反之分的图标（`EditIcon`、`FileIcon`、`FullscreenIcon`、`MaximizeIcon`、`PauseIcon`、`ZoomIcon`、`FitIcon`、`LegendIcon`）不动；不可用时变淡、不动；`variant="quiet"` 时不带描边；`size="small"` 时与小号胶囊同高（26），用在紧凑的行里；开启后一直生效、直到关闭的操作（例如回放的「适合窗口」）用 `pressed` 标出开启，显示为按下的底色 |
 | `MoreButton` | 在列表末尾加载下一页，文字说明已显示多少，加载时变淡且不可点 |
-| `SegmentedControl` | 一条轨道内互斥的几个选项；选中项的底色从原来的选项滑过去，悬停的选项文字变亮。`captions` 给连续的几个选项加一行标题，例如评测基准所属的环节：标题在轨道上方，各自盖住自己的选项，标题比选项宽时选项随之加宽 |
+| `SegmentedControl` | 互斥选项共用一条轨道，选中底色滑向当前项。`captions` 在连续的选项上方放置组名，例如评测基准所属的环节。组名和选项共同决定列宽，过窄时只在控件内横向滚动，并保持当前项可见 |
 | `SearchField` | 带搜索图标的输入框 |
 | `Select` | 带触发器和面板的下拉选择，`variant="quiet"` 时不带描边，保留下拉箭头 |
 | `ScopeChip` | 页面限定的范围，例如从模型页带来的模型：名称加关闭图标的小胶囊，`to` 是去掉这一范围后的地址，点击即回到全部，并替换当前的历史记录；悬浮说明和读屏名称都取 `ui.clearScope`。排在一行末尾时靠到行尾，排在其他控件之前时留在它们旁边 |

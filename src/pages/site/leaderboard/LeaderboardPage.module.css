@@ -2,8 +2,7 @@
 .head, .boardHead, .tools { justify-content: space-between; flex-wrap: wrap; }
 .head { min-height: calc(2 * var(--space-10)); padding-block: var(--space-4); }
 .boardHead { gap: var(--space-3) var(--space-6); padding-block: var(--space-1); }
-.picker { min-width: 0; max-width: 100%; overflow-x: auto; }
-.picker > div { max-width: none; }
+.picker { min-width: 0; max-width: 100%; }
 .tools { gap: var(--space-3); }
 .title { flex-wrap: wrap; }
 .mobileMetric { display: none; }

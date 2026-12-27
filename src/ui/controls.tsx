@@ -8,6 +8,7 @@ import styles from './controls.module.css';
 import { CutHint, Hint } from './hint';
 import hint from './hint.module.css';
 import { ArrowIcon, CheckIcon, ChevronIcon, CloseIcon, CopyIcon, GoArrowIcon, SearchIcon } from './icons';
+import { revealHorizontally } from './media';
 
 // The icons the replay's controls take from here.
 export { ArrowIcon, ChevronIcon, FitIcon, FullscreenIcon, ZoomIcon } from './icons';
@@ -251,6 +252,7 @@ export interface ChoiceCaption {
 export function SegmentedControl<T extends string>({ label, choices, value, onChange, captions }: {
   label: string; choices: readonly Choice<T>[]; value: T; onChange: (value: T) => void; captions?: readonly ChoiceCaption[];
 }) {
+  const viewport = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const [thumb, setThumb] = useState<{ left: number; width: number } | null>(null);
   useLayoutEffect(() => {
@@ -259,10 +261,18 @@ export function SegmentedControl<T extends string>({ label, choices, value, onCh
       throw new Error('The segmented control renders its track before its layout effect runs');
     }
     const chosen = trackElement.querySelector<HTMLElement>(`button[value="${CSS.escape(value)}"]`);
-    const place = () => setThumb(chosen && { left: chosen.offsetLeft, width: chosen.offsetWidth });
+    const place = () => {
+      if (chosen && viewport.current) {
+        revealHorizontally(viewport.current, chosen);
+      }
+      setThumb(chosen && { left: chosen.offsetLeft, width: chosen.offsetWidth });
+    };
     place();
     // Choices change width when fonts or labels arrive.
     const observer = new ResizeObserver(place);
+    if (viewport.current) {
+      observer.observe(viewport.current);
+    }
     trackElement.querySelectorAll('button').forEach(choice => observer.observe(choice));
     return () => observer.disconnect();
   }, [value]);
@@ -283,7 +293,7 @@ export function SegmentedControl<T extends string>({ label, choices, value, onCh
     </div>
   );
   return captions ? (
-    <div className={styles.captioned} style={{ gridTemplateColumns: `repeat(${choices.length}, auto)` }}>
+    <div ref={viewport} className={styles.captioned} style={{ gridTemplateColumns: `repeat(${choices.length}, minmax(max-content, auto))` }}>
       {captions.map((caption, index) => <span key={index} className={clsx(styles.caption, 't-micro c-faint')} style={{ gridColumn: `span ${caption.span}` }}>{caption.label}</span>)}
       {segmented}
     </div>

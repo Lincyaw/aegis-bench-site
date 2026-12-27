@@ -12,6 +12,12 @@ export function readingLine(): number {
   return navHeight() + parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--anchor-gap'));
 }
 
+/** Keep the selection in view without scrolling the document or moving a visible option. */
+export function revealHorizontally(viewport: HTMLElement, choice: HTMLElement) {
+  const firstVisible = choice.offsetLeft + choice.offsetWidth - viewport.clientWidth;
+  viewport.scrollLeft = Math.min(choice.offsetLeft, Math.max(viewport.scrollLeft, firstVisible));
+}
+
 export function useMediaQuery(query: string): boolean {
   return useSyncExternalStore(
     notify => {
