@@ -15,18 +15,27 @@ import styles from './ComparisonTable.module.css';
 export function ComparisonTable({ columns, label, children }: { columns: number; label: string; children: ReactNode }) {
   return (
     <div className={styles.scroller}>
-      <div className={styles.table} style={{ '--columns': columns } as CSSProperties} role="table" aria-label={label}>{children}</div>
+      <div className={styles.table} data-columns={columns} style={{ '--columns': columns } as CSSProperties} role="table" aria-label={label}>{children}</div>
     </div>
   );
 }
 
 /** The row that starts a block: its name with what it shows behind a hint, and a cell per run. */
-export function BlockHead({ title, hint, aside, children }: { title: string; hint: string; aside?: ReactNode; children: ReactNode }) {
+export function BlockHead({ title, hint, aside, children, disclosure }: {
+  title: string; hint: ReactNode; aside?: ReactNode; children: ReactNode; disclosure?: { expanded: boolean; onToggle: () => void };
+}) {
   const { t } = useTranslation();
   return (
     <div className={clsx(styles.row, styles.blockHead)} role="row">
       <div className={styles.label} role="rowheader">
-        <span className={styles.title}><span className="t-label">{title}</span><InfoHint label={t('ui.about', { subject: title })}>{hint}</InfoHint></span>
+        <span className={styles.title}>
+          {disclosure ? (
+            <button type="button" className={clsx(styles.toggle, 't-label')} aria-expanded={disclosure.expanded} onClick={disclosure.onToggle}>
+              <span className={styles.chevron}><ArrowIcon direction="right" /></span>{title}
+            </button>
+          ) : <span className="t-label">{title}</span>}
+          <InfoHint label={t('ui.about', { subject: title })}>{hint}</InfoHint>
+        </span>
         {aside}
       </div>
       {children}

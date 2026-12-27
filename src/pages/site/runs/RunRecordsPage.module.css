@@ -42,7 +42,7 @@
  * Comparing a task's runs takes the width of its runs and the run detail together and scrolls as one; its parts keep
  * their height, since a table that scrolls sideways would otherwise give its height up to the pane.
  */
-.browser .compareArea { display: grid; grid-column: 1 / -1; grid-auto-rows: max-content; gap: var(--space-5); padding: var(--space-4) var(--space-6) var(--space-6); overflow-y: auto; overscroll-behavior: contain; }
+.browser .compareArea { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; padding: 0 0 var(--space-6) var(--space-8); overflow-y: auto; overscroll-behavior: contain; }
 /* An anchor scrolls to the top of the pane, which no nav covers. */
 .compareArea [id] { scroll-margin-top: var(--space-4); }
 
@@ -63,5 +63,5 @@
   .taskHead > :last-child { align-self: flex-start; margin: var(--space-3) 0 0; }
   .combination { padding-left: 0; padding-right: 0; }
   .detail { padding: var(--space-2) 0 0; overflow: visible; }
-  .browser .compareArea { padding: var(--space-2) 0 0; overflow: visible; }
+  .browser .compareArea { padding: 0; overflow: visible; }
 }

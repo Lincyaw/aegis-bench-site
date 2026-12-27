@@ -2,26 +2,27 @@
 .scroller { container-type: inline-size; overflow-x: auto; overscroll-behavior-x: contain; }
 
 .table {
-  --label-width: 15rem;
+  --label-width: clamp(13rem, 29cqi, 20rem);
   --run-width: 12.5rem;
   display: grid;
   min-width: calc(var(--label-width) + var(--columns, 1) * var(--run-width));
   grid-template-columns: var(--label-width) repeat(var(--columns, 1), minmax(var(--run-width), 1fr));
-  border: var(--rule-hairline);
-  border-radius: var(--radius-md);
+  border-bottom: var(--rule-hairline);
 }
 
-.row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+.row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; min-height: var(--space-10); }
 .row + .row { border-top: var(--rule-hairline); }
-.blockHead { background: var(--bg-panel); }
-.row + .blockHead { border-top: var(--rule-emphasis); }
-.blockHead:first-child { border-radius: var(--radius-md) var(--radius-md) 0 0; }
+.blockHead { min-height: var(--space-12); }
+.blockHead:first-child, .blockHead:has([aria-pressed]) { background: var(--bg-panel); }
+.blockHead:first-child { min-height: 5.5rem; }
+.blockHead:first-child .cell { container-type: inline-size; }
+.table:is([data-columns="1"], [data-columns="2"]) .numeral { display: none; }
 
-.label { display: grid; align-content: start; justify-items: start; gap: var(--space-2); min-width: 0; padding: var(--space-3) var(--space-4); border-right: var(--rule-hairline); }
+.label { display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: var(--space-1) var(--space-3); min-width: 0; padding: var(--space-2) var(--space-3); overflow-wrap: anywhere; }
 .title { display: flex; align-items: center; gap: var(--space-1); }
 /* An item row places its difference dot, and an expandable one the stretch of its label's button. */
 .item { position: relative; }
-.item .label { padding-left: var(--space-6); }
+.item .label { padding-left: var(--space-3); }
 .differs::before, .dot {
   width: var(--size-dot-sm);
   height: var(--size-dot-sm);
@@ -31,14 +32,14 @@
 .differs::before {
   content: "";
   position: absolute;
-  top: calc(var(--space-3) + var(--space-2) - var(--size-dot-sm) / 2);
-  left: var(--space-3);
+  top: calc(50% - var(--size-dot-sm) / 2);
+  left: var(--space-px);
 }
 
 /* A row that opens in place answers the pointer anywhere on it, as a table's link row does; its chevron turns as it opens. */
 .expandable { transition: background-color var(--duration-base); }
-.toggle { display: flex; align-items: flex-start; gap: var(--space-2); text-align: left; }
-.chevron { display: grid; flex: none; margin-top: var(--space-1); color: var(--text-faint); transition: transform var(--duration-base) var(--ease-out); }
+.toggle { display: flex; max-width: 100%; align-items: center; gap: var(--space-2); text-align: left; }
+.chevron { display: grid; flex: none; transition: transform var(--duration-base) var(--ease-out); }
 .toggle[aria-expanded="true"] .chevron { transform: rotate(90deg); }
 .expansion { background: var(--bg-panel); animation: expansion-in var(--duration-base) var(--ease-out); }
 
@@ -50,21 +51,23 @@
   .expansion { animation: none; }
 }
 
-.cell { min-width: 0; padding: var(--space-3) var(--space-4); overflow-wrap: anywhere; }
+.cell { min-width: 0; padding: var(--space-2) var(--space-3); overflow-wrap: anywhere; }
+.row:not(.expansion) .cell { align-content: center; }
 .cell pre { overflow-wrap: normal; white-space: pre; }
-.cell + .cell { border-left: var(--rule-hairline); }
 .failed { background: var(--bg-warning-soft); }
 .empty { color: var(--text-faint); }
 
-/* Keep the row name and a complete result in view on a phone. The remaining columns scroll inside the table. */
-@container (max-width: 32rem) {
-  .table { --label-width: clamp(6.5rem, 35cqi, 9rem); --run-width: clamp(10rem, 63cqi, 12.5rem); }
-  .cell, .label { padding: var(--space-3) var(--space-2); }
-  .label { position: sticky; left: 0; z-index: 2; grid-template-columns: minmax(0, 1fr); background: var(--bg-page); overflow-wrap: anywhere; }
-  .blockHead .label, .expansion .label { background: var(--bg-panel); }
-  .item .label { padding-left: var(--space-4); }
-  .differs::before { left: var(--space-1); }
-  .label button { height: auto; min-height: var(--control-small); max-width: 100%; white-space: normal; }
+/* Keep a pair in view on a phone. Further runs scroll past the row labels. */
+@container (max-width: 45rem) {
+  .table { --label-width: clamp(5.5rem, 32cqi, 12rem); --run-width: clamp(5.75rem, 31cqi, 12.5rem); }
+  .cell { padding-inline: var(--space-2); }
+  .label, .item .label { padding-inline: 0 var(--space-1); }
+  .table:not([data-columns="1"], [data-columns="2"]) .label { position: sticky; left: 0; z-index: 2; background: var(--bg-page); }
+  .table:not([data-columns="1"], [data-columns="2"]) :is(.blockHead:first-child, .blockHead:has([aria-pressed]), .expansion) .label { background: var(--bg-panel); }
+  .item .differs::before { display: none; }
+  .toggle { gap: var(--space-1); }
+  .label button { height: auto; max-width: 100%; white-space: normal; }
+  .label .toggle { min-height: var(--control-small); }
   .title { flex-wrap: wrap; }
 }
 /* A tint standing on its own, out of its cell, keeps a little of the cell's room around its mark. */

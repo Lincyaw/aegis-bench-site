@@ -1,5 +1,5 @@
 import { clsx } from 'clsx';
-import { Suspense, useDeferredValue, useEffect, useState, type ReactNode } from 'react';
+import { Suspense, useDeferredValue, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MAX_COMPARED_RUNS, combinationKey } from '../../api/constraints';
 import type { CombinationRuns, ComparedRun, TaskComparison } from '../../api/types';
@@ -11,13 +11,13 @@ import { IconButton, SmallPill, TextLink } from '../../ui/controls';
 import { Dialog } from '../../ui/dialog';
 import { useLegendPanel } from '../../ui/legendPanel';
 import { Hint, InfoHint } from '../../ui/hint';
-import { CloseIcon, FileIcon, LinkArrowIcon, PlusIcon } from '../../ui/icons';
+import { ArrowIcon, CloseIcon, FileIcon, LinkArrowIcon, PlusIcon } from '../../ui/icons';
 import { CombinationLabel, VendorBadge } from '../model/ModelBadge';
 import { FailureClassTag } from '../result/FailureClassTag';
 import { combinationName, formatCost } from '../result/presentation';
 import { HuggingFaceBoundary } from '../run/HuggingFace';
 import { formatResource } from '../run/resourceCosts';
-import { OutcomeBadge } from '../run/Outcome';
+import { OutcomeText } from '../run/Outcome';
 import { AttemptKey, RunChips } from '../run/RunRecords';
 import { PanelTrajectories } from '../trajectory/AnnotatedTrajectory';
 import { COMPARISON_BLOCKS } from './blocks';
@@ -34,20 +34,19 @@ type Entrant = Pick<CombinationRuns, 'model' | 'harness' | 'runs'>;
  * comparison how it reads what it shows and where a run's own page is.
  */
 
-/** What every run received, its first lines until asked for the whole. */
+/** Keep a preview in the disclosure, with the original text and schema available together. */
 export function TaskInput({ instruction, reportSchema }: { instruction: string; reportSchema?: string }) {
   const { t } = useTranslation();
   const [whole, setWhole] = useState(false);
   return (
     <section className={styles.input}>
-      <header className={styles.head}>
-        <h2 className="t-label">{t('compare.input')}</h2>
-        <InfoHint label={t('ui.about', { subject: t('compare.input') })}>{t('compare.inputHint')}</InfoHint>
-        <TextLink className={clsx(styles.whole, 't-micro')} expanded={whole} onClick={() => setWhole(!whole)}>
-          {whole ? t('compare.collapseInput') : t('compare.expandInput')}
-        </TextLink>
-      </header>
-      <p className={clsx(styles.instruction, !whole && styles.clamped)}>{instruction}</p>
+      <h2>
+        <button type="button" className={clsx(styles.inputToggle, 't-label')} aria-expanded={whole} onClick={() => setWhole(!whole)}>
+          <ArrowIcon direction="right" />{t('compare.input')}
+          {!whole && <span className="t-small c-muted" aria-hidden="true">{instruction.trimStart().split('\n', 1)[0]}</span>}
+        </button>
+      </h2>
+      {whole && <p className={styles.instruction}>{instruction}</p>}
       {whole && reportSchema && <CodeView className={styles.schema} text={reportSchema} language="json" />}
     </section>
   );
@@ -56,34 +55,29 @@ export function TaskInput({ instruction, reportSchema }: { instruction: string; 
 /**
  * The comparison of a task's runs as a page shows it: a way in to the choice until a run is chosen, then the chosen
  * runs side by side, or, when their records on Hugging Face cannot be read, a note saying so in their place.
- * `legendKey` is where the browser keeps that the reader has seen the comparison's legend.
  */
-export function RunComparison({ entrants, source, view, intents, legendKey }: {
-  entrants: Entrant[]; source: ComparisonSource; view: ComparisonView; intents: ComparisonIntents; legendKey: string;
+export function RunComparison({ entrants, source, view, intents }: {
+  entrants: Entrant[]; source: ComparisonSource; view: ComparisonView; intents: ComparisonIntents;
 }) {
   const { t } = useTranslation();
   const selected = view.compared.join(LIST_SEPARATOR);
   const displayed = useDeferredValue(selected);
   const busy = selected !== displayed;
   return (
-    <>
-      <section className={styles.choice}>
-        <header className={styles.head}>
-          <h2 className="t-label">{t('compare.pickTitle')}</h2>
-          <InfoHint label={t('ui.about', { subject: t('compare.pickTitle') })}>{t('compare.pickHint', { max: MAX_COMPARED_RUNS, open: MAX_PANEL_TRAJECTORIES })}</InfoHint>
-          <RunChooser entrants={entrants} view={view} onCompare={intents.onCompare} />
-        </header>
-        {!selected && <p className="t-small c-muted">{t(entrants.length ? 'compare.start' : 'runs.noRuns')}</p>}
+    <section className={styles.comparison} aria-label={t('compare.label')}>
+      <header className={styles.head}>
+        <RunChooser entrants={entrants} view={view} onCompare={intents.onCompare} />
         {busy && selected && <p className="t-micro c-muted" role="status">{t('runs.updating')}</p>}
-      </section>
+      </header>
+      {!selected && <p className="t-small c-muted">{t(entrants.length ? 'compare.start' : 'runs.noRuns')}</p>}
       {selected && displayed && (
         <HuggingFaceBoundary resetKey={displayed} context={displayed}>
           <Suspense fallback={<Loading />}>
-            <ComparedRuns runIds={displayed} source={source} view={view} intents={intents} legendKey={legendKey} />
+            <ComparedRuns runIds={displayed} source={source} view={view} intents={intents} />
           </Suspense>
         </HuggingFaceBoundary>
       )}
-    </>
+    </section>
   );
 }
 
@@ -127,25 +121,23 @@ function RunChooser({ entrants, view, onCompare }: { entrants: Entrant[]; view: 
  * The comparison: a column per run, a row per part of each block, each item opening in place; a run's trajectory opens
  * in the side panel. The legend of its marks stands beside the choice of runs.
  */
-export function ComparedRuns({ runIds, source, view, intents, legendKey }: {
-  runIds: string; source: ComparisonSource; view: ComparisonView; intents: ComparisonIntents; legendKey: string;
+function ComparedRuns({ runIds, source, view, intents }: {
+  runIds: string; source: ComparisonSource; view: ComparisonView; intents: ComparisonIntents;
 }) {
   const { t } = useTranslation();
   // The runs shown stay until the newly chosen ones load, while the choices show at once.
   const comparison = source.useComparison(runIds.split(LIST_SEPARATOR));
   const shown = comparison.runs.filter(run => view.panel.includes(run.id));
   const [target, panel] = useLegendPanel();
-  const tools = <ComparisonLegend target={target} storageKey={legendKey} comparison={comparison} />;
   return (
     <>
+      <div className={styles.legend}><ComparisonLegend target={target} comparison={comparison} /></div>
       {panel}
       <ComparisonTable columns={comparison.runs.length} label={t('compare.label')}>
-        <BlockHead title={t('compare.runs')} hint={t('compare.pickHint', { max: MAX_COMPARED_RUNS, open: MAX_PANEL_TRAJECTORIES })} aside={tools}>
+        <BlockHead title={t('compare.runs')} hint={t('compare.pickHint', { max: MAX_COMPARED_RUNS, open: MAX_PANEL_TRAJECTORIES })}>
           {comparison.runs.map((run, index) => (
             <Cell key={run.id}>
-              <RunHead run={run} numeral={numeralAt(index)}>
-                <RunActions run={run} column={numeralAt(index)} runPath={source.runPath} onRemove={() => intents.onCompare(run.id)} />
-              </RunHead>
+              <RunHead run={run} column={numeralAt(index)} runPath={source.runPath} onRemove={() => intents.onCompare(run.id)} />
             </Cell>
           ))}
         </BlockHead>
@@ -225,56 +217,50 @@ export function TrajectoryPanel({ comparison, shown, source, view, intents }: {
   );
 }
 
-/** Who ran a run and what came of it, under the numeral the comparison gives it. */
-export function RunHead({ run, numeral, children }: { run: ComparedRun; numeral: string; children: ReactNode }) {
+/** Identify the attempt and keep the actions within the column they affect. */
+function RunHead({ run, column, runPath, onRemove }: { run: ComparedRun; column: string; runPath: (runId: string) => string; onRemove: () => void }) {
   const { t } = useTranslation();
   const locale = useLocale();
   const { timing, durationMinutes, cost } = run.metrics;
   const duration = timing ? `${t('console.run.usage.axis.elapsedSeconds')} ${formatResource(locale, 'elapsedSeconds', timing.elapsedSeconds)}`
     : durationMinutes !== undefined && t('benchmarks.minutes', { count: durationMinutes });
-  return (
-    <div className={styles.runHead}>
-      <p className={styles.runName}>
-        <RunNumeral numeral={numeral} />
-        <VendorBadge model={run.model} />
-        <span className="t-label">{run.model.name}</span>
-        <span className="t-small c-muted">{run.harness.name} · {t('compare.attempt', { attempt: run.attempt })}</span>
-      </p>
-      <p className={styles.runFacts}>
-        <OutcomeBadge outcome={run.outcome} />
-        <span className="t-micro c-muted">{t(run.outcome !== 'failed' ? 'runs.failure.exempt' : run.review || run.failureClass ? 'runs.failure.reviewed' : 'runs.failure.pending')}</span>
-        {run.outcome === 'failed' && run.failureClass && <FailureClassTag failureClass={run.failureClass} />}
-        {(duration || cost) && (
-          <span className="t-micro c-muted">
-            {[duration, cost && formatCost(cost)].filter(Boolean).join(' · ')}
-          </span>
-        )}
-      </p>
-      <p className={styles.runActions}>{children}</p>
-    </div>
-  );
-}
-
-/** Going to a run's own page or its files, and taking it out of the comparison. */
-export function RunActions({ run, column, runPath, onRemove }: { run: ComparedRun; column: string; runPath: (runId: string) => string; onRemove: () => void }) {
-  const { t } = useTranslation();
   const who = t('compare.column', { column, name: combinationName(run.model, run.harness), attempt: run.attempt });
   const open = `${t('compare.toRun')} · ${who}`;
   const raw = `${t('compare.rawFiles')} · ${who}`;
   const remove = `${t('compare.remove')} · ${who}`;
-  return (
+  const facts = (
     <>
-      <Hint content={open}>
-        <IconButton label={open} variant="quiet" size="small" to={runPath(run.id)}><LinkArrowIcon /></IconButton>
-      </Hint>
-      {run.huggingFaceUrl && (
-        <Hint content={raw}>
-          <IconButton label={raw} variant="quiet" size="small" href={run.huggingFaceUrl}><FileIcon /></IconButton>
-        </Hint>
-      )}
-      <Hint content={remove}>
-        <SmallPill aria-label={remove} onClick={onRemove}><CloseIcon />{t('compare.remove')}</SmallPill>
-      </Hint>
+      <span>{t(run.outcome !== 'failed' ? 'runs.failure.exempt' : run.review || run.failureClass ? 'runs.failure.reviewed' : 'runs.failure.pending')}</span>
+      {run.outcome === 'failed' && run.failureClass && <FailureClassTag failureClass={run.failureClass} />}
+      {(duration || cost) && <span>{[duration, cost && formatCost(cost)].filter(Boolean).join(' · ')}</span>}
     </>
+  );
+  return (
+    <div className={styles.runHead}>
+      <div className={styles.runName}>
+        <RunNumeral numeral={column} />
+        <span className={styles.vendor}><VendorBadge model={run.model} /></span>
+        <span className="t-label">{run.model.name}</span>
+      </div>
+      <span className={clsx(styles.attempt, 't-micro c-muted')}>{run.harness.name} · {t('compare.attempt', { attempt: run.attempt })}</span>
+      <div className={clsx(styles.runFacts, 't-small')}>
+        <OutcomeText outcome={run.outcome}>{t(`runs.outcome.${run.outcome}`)}</OutcomeText>
+        <span className={clsx(styles.moreFacts, 't-micro c-muted')}>{facts}</span>
+      </div>
+      <div className={styles.runActions}>
+        <Hint content={open}>
+          <IconButton label={open} variant="quiet" size="small" to={runPath(run.id)}><LinkArrowIcon /></IconButton>
+        </Hint>
+        {run.huggingFaceUrl && (
+          <Hint content={raw}>
+            <IconButton label={raw} variant="quiet" size="small" href={run.huggingFaceUrl}><FileIcon /></IconButton>
+          </Hint>
+        )}
+        <span className={styles.factHint}><InfoHint label={who}>{facts}</InfoHint></span>
+      </div>
+      <Hint content={remove}>
+        <IconButton label={remove} variant="quiet" size="small" className={styles.remove} onClick={onRemove}><CloseIcon /></IconButton>
+      </Hint>
+    </div>
   );
 }

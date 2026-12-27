@@ -2,8 +2,9 @@ import { clsx } from 'clsx';
 import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ComparedCheck, RunCheckVerdict, RunFileChange, TaskComparison } from '../../api/types';
-import { CopyButton, SmallPill, TextLink, ToggleChip } from '../../ui/controls';
+import { CopyButton, SmallPill } from '../../ui/controls';
 import { Dialog } from '../../ui/dialog';
+import { CheckIcon } from '../../ui/icons';
 import { PatchView } from '../../ui/patch';
 import { combinationName } from '../result/presentation';
 import { ChangeSize } from '../run/ChangeSize';
@@ -23,14 +24,18 @@ export function FileChanges({ comparison, expanded, onExpand }: BlockProps) {
   const { runs, files } = comparison;
   return (
     <>
-      <BlockHead title={t('compare.blocks.fileChanges.title')} hint={t('compare.blocks.fileChanges.hint')}
-        aside={<span className="t-micro c-muted">{t('compare.affectedFiles', { count: files.length })}</span>}>
+      <BlockHead title={t('compare.blocks.fileChanges.title')} hint={<>
+        <p>{t('compare.affectedFiles', { count: files.length })} · {t('compare.blocks.fileChanges.hint')}</p>
+        {runs.map(run => run.submission && (
+          <p key={run.id}>{t('compare.column', { column: numeralOf(comparison, run.id), name: combinationName(run.model, run.harness), attempt: run.attempt })} · {t('compare.files', { count: run.submission.changedFiles })}</p>
+        ))}
+      </>}>
         {runs.map(({ id, submission }) => (
           <Cell key={id}>
             {submission ? <span className={styles.figures}>
               <RunNumeral numeral={numeralOf(comparison, id)} />
               <ChangeSize additions={submission.additions} deletions={submission.deletions} />
-              <span className="t-small c-muted">{t('compare.files', { count: submission.changedFiles })}</span>
+              <span className={clsx(styles.fileCount, 't-small c-muted')}>{t('compare.files', { count: submission.changedFiles })}</span>
             </span> : <span className="t-small c-muted">{t('runs.output.noSubmission')}</span>}
           </Cell>
         ))}
@@ -38,16 +43,22 @@ export function FileChanges({ comparison, expanded, onExpand }: BlockProps) {
       {files.map(file => {
         const key = rowKeyOf('file', file.path);
         const open = expanded === key;
+        const name = file.path.lastIndexOf('/') + 1;
+        const path = (
+          <span className={styles.path} title={file.path}>
+            <span className={styles.directory}>{file.path.slice(0, name)}</span>{file.path.slice(name)}
+          </span>
+        );
         return (
           <Fragment key={file.path}>
-            <ItemRow label={<span className={styles.path}>{file.path}</span>} differs={file.differs === true} expanded={open} onToggle={() => onExpand(key)}>
+            <ItemRow label={path} differs={file.differs === true} expanded={open} onToggle={() => onExpand(key)}>
               {runs.map(run => {
                 const change = file.changes.find(candidate => candidate.runId === run.id);
                 return change ? (
                   <Cell key={run.id}>
                     <span className={styles.figures}>
                       <ChangeSize additions={change.additions} deletions={change.deletions} />
-                      {change.sameAs && <SameAsTag numeral={numeralOf(comparison, change.sameAs)} />}
+                      {change.sameAs && <SameAsTag numeral={numeralOf(comparison, change.sameAs)} paired={runs.length === 2} />}
                     </span>
                   </Cell>
                 ) : <Cell key={run.id} tone="empty"><span className="t-small">{t(run.submission ? 'compare.unchanged' : 'runs.output.noSubmission')}</span></Cell>;
@@ -68,9 +79,9 @@ export function FileChanges({ comparison, expanded, onExpand }: BlockProps) {
 }
 
 /** The tag of a change another run made the same way, naming that run by its numeral. */
-export function SameAsTag({ numeral }: { numeral: string }) {
+export function SameAsTag({ numeral, paired }: { numeral: string; paired?: boolean }) {
   const { t } = useTranslation();
-  return <span className={styles.same}>{t('compare.sameAs', { run: numeral })}</span>;
+  return <span className={styles.same}>{paired ? t('compare.sameLeft') : t('compare.sameAs', { run: numeral })}</span>;
 }
 
 /** A run's diff of a file; a change an earlier run made the same way is not repeated. */
@@ -145,12 +156,18 @@ export function Checks({ comparison, expanded, onExpand, allChecks, onAllChecks 
     <>
       <BlockHead
         title={t('compare.blocks.checks.title')} hint={t('compare.blocks.checks.hint')}
-        aside={runs.length > 1 && <ToggleChip pressed={!allChecks} onToggle={() => onAllChecks(!allChecks)}>{t('compare.onlyDifferent', { count: differing.length })}</ToggleChip>}
+        aside={runs.length > 1 && (
+          <SmallPill className={styles.filter} pressed={!allChecks} onClick={() => onAllChecks(!allChecks)}>
+            {!allChecks && <CheckIcon />}
+            <span className={styles.filterLabel}>{t('compare.onlyDifferent', { count: differing.length })}</span>
+            <span className={styles.shortLabel}>{t('compare.differences')}</span>
+          </SmallPill>
+        )}
       >
         {runs.map(run => (run.outcome === 'executionFailed'
           ? <Cell key={run.id} tone="empty"><span className="t-small">{t('compare.notGraded')}</span></Cell>
           : <Cell key={run.id}>
-            <span className={clsx(styles.figures, 't-small')}>
+            <span className={clsx(styles.figures, 't-label')}>
               <RunNumeral numeral={numeralOf(comparison, run.id)} />
               {t('compare.checksPassed', { passed: run.passCount, total: checks.filter(check => check.verdicts.some(verdict => verdict.runId === run.id)).length })}
             </span>
@@ -183,7 +200,10 @@ export function Checks({ comparison, expanded, onExpand, allChecks, onAllChecks 
         <ItemRow label={<span className="t-small">{t('compare.review')}</span>} differs={false} expanded={expanded === reviewKey} onToggle={runs.some(run => run.review) ? () => onExpand(reviewKey) : undefined}>
           {runs.map(run => (
             <Cell key={run.id} tone={run.review ? undefined : 'empty'}>
-              {run.review ? <p className={clsx(styles.said, expanded !== reviewKey && styles.clampedShort)}>{run.review.text}</p>
+              {run.review ? <>
+                {expanded !== reviewKey && <span className={clsx(styles.shortLabel, 't-micro c-muted')}>{t('runs.failure.reviewed')}</span>}
+                <p className={clsx(styles.said, expanded !== reviewKey && styles.clampedShort)}>{run.review.text}</p>
+              </>
                 : <span className="t-micro">{t(run.outcome !== 'failed' ? 'runs.failure.exempt' : run.failureClass ? 'runs.failure.reviewed' : 'runs.failure.pending')}</span>}
             </Cell>
           ))}
@@ -198,16 +218,11 @@ export function Reply({ comparison, expanded, onExpand }: BlockProps) {
   const { t } = useTranslation();
   const key = rowKeyOf('reply');
   const open = expanded === key;
-  const toggle = (
-    <TextLink className="t-micro" expanded={open} onClick={() => onExpand(key)}>
-      {open ? t('compare.collapseReply') : t('compare.expandReply')}
-    </TextLink>
-  );
   return (
-    <BlockHead title={t('compare.blocks.reply.title')} hint={t('compare.blocks.reply.hint')} aside={toggle}>
+    <BlockHead title={t('compare.blocks.reply.title')} hint={t('compare.blocks.reply.hint')} disclosure={{ expanded: open, onToggle: () => onExpand(key) }}>
       {comparison.runs.map(run => <Cell key={run.id}>
         {run.finalReply ? <>
-          <span className="t-micro c-muted">{numeralOf(comparison, run.id)} · {t('runs.step', { step: run.finalReply.step })}</span>
+          <span className="t-micro c-muted">{t('runs.step', { step: run.finalReply.step })}</span>
           <p className={clsx(styles.reply, !open && styles.clamped)}>{run.finalReply.text}</p>
         </> : <span className="t-small c-muted">{t('runs.output.noReply')}</span>}
       </Cell>)}

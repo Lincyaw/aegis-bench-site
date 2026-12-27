@@ -1,11 +1,16 @@
-.choice { display: grid; gap: var(--space-3); }
-.head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.whole { margin-left: auto; }
+.comparison { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-3); }
+.comparison > :not(.head, .legend) { grid-column: 1 / -1; }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); min-height: var(--space-64); padding-block: var(--space-3); }
+.legend { grid-area: 1 / 2; }
 
-.input { display: grid; gap: var(--space-2); padding: var(--space-4); border: var(--rule-hairline); border-radius: var(--radius-md); }
-.instruction { max-width: var(--measure); font: var(--type-body); white-space: pre-wrap; }
-.clamped { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
-.schema { max-width: var(--measure); }
+.input { min-width: 0; border-bottom: var(--rule-hairline); }
+.inputToggle svg { flex: none; }
+.inputToggle { width: 100%; display: flex; min-height: var(--space-12); align-items: center; gap: var(--space-2); text-align: left; white-space: nowrap; }
+.inputToggle span { overflow: hidden; text-overflow: ellipsis; }
+.inputToggle:hover span { color: var(--text-main); }
+.inputToggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+.instruction { max-width: var(--measure); padding-bottom: var(--space-4); font: var(--type-body); white-space: pre-wrap; }
+.schema { max-width: min(100%, var(--measure)); margin-bottom: var(--space-4); }
 
 .head .choose { gap: var(--space-2); padding-inline: var(--space-3); height: var(--control-medium); font: var(--type-small); color: var(--text-main); }
 .head .choose svg { width: var(--space-4); height: var(--space-4); }
@@ -25,12 +30,30 @@
   .numberKey { display: none; }
 }
 
-.runHead { display: grid; gap: var(--space-2); }
-.runName { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.runHead {
+  display: grid;
+  grid-template: "name attempt actions remove" auto "facts facts facts facts" auto / auto 1fr auto auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-1);
+}
+.runName, .runFacts, .moreFacts, .runActions { display: flex; align-items: center; gap: var(--space-2); }
+.runName { grid-area: name; margin-right: var(--space-2); }
+.vendor { display: inline-flex; }
+.attempt { grid-area: attempt; }
+.runFacts { grid-area: facts; gap: var(--space-3); flex-wrap: wrap; }
+.moreFacts { gap: var(--space-3); flex-wrap: wrap; }
+.runActions { grid-area: actions; gap: var(--space-1); }
+.runActions svg, .runHead .remove svg { width: var(--space-4); height: var(--space-4); }
+.remove { grid-area: remove; }
+.factHint { display: none; }
 
-.runFacts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.runActions { display: flex; align-items: center; gap: var(--space-1); flex-wrap: wrap; }
-.runActions button { white-space: normal; }
+@container (max-width: 18rem) {
+  .runHead { grid-template: "name remove" auto "attempt attempt" auto "facts facts" auto "actions actions" auto / minmax(0, 1fr) auto; gap: var(--space-1); }
+  .runName { min-width: 0; margin-right: 0; flex-wrap: wrap; gap: var(--space-1); }
+  .moreFacts, .vendor { display: none; }
+  .runActions { justify-self: start; flex-wrap: wrap; gap: var(--space-px); }
+  .factHint { display: inline-flex; }
+}
 
 /*
  * The trajectory panel lies over the window's right edge below the nav, sliding in from it, and widens when it sets two

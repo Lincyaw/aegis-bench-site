@@ -6,6 +6,7 @@ import { useLocale } from '../../i18n/localeContext';
 import { dateTimeOf } from '../../i18n/locales';
 import { ToggleChip } from '../../ui/controls';
 import { Hint } from '../../ui/hint';
+import { GoArrowIcon } from '../../ui/icons';
 import { numeralOf, type BlockProps, type ComparisonSource } from '../comparison/comparison';
 import { BlockHead, Cell, RunNumeral } from '../comparison/ComparisonTable';
 import { combinationName } from '../result/presentation';
@@ -42,7 +43,9 @@ export function TrajectoryBlock({ comparison, onTrajectory }: BlockProps) {
             </Hint>
             <span className={styles.counts}>
               <RunNumeral numeral={numeral} />
-              <span className="t-small c-muted">{t('compare.steps', { count: run.metrics.steps })}</span>
+              <button type="button" className={clsx(styles.stepLink, 't-small')} aria-label={label} onClick={() => onTrajectory(run.id)}>
+                {t('compare.steps', { count: run.metrics.steps })}<GoArrowIcon />
+              </button>
               {categories.map((category, index) => {
                 const count = run.annotationCounts[index];
                 return count > 0 && (

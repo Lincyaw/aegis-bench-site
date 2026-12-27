@@ -17,6 +17,7 @@
   color: var(--text-main);
 }
 .card > * { grid-column: 1 / -1; }
+.manual[aria-expanded] { width: auto; min-height: var(--control-medium); padding: 0 var(--space-1); gap: var(--space-2); border-radius: var(--radius-sm); font: var(--type-small); }
 
 /* Groups and rows lay their marks and meanings on the card's two columns. */
 .group, .rows, .row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }

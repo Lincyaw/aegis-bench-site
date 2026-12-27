@@ -2,7 +2,6 @@ import { useSearchParams } from 'react-router-dom';
 import { useConsoleTaskComparison, useConsoleTrajectories, useTaskResults } from '../../../api/consoleClient';
 import type { ConsoleTaskDetail } from '../../../api/types';
 import type { ComparisonSource } from '../../../components/comparison/comparison';
-import { COMPARISON_LEGEND_KEY } from '../../../components/comparison/ComparisonLegend';
 import { RunComparison, TaskInput } from '../../../components/comparison/TaskComparison';
 import { searchOf } from '../../../routes/address';
 import { COMPARISON_NAVIGATE_OPTIONS, intentsOf } from '../../../routes/comparison';
@@ -24,7 +23,7 @@ export function TaskComparisonTab({ task, view }: { task: ConsoleTaskDetail; vie
   return (
     <div className={styles.tab}>
       <TaskInput instruction={task.instruction} reportSchema={task.reportSchema} />
-      <RunComparison entrants={entrants} source={source} view={view} intents={intents} legendKey={COMPARISON_LEGEND_KEY} />
+      <RunComparison entrants={entrants} source={source} view={view} intents={intents} />
     </div>
   );
 }

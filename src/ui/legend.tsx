@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Button, IconButton, SmallPill, type IconButtonSize } from './controls';
 import hint from './hint.module.css';
-import { LegendIcon } from './icons';
+import { InfoIcon, LegendIcon } from './icons';
 import styles from './legend.module.css';
 
 /*
@@ -27,10 +27,10 @@ type LegendCard = 'closed' | 'first' | 'asked';
 
 /**
  * A legend's button and its card, whose content is `children`, groups of rows; the browser remembers under `storageKey`
- * that the reader has seen it. `className` lets the toolbar place the button.
+ * that the reader has seen it. Without a key, open only on request. `className` lets the toolbar place the button.
  */
 export function Legend({ storageKey, size, className, children, target, summary }: {
-  storageKey: string; size?: IconButtonSize; className?: string; children: ReactNode; target?: HTMLElement | null;
+  storageKey?: string; size?: IconButtonSize; className?: string; children: ReactNode; target?: HTMLElement | null;
   /** The common marks stay in view when the larger reference is folded. */
   summary?: { marks: ReactNode; details: string };
 }) {
@@ -47,6 +47,9 @@ export function Legend({ storageKey, size, className, children, target, summary 
       throw new Error('The legend renders its button before its effect runs');
     }
     setHalf(button.closest<HTMLElement>('[data-half]')?.dataset.half);
+    if (!storageKey) {
+      return;
+    }
     let claimed = false;
     const observer = new IntersectionObserver(entries => {
       if (!entries.some(entry => entry.isIntersecting)) {
@@ -84,7 +87,7 @@ export function Legend({ storageKey, size, className, children, target, summary 
     return () => document.removeEventListener('focusin', closeBehindModal);
   }, [card]);
   const onOpenChange = (open: boolean) => {
-    if (!open && card === 'first') {
+    if (!open && card === 'first' && storageKey) {
       localStorage.setItem(storageKey, LEGEND_SEEN);
     }
     if (!open) {
@@ -115,14 +118,14 @@ export function Legend({ storageKey, size, className, children, target, summary 
     return (
       <>
         <IconButton ref={trigger} label={t('ui.legend')} expanded={open} aria-controls={open ? id : undefined}
-          variant="quiet" size={size} className={className} onClick={() => onOpenChange(!open)}
+          variant="quiet" size={size} className={clsx(className, !storageKey && styles.manual)} onClick={() => onOpenChange(!open)}
           onKeyDown={event => {
             if (open && event.key === 'Escape') {
               event.stopPropagation();
               close();
             }
           }}>
-          <LegendIcon />
+          {storageKey ? <LegendIcon /> : <>{t('ui.legend')}<InfoIcon /></>}
         </IconButton>
         {target && open && createPortal(
           <section className={styles.inline} id={id} aria-label={t('ui.legend')}>

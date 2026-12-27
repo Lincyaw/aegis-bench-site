@@ -18,6 +18,15 @@
 .flag { flex: 0 1 calc(var(--space-px) + var(--size-hairline)); min-width: var(--size-hairline); height: var(--space-1); border-radius: var(--size-hairline); background: var(--severity-ink, transparent); }
 
 .counts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
+.stepLink { display: inline-flex; align-items: center; gap: var(--space-2); }
+.stepLink:hover { color: var(--accent-brand); }
+.stepLink svg { flex: none; }
+
+@container (max-width: 32rem) {
+  .strip, .counts .tag { display: none; }
+  .counts { margin: 0; }
+  .stepLink { min-height: var(--control-medium); gap: var(--space-1); }
+}
 
 .tag {
   display: inline-flex;

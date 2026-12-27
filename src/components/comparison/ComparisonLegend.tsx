@@ -9,19 +9,16 @@ import { numeralAt } from './comparison';
 import { DifferenceDot, FailedTint, RunNumeral } from './ComparisonTable';
 import { SameAsTag } from './ResultBlocks';
 
-/** Where the browser keeps that the reader has seen the comparison's legend. */
-export const COMPARISON_LEGEND_KEY = 'aegis.legend.comparison';
-
 /** Only explain marks used by the blocks in this comparison. */
-export function ComparisonLegend({ storageKey, comparison, target }: {
-  storageKey: string; comparison: TaskComparison; target: HTMLElement | null;
+export function ComparisonLegend({ comparison, target }: {
+  comparison: TaskComparison; target: HTMLElement | null;
 }) {
   const { t } = useTranslation();
   const first = numeralAt(0);
   const { categories, blocks, runs } = comparison;
   const marks = new Set(blocks.flatMap(block => COMPARISON_BLOCKS[block].marks));
   return (
-    <Legend storageKey={storageKey} size="small" target={target}>
+    <Legend size="small" target={target}>
       <LegendGroup caption={t('compare.legend.runs')}>
         <LegendRow mark={<RunNumeral numeral={first} />}>{t('compare.legend.numeral')}</LegendRow>
         <LegendRow mark={<VendorBadge model={runs[0].model} />}>{t('compare.legend.vendor')}</LegendRow>
@@ -29,7 +26,7 @@ export function ComparisonLegend({ storageKey, comparison, target }: {
       {marks.size > 0 && (
         <LegendGroup caption={t('compare.legend.items')}>
           {marks.has('difference') && <LegendRow mark={<DifferenceDot />}>{t('compare.legend.differs')}</LegendRow>}
-          {marks.has('sameAs') && <LegendRow mark={<SameAsTag numeral={first} />}>{t('compare.legend.sameAs', { run: first })}</LegendRow>}
+          {marks.has('sameAs') && <LegendRow mark={<SameAsTag numeral={first} paired={runs.length === 2} />}>{t('compare.legend.sameAs', { run: first })}</LegendRow>}
           {marks.has('verdict') && (
             <>
               <LegendRow mark={<OutcomeText outcome="passed">{t('runs.outcome.passed')}</OutcomeText>}>{t('compare.legend.passed')}</LegendRow>
