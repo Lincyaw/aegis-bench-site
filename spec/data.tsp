@@ -86,6 +86,9 @@ model BenchmarkFile {
   /** The benchmark's directory name */
   id: string;
 
+  /** Set only for demonstration records whose models and results are placeholders. */
+  demo?: boolean;
+
   name: string;
 
   /** The name without the series prefix, such as "A" for "Bench A" */

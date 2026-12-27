@@ -87,6 +87,7 @@ export function benchmarkSummary(benchmarkId: string, showing: BenchmarkShowing,
   const filter = scoring?.filter;
   const counts = [...new Set(showing.entries.map(entry => entry.runsPerTask))].sort((a, b) => a - b);
   return {
+    ...(record.demo && { demo: true }),
     ...(scoring && blocks.leaderboard && { scorecard: {
       version: scoring.version, simulated: scoring.simulated,
       datasets: openedIndexes().benchmarks.map(item => item.record)

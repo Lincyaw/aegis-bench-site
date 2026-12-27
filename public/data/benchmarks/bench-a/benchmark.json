@@ -1,5 +1,6 @@
 {
   "id": "bench-a",
+  "demo": true,
   "name": "Bench A",
   "shortName": "A",
   "version": "v1.2",

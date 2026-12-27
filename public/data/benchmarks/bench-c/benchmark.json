@@ -1,5 +1,6 @@
 {
   "id": "bench-c",
+  "demo": true,
   "name": "Bench C",
   "shortName": "C",
   "version": "v2.1",

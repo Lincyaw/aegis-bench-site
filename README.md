@@ -181,7 +181,9 @@ uv run python -m harbor.utils.trajectory_validator path/to/trajectory.json
 
 ## 数据
 
-站点展示的评测记录都是静态文件：目录、索引和发布记录在 `public/data/` 下，运行详情、轨迹和任务文件也可以放在 Hugging Face 上（见下文）。构建不复制 `public/data/`，真实评测基准的数据有几十 GB，每次构建都复制太慢：`npx vite preview` 直接从 `public/data/` 提供站点 `data/` 下的文件，发布到 GitHub Pages 时由工作流把它复制进构建结果。mock 服务端启动时读入目录和索引，运行详情、轨迹和任务文件在第一次被请求时才读取。现有数据是占位内容：评测基准、模型与数值都不是真实结果，规模也只有每个评测基准 4 到 8 道任务。
+演示数据在各自的 `benchmark.json` 中写明 `"demo": true`。排行榜、目录和基准页根据接口返回的标记展示「演示数据」。换成实测记录时移除这个字段。多指标榜单的模拟数据仍由 `scoring.simulated` 单独标明。
+
+站点展示的评测记录都是静态文件。目录、索引和发布记录在 `public/data/` 下，运行详情、轨迹和任务文件也可以放在 Hugging Face 上（见下文）。构建不复制 `public/data/`，以免每次都复制大体积的评测数据。`npx vite preview` 直接从 `public/data/` 提供站点 `data/` 下的文件，发布到 GitHub Pages 时由工作流把它复制进构建结果。mock 服务端启动时读入目录和索引，运行详情、轨迹和任务文件在第一次被请求时才读取。
 
 ```
 public/data/

@@ -178,6 +178,8 @@ model BenchmarkIntroduction {
 
 model BenchmarkSummary {
   ...BenchmarkIntroduction;
+  /** True when these entries are illustrative rather than measured results. */
+  demo?: boolean;
   /** Present only when the benchmark declares a configurable board. */
   scorecard?: ScorecardOptions;
   version: string;
