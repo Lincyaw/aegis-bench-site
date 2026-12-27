@@ -135,6 +135,7 @@ npm run dev
 - `Tasks` 默认展示前 4 个任务，点击任务可查看该题的运行记录、评分、轨迹和同题对照。导航中的「任务与运行」始终提供完整列表。
 - `TaskRuns` 按任务编号展示该题的运行记录。首页最多显示一次同题对照容纳的运行数，每次运行都有评分和轨迹链接，点击任务可查看其余运行。
 - `Trajectory` 使用本基准已发布的运行编号，从 `from` 指定的步骤起展示最多 5 步，默认从第 1 步开始。每一步都能直达完整轨迹中的相应位置。
+- `<Flow sequence>` 用箭头连接前后相依的步骤，在窄屏上按顺序纵向排列。普通 `<Flow>` 为每一项显示序号。
 - 还可使用 `Leaderboard`、`ResourceFrontier`、`RecentRuns`、`RunCard`、`RunNumber`、`Citation` 和介绍页的其他内容块。可对照 [Bench D 首页](content/benchmarks/bench-d/landing/zh-CN.mdx) 和 [Bench E 首页](content/benchmarks/bench-e/landing/zh-CN.mdx)。
 
 综合站的基准介绍页在正文内展示可切换视图的排行榜。普通榜单用 `<Leaderboard top={5} />` 指定每次加载的条数，省略 `top` 时每次加载 20 条。多指标榜单使用该基准配置的图表和筛选项。独立首页上的 `Leaderboard` 保留精简展示，最多列出前 5 个组合。

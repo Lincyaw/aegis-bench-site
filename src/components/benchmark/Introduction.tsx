@@ -3,8 +3,10 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { BenchmarkDetail } from '../../api/types';
 import type { BenchmarkLinks } from '../../routes/benchmarkLinks';
-import { FactList, Tag } from '../../ui/content';
-import { ButtonLink } from '../../ui/controls';
+import { FactList } from '../../ui/content';
+import { ButtonLink, TextLink } from '../../ui/controls';
+import { InfoHint } from '../../ui/hint';
+import { NARROW_QUERY, useMediaQuery } from '../../ui/media';
 import { DataNotice } from './DataNotice';
 import styles from './Introduction.module.css';
 
@@ -20,11 +22,11 @@ export function BenchmarkFacts({ benchmark }: { benchmark: BenchmarkDetail }) {
   );
 }
 
-export function BenchmarkEdition({ benchmark }: { benchmark: BenchmarkDetail }) {
+export function BenchmarkEdition({ benchmark, hideNotice }: { benchmark: BenchmarkDetail; hideNotice?: boolean }) {
   const { t } = useTranslation();
   return (
     <p className={clsx(styles.version, 't-micro c-faint')}>
-      <DataNotice benchmark={benchmark} />
+      {!hideNotice && <DataNotice benchmark={benchmark} />}
       <span>{benchmark.version}</span>
       <span>{t('benchmarks.updated', { date: benchmark.updatedOn })}</span>
     </p>
@@ -36,25 +38,38 @@ export function Introduction({ benchmark, links, title, summary, children }: {
   benchmark: BenchmarkDetail; links: BenchmarkLinks; title?: string; summary?: string; children?: ReactNode;
 }) {
   const { t } = useTranslation();
+  const narrow = useMediaQuery(NARROW_QUERY);
+  const { metric, taskCount, combinationCount, runsPerTask, runsPerTaskVariants } = benchmark;
+  const counts = runsPerTaskVariants ?? [runsPerTask];
   return (
-    <header className={clsx(styles.intro, children && styles.pair)}>
-      <div className={styles.text}>
-        <div className={clsx(styles.edition, 't-micro c-muted')}>
-          {title && title !== benchmark.name && <span className={clsx(styles.name, 't-bench')}>{benchmark.name}</span>}
-          <Tag>{benchmark.version}</Tag>
-          <span>{t('benchmarks.updated', { date: benchmark.updatedOn })}</span>
+    <>
+      <header className={clsx(styles.intro, children && styles.pair)}>
+        <div className={styles.text}>
+          <h1 className={styles.title}>{title ?? benchmark.name}</h1>
+          <p className="t-lead c-muted">{summary ?? benchmark.summary}</p>
+          <ul className={clsx(styles.facts, 't-small c-muted')}>
+            <li>{t('benchmarkSite.taskCount', { count: taskCount })}</li>
+            <li>{t('benchmarkSite.combinationCount', { count: combinationCount })}</li>
+            <li>{t('benchmarkSite.runsPerTask', { count: counts.at(-1), counts: counts.join(' / ') })}</li>
+            <li>
+              {metric.name}
+              <InfoHint label={t('ui.about', { subject: metric.name })}>
+                {!benchmark.scorecard && !runsPerTaskVariants && <p>{t('leaderboard.note', { count: runsPerTask, metric: metric.name })}</p>}
+                <p>{t(metric.higherIsBetter ? 'leaderboard.descending' : 'leaderboard.ascending', { metric: metric.name })}</p>
+              </InfoHint>
+            </li>
+          </ul>
+          <div className={styles.actions}>
+            <ButtonLink variant="solid" to={links.runs()}>{t('benchmarkSite.browse')}</ButtonLink>
+            {combinationCount > benchmark.topFive.length && (
+              <TextLink className="t-small" to={links.leaderboard()}>{t('benchmarks.viewLeaderboard')}</TextLink>
+            )}
+            {narrow && <DataNotice benchmark={benchmark} />}
+          </div>
         </div>
-        <h1 className={styles.title}>{title ?? benchmark.name}</h1>
-        <p className="t-lead c-muted">{summary ?? benchmark.summary}</p>
-        <BenchmarkFacts benchmark={benchmark} />
-        <div className={styles.actions}>
-          <ButtonLink variant="solid" to={links.runs()}>{t('benchmarkSite.browse')}</ButtonLink>
-          {benchmark.combinationCount > benchmark.topFive.length && (
-            <ButtonLink variant="line" to={links.leaderboard()}>{t('benchmarks.viewLeaderboard')}</ButtonLink>
-          )}
-        </div>
-      </div>
-      {children && <div className={styles.feature}>{children}</div>}
-    </header>
+        {children && <div className={styles.feature}>{children}</div>}
+      </header>
+      <BenchmarkEdition benchmark={benchmark} hideNotice={narrow} />
+    </>
   );
 }

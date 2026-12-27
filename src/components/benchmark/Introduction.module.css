@@ -1,21 +1,36 @@
-.intro { display: grid; align-items: center; gap: var(--space-64); padding-block: var(--space-6) var(--space-64); border-bottom: var(--rule-hairline); }
+.intro { display: grid; align-items: center; gap: var(--space-64); padding-top: var(--space-3); }
 .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.text { display: grid; justify-items: start; gap: var(--space-5); max-width: var(--measure-intro); overflow-wrap: anywhere; }
+.text { display: grid; justify-items: start; gap: var(--space-6); max-width: var(--measure-intro); overflow-wrap: anywhere; }
 .title { font: var(--type-hero); letter-spacing: var(--tracking-display); }
-.name { color: var(--half-ink); }
-.edition, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); }
-.actions { padding-top: var(--space-2); }
+.text > p { max-width: 29em; }
+.facts, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-6); }
+.facts li { display: inline-flex; align-items: center; gap: var(--space-2); }
 .feature { min-width: 0; }
 .feature > svg { display: block; max-width: 100%; }
 .version { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
 .version span + span::before { content: "·"; margin-right: var(--space-2); }
+.intro + .version { margin-top: var(--space-6); }
+
+/* A following section can share its heading row with the edition without coupling MDX blocks. */
+article:has(> .intro:first-child + .version + h2) { grid-template-columns: minmax(0, 1fr) fit-content(50%); }
+article:has(> .intro:first-child + .version + h2) > * { grid-column: 1 / -1; }
+article > .intro:first-child + .version:has(+ h2) {
+  grid-area: 2 / 2;
+  align-self: center;
+  justify-content: end;
+  margin-block: var(--section-gap, var(--space-64)) var(--space-6);
+  font: var(--type-micro);
+  color: var(--text-faint);
+}
+article > .intro:first-child + .version + h2 { grid-area: 2 / 1; margin-top: var(--section-gap, var(--space-64)); }
 
 @media (max-width: 1100px) {
   .intro { gap: var(--space-8); }
 }
 @media (max-width: 760px) {
-  .intro { grid-template-columns: minmax(0, 1fr); padding-block: 0 var(--space-8); }
-  .text { gap: var(--space-4); }
-  .text > dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; column-gap: var(--space-4); }
-  .actions { gap: var(--space-2); }
+  .intro { grid-template-columns: minmax(0, 1fr); gap: var(--space-10); padding-top: 0; }
+  .text > p { margin-top: calc(-1 * var(--space-3)); font: var(--type-body); }
+  .facts, .actions { column-gap: var(--space-4); }
+  .facts { font: var(--type-micro); }
+  .version { overflow-wrap: anywhere; }
 }

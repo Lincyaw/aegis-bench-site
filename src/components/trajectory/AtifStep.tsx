@@ -69,10 +69,10 @@ function StepPreview({ step }: { step: TrajectoryStep }) {
 }
 
 /** The row shows the tools used in this step and the server's mark on a submission. */
-export function AtifStepSummary({ step, mark }: { step: TrajectoryStep; mark?: TimelineMark }) {
+export function AtifStepSummary({ step, mark, compact }: { step: TrajectoryStep; mark?: TimelineMark; compact?: boolean }) {
   const { t } = useTranslation();
   return (
-    <span className={styles.summary}>
+    <span className={clsx(styles.summary, compact && styles.compact)}>
       <span className={clsx(styles.id, 't-mono c-faint')}>{step.step_id}</span>
       <span className={clsx(styles.source, 't-mono c-muted')}>{step.source}</span>
       {step.tool_calls?.length ? (

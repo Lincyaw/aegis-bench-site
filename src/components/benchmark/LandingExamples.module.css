@@ -1,40 +1,49 @@
-.tasks { display: grid; grid-template-columns: minmax(0, 1fr); }
-.more { justify-self: start; margin-top: var(--space-5); }
-.attempt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-3) var(--space-6); padding: var(--space-4) var(--space-3); border-bottom: var(--rule-hairline); }
-.attempt > span { flex-wrap: wrap; overflow-wrap: anywhere; }
-.task {
+.tasks {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, .65fr) minmax(0, .45fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .4fr) minmax(0, .45fr) auto;
+  column-gap: var(--space-6);
+  overflow-wrap: anywhere;
+}
+.task, .attempt {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  row-gap: var(--space-3);
   align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-3);
+  padding-block: var(--space-4);
   border-bottom: var(--rule-hairline);
   font-variant-numeric: tabular-nums;
 }
 .task:first-child { border-top: var(--rule-hairline); }
-.subject { display: flex; gap: var(--space-2) var(--space-3); flex-wrap: wrap; align-items: baseline; overflow-wrap: anywhere; }
-.action, .timeline { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
-.timeline { white-space: nowrap; }
-.example { min-width: 0; border: var(--rule-hairline); border-radius: var(--radius-lg); background: var(--bg-panel); }
-.start { display: grid; gap: var(--space-3); padding: var(--space-5) var(--space-6); border-bottom: var(--rule-hairline); }
+.subject, .links, .options, .action, .row, .timeline { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.subject, .row, .attempt > span, .row > span { flex-wrap: wrap; overflow-wrap: anywhere; }
+.subject { gap: var(--space-1) var(--space-3); }
+.subject svg, .options .details { display: none; }
+.task .action, .timeline { white-space: nowrap; }
+.attempt .action { justify-content: flex-start; }
+.links, .options { column-gap: var(--space-6); flex-wrap: wrap; }
+.links { grid-column: 3 / -1; justify-content: flex-end; }
+.more, .options { grid-column: 1 / -1; justify-self: start; margin-top: var(--space-4); }
+.options:has(> :only-child) { display: none; }
+
+.example { min-width: 0; }
+.start { display: grid; gap: var(--space-3); padding-bottom: var(--space-4); margin-bottom: var(--space-2); border-bottom: var(--rule-hairline); }
 .start a:hover { color: var(--half-ink); }
-.row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
-.step { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-5) var(--space-2) var(--space-1); }
-.step > svg { color: var(--text-faint); opacity: 0; transition: opacity var(--duration-fast); }
-.step:is(:focus-visible, :hover) > svg { opacity: 1; }
+.row { justify-content: space-between; flex-wrap: wrap; }
+.step { display: flex; align-items: start; gap: var(--space-2); padding-block: var(--space-2); }
+.step > svg { margin-top: var(--space-px); flex: none; }
 .step, .task { transition: background-color var(--duration-fast); }
 .step:is(:focus-visible, :hover), .task:is(:focus-visible, :hover) { background: var(--bg-muted); }
-.end { border-top: var(--rule-hairline); padding: var(--space-4) var(--space-6); }
+.end { border-top: var(--rule-hairline); margin-top: var(--space-2); padding-top: var(--space-4); }
+.end .timeline { flex: 1; }
+
 @media (max-width: 760px) {
-  .task { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); padding-inline: 0; }
+  .tasks { grid-template-columns: minmax(0, 1fr) fit-content(46%); column-gap: var(--space-3); }
   .task > .subject { grid-column: 1 / -1; }
-  .action { grid-column: 2; justify-self: end; }
-  .attempt { grid-template-columns: minmax(0, 1fr) auto; padding-inline: 0; }
-  .attempt > span { grid-column: 1; justify-self: start; }
-  .attempt > a { grid-column: 2; justify-self: end; }
-  .attempt > a:first-of-type { grid-row: 1; }
-  .attempt > a:last-of-type { grid-row: 2; }
-  .start, .end { padding: var(--space-4); }
-  .step { padding-inline: 0 var(--space-3); }
-  .step > svg { opacity: 1; }
+  .task > .action { display: none; }
+  .subject svg, .options .details { display: inline-flex; }
+  .attempt .action { justify-content: end; text-align: right; }
+  .task > span:nth-child(3) { text-align: right; }
+  .links { grid-column: 1 / -1; }
+  .options:has(> :only-child) { display: flex; }
 }

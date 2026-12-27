@@ -24,7 +24,7 @@
 .short, .tab > svg { display: none; }
 .landing { --section-gap: var(--space-64); padding-top: var(--space-10); }
 .landing > article { grid-template-columns: minmax(0, 1fr); }
-.landing > header + article { margin-top: var(--section-gap); }
+.landing > header + p + article { margin-top: var(--section-gap); }
 .landing > article > h1 { max-width: var(--measure); margin-bottom: var(--space-6); font: var(--type-hero); letter-spacing: var(--tracking-display); }
 .landing img { max-width: 100%; height: auto; }
 
@@ -36,10 +36,9 @@
 @media (max-width: 760px) {
   .header { gap: var(--space-3); padding: 0 var(--space-3); }
   .tabs { --tab-gap: var(--space-3); }
-  .tab, .name { font: var(--type-small); }
-  .name { font-weight: 600; }
+  .tab { font: var(--type-small); }
   .overview, .long { display: none; }
-  .short { display: inline; }
+  .short:lang(en), .tab .long:lang(zh) { display: inline; }
   .controls { gap: 0; }
   .network { margin-left: 0; padding-left: var(--space-1); border: 0; }
   .footer { margin-top: var(--space-64); }
@@ -52,14 +51,11 @@
 }
 
 /* Keep the benchmark name visible next to the navigation and language controls. */
-@media (max-width: 419px) {
+@media (max-width: 379px) {
   .tabs { --tab-gap: 0; }
   .tab { width: var(--control-medium); justify-content: center; }
-  .tab > span { display: none; }
+  .tab > span, .tab .long:lang(zh), .tab .short:lang(en) { display: none; }
   .tab > svg { display: block; }
-}
-
-@media (max-width: 359px) {
   .header { gap: var(--space-1); padding-inline: var(--space-1); }
   .logo { display: none; }
 }

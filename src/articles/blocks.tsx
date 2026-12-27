@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { LocaleLink } from '../i18n/LocaleRouting';
 import { Tag } from '../ui/content';
 import { InfoHint } from '../ui/hint';
-import { MinusIcon, PlusIcon } from '../ui/icons';
+import { GoArrowIcon, MinusIcon, PlusIcon } from '../ui/icons';
 import content from '../ui/content.module.css';
 import styles from './blocks.module.css';
 import { BenchmarkContext } from './benchmarkContext';
@@ -12,14 +12,15 @@ import { BenchmarkContext } from './benchmarkContext';
 /* Blocks an editor writes in a document; each lays out its children the site's way. */
 
 /** Numbered steps, such as what an agent receives, how it works and what it submits. */
-export function Flow({ children }: { children: ReactNode }) {
-  return <ol className={styles.flow}>{children}</ol>;
+export function Flow({ children, sequence }: { children: ReactNode; sequence?: boolean }) {
+  return <ol className={clsx(styles.flow, sequence && styles.sequence)}>{children}</ol>;
 }
 
 export function Step({ title, children }: { title: string; children: ReactNode }) {
   return (
     <li className={styles.step}>
       <h3>{title}</h3>
+      <GoArrowIcon />
       <div>{children}</div>
     </li>
   );
