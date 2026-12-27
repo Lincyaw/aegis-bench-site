@@ -1,7 +1,8 @@
 .crumbs { display: flex; flex-wrap: wrap; color: var(--text-muted); }
 .pager { display: flex; justify-content: center; align-items: center; gap: var(--space-4); }
 .crumbs a:hover { color: var(--text-main); }
-.slash { margin: 0 var(--space-2); color: var(--text-faint); }
+.crumbs > span { display: inline-flex; align-items: center; min-width: 0; }
+.crumbs svg { flex: none; margin: 0 var(--space-2); color: var(--text-faint); }
 
 /* A tab row's user may set --tab-gap and --tab-padding to fit the space it sits in. */
 .tabs { position: relative; display: flex; gap: var(--tab-gap, var(--space-8)); overflow-x: auto; scrollbar-width: none; }

@@ -82,8 +82,14 @@ export function TextLink({ className, expanded, children, ...target }: {
 }
 
 /** A quiet text button that leads back one level of a page, such as from a task's runs to all the tasks. */
-export function BackButton({ className, onClick, children }: { className?: string; onClick: () => void; children: ReactNode }) {
-  return <button type="button" className={clsx(styles.back, 't-micro', className)} onClick={onClick}><ArrowIcon direction="left" />{children}</button>;
+export function BackButton({ className, children, ...action }: {
+  className?: string; children: ReactNode;
+} & ({ onClick: () => void } | { to: string })) {
+  const style = clsx(styles.back, 't-micro', className);
+  const content = <><ArrowIcon direction="left" />{children}</>;
+  return 'to' in action
+    ? <LocaleLink className={style} to={action.to}>{content}</LocaleLink>
+    : <button type="button" className={style} onClick={action.onClick}>{content}</button>;
 }
 
 /**
@@ -285,12 +291,18 @@ export function SegmentedControl<T extends string>({ label, choices, value, onCh
 }
 
 /** A search box; `className` lets the parent place and size it. */
-export function SearchField({ label, value, onChange, className }: { label: string; value: string; onChange: (value: string) => void; className?: string }) {
+export function SearchField({ label, value, onChange, className, clearLabel }: {
+  label: string; value: string; onChange: (value: string) => void; className?: string; clearLabel?: string;
+}) {
+  const field = useRef<HTMLInputElement>(null);
   return (
-    <label className={clsx(styles.pill, styles.medium, styles.field, className)}>
+    <div className={clsx(styles.pill, styles.medium, styles.field, className)}>
       <SearchIcon />
-      <input type="search" placeholder={label} aria-label={label} value={value} onChange={event => onChange(event.target.value)} />
-    </label>
+      <input ref={field} type="search" placeholder={label} aria-label={label} value={value} onChange={event => onChange(event.target.value)} />
+      {clearLabel && value && (
+        <IconButton size="small" variant="quiet" label={clearLabel} onClick={() => { onChange(''); field.current?.focus(); }}><CloseIcon /></IconButton>
+      )}
+    </div>
   );
 }
 
@@ -338,7 +350,7 @@ export function ScopeChip({ name, to }: { name: string; to: string }) {
   return (
     <Hint content={clear}>
       <LocaleLink className={clsx(styles.pill, styles.small, styles.scope)} aria-label={clear} to={to} replace preventScrollReset>
-        {name}<CloseIcon />
+        <span>{name}</span><CloseIcon />
       </LocaleLink>
     </Hint>
   );

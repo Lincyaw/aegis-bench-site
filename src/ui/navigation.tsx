@@ -22,7 +22,7 @@ export function Breadcrumbs({ crumbs, className }: { crumbs: Crumb[]; className?
     <nav className={clsx(styles.crumbs, 't-small', className)} aria-label={t('ui.breadcrumbs')}>
       {crumbs.map((crumb, index) => (
         <span key={crumb.label}>
-          {index > 0 && <span className={styles.slash}>/</span>}
+          {index > 0 && <ArrowIcon direction="right" />}
           {crumb.to ? <LocaleLink to={returnPath(crumb.to)}>{crumb.label}</LocaleLink> : <span aria-current="page" className="c-main">{crumb.label}</span>}
         </span>
       ))}
@@ -31,7 +31,7 @@ export function Breadcrumbs({ crumbs, className }: { crumbs: Crumb[]; className?
 }
 
 /**
- * A row of tabs with one ∞ gradient bar under the current tab, which slides when the current tab changes. Each child
+ * A row of tabs with one line under the current tab, which slides when the current tab changes. Each child
  * marks itself with `data-tab`; `current` names the child the bar sits under.
  */
 export function TabRow({ current, className, children, ...attributes }: { current: string; className?: string; children: ReactNode } & HTMLAttributes<HTMLDivElement>) {

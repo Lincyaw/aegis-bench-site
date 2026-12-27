@@ -96,6 +96,9 @@
 .field { justify-content: flex-start; width: 15rem; padding: 0 var(--space-4); color: var(--text-faint); }
 .field input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--text-main); font: inherit; }
 .field:focus-within { border-color: var(--text-faint); }
+.field:has(button) { padding-right: var(--space-1); }
+.field:has(button) input::-webkit-search-cancel-button { appearance: none; }
+.field button svg { width: var(--space-4); height: var(--space-4); }
 
 .textLink {
   display: inline-flex;
@@ -165,6 +168,8 @@
  * A page's scope closes from its own chip. Chips that end a row keep to its far end; a chip that leads other controls
  * stays beside them.
  */
-.scope { gap: var(--space-2); border-radius: var(--radius-full); }
+.scope { gap: var(--space-2); max-width: 100%; border-radius: var(--radius-full); }
+.scope span { overflow: hidden; text-overflow: ellipsis; }
+.scope svg, .back svg { flex: none; }
 /* The first of the chips that end a row takes the free space, so the chips after it stay together beside it. */
 .scope:not(.scope + .scope, :has(~ :not(.scope))) { margin-left: auto; }

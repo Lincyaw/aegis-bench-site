@@ -43,30 +43,35 @@ export function PaneMore({ label, loading, onClick }: { label: string; loading: 
 }
 
 /** A pass rate as the run records write it, or that no run counts when there is none. */
-export function PassRateText({ rate }: { rate: number | undefined }) {
+export function PassRateText({ rate, compact }: { rate: number | undefined; compact?: boolean }) {
   const { t } = useTranslation();
-  return rate === undefined ? t('runs.noCountedRun') : t('runs.passRate', { rate: formatRate(rate) });
+  if (rate === undefined) {
+    return t('runs.noCountedRun');
+  }
+  const value = formatRate(rate);
+  const label = t('runs.passRate', { rate: value });
+  return compact ? <><span className="visually-hidden">{label}</span><span aria-hidden="true">{value}</span></> : label;
 }
 
 /** The measured denominator belongs to the task or combination, regardless of the outcome filter. */
-export function AttemptCounts({ tally, matched }: { tally: TaskSummary['tally']; matched?: number }) {
+export function AttemptCounts({ tally, matched, compact }: { tally: TaskSummary['tally']; matched?: number; compact?: boolean }) {
   const { t } = useTranslation();
   return (
     <span className={clsx(styles.tally, 't-micro c-muted')}>
       {matched !== undefined && <span>{t('runs.matched', { count: matched })}</span>}
-      <span>{t('runs.tally', { ...tally, count: tally.runs })}</span>
+      <span>{compact && tally.counted ? t('runs.passedOf', tally) : t('runs.tally', { ...tally, count: tally.runs })}</span>
       {tally.counted < tally.runs && <InfoHint label={t('runs.countingRule')}>{t('runs.excluded', { count: tally.runs - tally.counted })}</InfoHint>}
     </span>
   );
 }
 
-export function TaskColumn({ tasks, total, busy, currentTask, onTask, loadingMore, failed, onMore }: {
+export function TaskColumn({ tasks, total, busy, currentTask, onTask, loadingMore, failed, onMore, empty }: {
   tasks: TaskPage; total: number; busy: boolean; currentTask: string | undefined; onTask: (task: string) => void;
-  loadingMore: boolean; failed: boolean; onMore: () => void;
+  loadingMore: boolean; failed: boolean; onMore: () => void; empty: ReactNode;
 }) {
   const { t } = useTranslation();
   return (
-    <Pane label={t('runs.tasks')} busy={busy}>
+    <Pane label={t('runs.tasks')} busy={busy} className={styles.tasks}>
       <PaneHead>
         <span className="t-label">{t('runs.tasks')}</span>
         <span role="status" className="t-micro c-muted">{busy ? t('runs.updating') : t('runs.matchingTasks', { matches: tasks.total, total })}</span>
@@ -75,12 +80,12 @@ export function TaskColumn({ tasks, total, busy, currentTask, onTask, loadingMor
         {tasks.items.map(task => (
           <li key={task.id}>
             <button type="button" className={styles.task} onClick={() => onTask(task.id)} aria-current={task.id === currentTask ? 'true' : undefined}>
-              <span className={styles.taskTop}><span className="t-mono c-faint">{task.id}</span><span className="t-micro c-faint"><PassRateText rate={task.passRate} /></span></span>
+              <span className={styles.taskTop}><span className="t-mono c-faint">{task.id}</span><span className="t-small c-muted"><PassRateText rate={task.passRate} compact /></span></span>
               <span className="t-small">{task.title}</span>
             </button>
           </li>
         ))}
-        {tasks.items.length === 0 && <PaneEmpty>{t('runs.noTasks')}</PaneEmpty>}
+        {tasks.items.length === 0 && <PaneEmpty>{empty}</PaneEmpty>}
       </PaneList>
       {tasks.items.length < tasks.total && (
         <PaneMore label={failed ? t('runs.retryPage') : t('runs.loadMore', { shown: tasks.items.length, total: tasks.total })} loading={loadingMore} onClick={onMore} />
@@ -119,6 +124,7 @@ export function CombinationColumn({ combinations, current, onCombination }: { co
     <Pane label={t('runs.combinations')}>
       <PaneHead><span className="t-label">{t('runs.combinations')}</span><span className="t-micro c-faint">{combinations.length}</span></PaneHead>
       <PaneList>
+        {combinations.length === 0 && <PaneEmpty>{t('runs.noPublishedRuns')}</PaneEmpty>}
         {combinations.map(({ model, harness }) => {
           const key = combinationKey(model.id, harness.id);
           return (

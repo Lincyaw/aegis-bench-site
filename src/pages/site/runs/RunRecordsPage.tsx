@@ -1,4 +1,5 @@
 import { QueryErrorResetBoundary } from '@tanstack/react-query';
+import { clsx } from 'clsx';
 import { Suspense, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { useTranslation } from 'react-i18next';
@@ -19,6 +20,7 @@ import {
   AttemptCounts, AttemptKey, CombinationColumn, Pane, PaneEmpty, PaneHead, PaneList, PaneMore, PassRateText, RunChips, TaskColumn,
 } from '../../../components/run/RunRecords';
 import { combinationName } from '../../../components/result/presentation';
+import { useReturnPath } from '../../../i18n/trail';
 import { EVERY_CHOICE, searchOf } from '../../../routes/address';
 import { COMPARISON_NAVIGATE_OPTIONS, intentsOf } from '../../../routes/comparison';
 import {
@@ -29,6 +31,7 @@ import {
 import { INSTRUCTION_PATH } from '../../../routes/site';
 import { Loading } from '../../../ui/content';
 import { BackButton, Button, ScopeChip, SearchField, SegmentedControl, Select, SmallPill, TextLink } from '../../../ui/controls';
+import { ChevronIcon, SearchIcon } from '../../../ui/icons';
 import { NARROW_QUERY, useMediaQuery } from '../../../ui/media';
 import { Breadcrumbs } from '../../../ui/navigation';
 import { RunDetailPanel } from './RunDetailPanel';
@@ -75,7 +78,7 @@ export function RunRecordsPage({ siteId }: { siteId?: string }) {
   const compare = (next: RunRecordsQuery) => setSearch(searchOf(RUN_RECORDS_PARAMS, next), COMPARISON_NAVIGATE_OPTIONS);
   return (
     <div className={styles.workspace} data-half={benchmark.stage.half}>
-      <RunToolbar benchmark={benchmark} query={query} onQuery={update} recent={recent?.benchmarkId === benchmark.id ? recent.query : undefined} />
+      <RunToolbar benchmark={benchmark} level={level} query={query} onQuery={update} recent={recent?.benchmarkId === benchmark.id ? recent.query : undefined} />
       <div className={styles.browser}>
         <RecordResults key={benchmark.id} query={query} onQuery={update}>
           {query.by === 'task' && <TaskView benchmark={benchmark} query={query} level={level} onQuery={update} onCompare={compare} />}
@@ -120,26 +123,47 @@ function DisplayedScope({ query, onReady }: { query: RunRecordsQuery; onReady: (
   return null;
 }
 
-export function RunToolbar({ benchmark, query, onQuery, recent }: {
-  benchmark: BenchmarkDetail; query: RunRecordsQuery; onQuery: (query: RunRecordsQuery) => void; recent?: RunRecordsQuery;
+export function RunToolbar({ benchmark, level, query, onQuery, recent }: {
+  benchmark: BenchmarkDetail; level: RunRecordsLevel; query: RunRecordsQuery; onQuery: (query: RunRecordsQuery) => void; recent?: RunRecordsQuery;
 }) {
   const { t } = useTranslation();
   const combinations = useCombinations(benchmark.id);
   const links = useBenchmarkLinks(benchmark.id);
+  const returnPath = useReturnPath();
+  const [expanded, setExpanded] = useState(false);
+  const nested = level === 'runs' || level === 'detail';
+  const show = !nested || expanded;
+  const view = (
+    <SegmentedControl
+      label={t('runs.records.label')} value={query.by}
+      choices={RUN_RECORD_VIEWS.map(view => ({ value: view, label: t(`runs.records.${view}`) }))}
+      onChange={by => onQuery(withRecordsView(query, by))}
+    />
+  );
+  const filtered = query.by === 'task' && combinations.find(item => combinationKey(item.model.id, item.harness.id) === query.combination);
+  const group = benchmark.scorecard?.filter?.values.find(item => item.id === query.group);
   return (
     <header className={styles.toolbar}>
       <h1 className="visually-hidden">{t('runs.pageTitle', { benchmark: benchmark.name })}</h1>
-      <Breadcrumbs className={styles.crumbs} crumbs={benchmarkCrumbs(t, benchmark, [{ label: t('benchmarks.runRecords') }], links)} />
-      <SegmentedControl
-        label={t('runs.records.label')} value={query.by}
-        choices={RUN_RECORD_VIEWS.map(view => ({ value: view, label: t(`runs.records.${view}`) }))}
-        onChange={by => onQuery(withRecordsView(query, by))}
-      />
-      <SearchField className={styles.search} label={t('runs.search')} value={query.q} onChange={q => onQuery(withSearch(query, q))} />
-      {benchmark.scorecard?.filter && (
+      {level === 'threePanes' ? (
+        <Breadcrumbs className={styles.crumbs} crumbs={benchmarkCrumbs(t, benchmark, [{ label: t('benchmarks.runRecords') }], links)} />
+      ) : (
+        <div className={styles.mobileHead}>
+          <BackButton to={returnPath(links.home)}><span>{benchmark.name}</span></BackButton>
+          <span className="t-label">{t('benchmarks.runRecords')}</span>
+          {nested ? (
+            <SmallPill className={styles.filters} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+              <SearchIcon />{t('runs.filters')}<ChevronIcon />
+            </SmallPill>
+          ) : view}
+        </div>
+      )}
+      {show && level !== 'list' && view}
+      {show && <SearchField className={styles.search} label={t('runs.search')} clearLabel={t('ui.clearScope', { name: query.q })} value={query.q} onChange={q => onQuery(withSearch(query, q))} />}
+      {show && benchmark.scorecard?.filter && (
         <TaskGroupSelect filter={benchmark.scorecard.filter} group={query.group} onChange={group => onQuery({ ...withTask(query, undefined), group })} />
       )}
-      {query.by === 'task' && (
+      {show && query.by === 'task' && (
         <Select
           className={styles.filter} variant="quiet"
           label={t('runs.combinationFilter')}
@@ -148,7 +172,10 @@ export function RunToolbar({ benchmark, query, onQuery, recent }: {
           onChange={value => onQuery(withFilter(query, { combination: value === EVERY_CHOICE ? undefined : value, outcome: query.outcome }))}
         />
       )}
-      {query.outcome ? <ScopeChip name={t(`runs.filter.${query.outcome}`)} to={links.runs({ ...query, outcome: undefined })} /> : (
+      {!show && query.q && <ScopeChip name={query.q} to={links.runs({ ...query, q: '' })} />}
+      {!show && group && <ScopeChip name={group.name} to={links.runs({ ...query, group: undefined })} />}
+      {!show && filtered && <ScopeChip name={combinationName(filtered.model, filtered.harness)} to={links.runs({ ...query, combination: undefined })} />}
+      {query.outcome ? <ScopeChip name={t(`runs.filter.${query.outcome}`)} to={links.runs({ ...query, outcome: undefined })} /> : show && (
         <Select
           className={styles.filter} variant="quiet"
           label={t('runs.outcomeFilter')}
@@ -160,8 +187,33 @@ export function RunToolbar({ benchmark, query, onQuery, recent }: {
       {recent && (query.by === 'model' || query.task !== recent.task) && (
         <SmallPill onClick={() => onQuery(recent)}>{t('runs.restore', { task: recent.task, count: recent.compared.length })}</SmallPill>
       )}
-      <AttemptKey />
+      {(level === 'threePanes' || (level === 'runs' && query.mode === 'runs')) && <AttemptKey />}
     </header>
+  );
+}
+
+/** Search and filtering have different recovery actions. A model in the model view remains selected. */
+function EmptyResults({ query, onQuery, tasks, published }: {
+  query: RunRecordsQuery; onQuery: (query: RunRecordsQuery) => void; tasks?: boolean; published: boolean;
+}) {
+  const { t } = useTranslation();
+  const search = tasks && query.q.trim().length > 0;
+  const filters = query.outcome || (query.by === 'task' && query.combination) || (tasks && query.group);
+  const clear = () => {
+    if (search) {
+      onQuery(withSearch(query, ''));
+    } else {
+      const next = withFilter(query, { combination: query.by === 'model' ? query.combination : undefined, outcome: undefined });
+      onQuery(tasks ? { ...next, group: undefined } : next);
+    }
+  };
+  return (
+    <>
+      <p className="t-bench c-main" role="status">{published
+        ? t(tasks ? 'runs.noTasks' : 'runs.noRuns')
+        : t(tasks ? 'runs.noPublishedTasks' : 'runs.noPublishedRuns')}</p>
+      {published && (search || filters) && <Button variant="line" onClick={clear}>{t(search ? 'runs.clearSearch' : 'runs.clearFilters')}</Button>}
+    </>
   );
 }
 
@@ -181,6 +233,7 @@ export function TaskView({ benchmark, query, level, onQuery, onCompare }: {
     <>
       {(level === 'threePanes' || level === 'list') && (
         <TaskColumn tasks={tasks} total={benchmark.taskCount} busy={busy} currentTask={taskId} onTask={task => onQuery(withTask(query, task))}
+          empty={<EmptyResults tasks query={query} onQuery={onQuery} published={benchmark.taskCount > 0} />}
           loadingMore={taskPages.isFetchingNextPage} failed={taskPages.isFetchNextPageError} onMore={() => void taskPages.fetchNextPage()} />
       )}
       {level !== 'list' && taskId && (
@@ -212,39 +265,47 @@ export function TaskArea({ benchmark, taskId, query, level, onQuery, onCompare }
   const runId = query.run ?? (level === 'threePanes' || level === 'detail' ? defaultRunId(visible) : undefined);
   return (
     <div className={styles.taskArea} aria-busy={busy}>
-      <div className={styles.taskHead}>
-        {level === 'runs' && <BackButton className={styles.back} onClick={() => onQuery(withTask(query, undefined))}>{t('runs.allTasks')}</BackButton>}
-        {level === 'detail' && <BackButton onClick={() => onQuery(withRun(query, undefined))}>{t('runs.allRunsOf', { task: task.id })}</BackButton>}
+      <div className={clsx(styles.taskHead, query.mode === 'compare' && styles.comparing)}>
+        {level === 'detail' && <BackButton onClick={() => onQuery(withRun(query, undefined))}>{t('runs.allRuns')}</BackButton>}
         {level !== 'detail' && <>
-          <span className="t-label">{task.id} {task.title}</span>
-          {busy ? <span role="status" className="t-micro c-muted">{t('runs.updating')}</span> : <>
-            <AttemptCounts tally={task.tally} matched={outcome ? visible.length : undefined} />
-            <span className="t-micro c-muted"><PassRateText rate={task.passRate} /></span>
-          </>}
-          <TextLink className="t-micro" to={links.files(task.id)}>{t('tasks.files')}</TextLink>
+          {level === 'runs' ? (
+            <BackButton className={styles.taskName} onClick={() => onQuery(withTask(query, undefined))}>
+              <span className="visually-hidden">{t('runs.allTasks')} · </span>{task.title}
+            </BackButton>
+          ) : <span className="t-bench">{task.title}</span>}
+          <div className={styles.taskNumbers}>
+            <span className={clsx(styles.taskId, 't-mono c-muted')}>{task.id}</span>
+            {busy ? <span role="status" className="t-micro c-muted">{t('runs.updating')}</span> : <>
+              <AttemptCounts tally={task.tally} matched={outcome ? visible.length : undefined} compact={level === 'runs'} />
+              <span className="t-small"><PassRateText rate={task.passRate} compact /></span>
+            </>}
+          </div>
+          <TextLink className={clsx(styles.files, 't-small')} to={links.files(task.id)}>{t('tasks.files')}</TextLink>
         </>}
         <SegmentedControl
           label={t('runs.mode.label')} value={query.mode}
-          choices={TASK_MODES.map(mode => ({ value: mode, label: t(`runs.mode.${mode}`) }))}
+          choices={TASK_MODES.map(mode => ({ value: mode, label: level === 'threePanes' ? t(`runs.mode.${mode}`) : t(`runs.shortMode.${mode}`) }))}
           onChange={mode => onQuery(withMode(query, mode, runId))}
         />
       </div>
       {query.mode === 'compare' ? <TaskComparePane benchmark={benchmark} taskId={taskId} entrants={combinations} query={query} onCompare={onCompare} /> : (
         <>
           {level !== 'detail' && (
-            <Pane label={t('runs.runs')}>
+            <Pane label={t('runs.runs')} className={styles.attempts}>
               <PaneList>
                 {combinations.map(({ model, harness, runs, passRate, tally }) => (
                   <li key={combinationKey(model.id, harness.id)} className={styles.combination}>
                     <p className={styles.comboName}>
                       <CombinationLabel model={model} harness={harness} />
-                      <span className="t-micro c-muted"><PassRateText rate={passRate} /></span>
+                      <span className="t-small c-muted"><PassRateText rate={passRate} compact /></span>
                     </p>
                     <AttemptCounts tally={tally} matched={outcome ? runs.length : undefined} />
                     <RunChips runs={runs} runId={runId} labelOf={run => t('runs.runOf', { model: model.name, harness: harness.name, attempt: run.attempt })} onRun={run => onQuery(withRun(query, run))} />
                   </li>
                 ))}
-                {combinations.length === 0 && <PaneEmpty>{t('runs.noRuns')}</PaneEmpty>}
+                {combinations.length === 0 && (
+                  <PaneEmpty><EmptyTaskRuns benchmarkId={benchmark.id} taskId={taskId} query={query} onQuery={onQuery} /></PaneEmpty>
+                )}
               </PaneList>
             </Pane>
           )}
@@ -255,6 +316,14 @@ export function TaskArea({ benchmark, taskId, query, level, onQuery, onCompare }
       )}
     </div>
   );
+}
+
+/** A combination may never have attempted this task. Offer a reset only when other runs exist. */
+function EmptyTaskRuns({ benchmarkId, taskId, query, onQuery }: {
+  benchmarkId: string; taskId: string; query: RunRecordsQuery; onQuery: (query: RunRecordsQuery) => void;
+}) {
+  const { task } = useTaskRuns(benchmarkId, taskId, undefined, undefined);
+  return <EmptyResults query={query} onQuery={onQuery} published={task.tally.runs > 0} />;
 }
 
 /** The chosen run in full; on a narrow window it leads back to the runs it was chosen from. */
@@ -354,7 +423,7 @@ export function CombinationRunsArea({ benchmark, entry, query, level, onQuery }:
   return (
     <>
       {(level === 'threePanes' || level === 'runs') && (
-        <Pane label={t('runs.runs')} busy={busy}>
+        <Pane label={t('runs.runs')} busy={busy} className={styles.byModel}>
           <PaneHead className={styles.stacked}>
             {level === 'runs' && <BackButton className={styles.back} onClick={() => onQuery(withCombination(query, undefined))}>{t('runs.combinations')}</BackButton>}
             <span className={styles.comboName}><VendorBadge model={model} /><span className="t-label">{model.name}</span><span className="t-micro c-faint">{harness.name}</span></span>
@@ -365,13 +434,13 @@ export function CombinationRunsArea({ benchmark, entry, query, level, onQuery }:
               <li key={task.id} className={styles.combination}>
                 <p className={styles.comboName}>
                   <span className="t-mono c-faint">{task.id}</span><span className="t-small">{task.title}</span>
-                  <span className="t-micro c-muted"><PassRateText rate={task.passRate} /></span>
+                  <span className="t-small c-muted"><PassRateText rate={task.passRate} compact /></span>
                 </p>
                 <AttemptCounts tally={task.tally} matched={outcome ? runs.length : undefined} />
                 <RunChips runs={runs} runId={runId} labelOf={run => `${task.id} · ${t('runs.runOf', { model: model.name, harness: harness.name, attempt: run.attempt })}`} onRun={run => onQuery(withRun(withTask(query, task.id), run))} />
               </li>
             ))}
-            {rows.length === 0 && <PaneEmpty>{t('runs.noTasks')}</PaneEmpty>}
+            {rows.length === 0 && <PaneEmpty><EmptyResults tasks query={query} onQuery={onQuery} published={benchmark.taskCount > 0} /></PaneEmpty>}
           </PaneList>
           {rows.length < total && (
             <PaneMore label={pages.isFetchNextPageError ? t('runs.retryPage') : t('runs.loadMore', { shown: rows.length, total })} loading={pages.isFetchingNextPage} onClick={() => void pages.fetchNextPage()} />
