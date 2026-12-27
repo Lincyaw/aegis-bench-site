@@ -15,7 +15,12 @@ export function benchmarkNames(stage: Stage): string {
   return stage.benchmarks.map(benchmark => benchmark.name).join(' · ');
 }
 
-/** On the benchmarks page each covered stage is labelled with its benchmarks' names. */
+/** A single notice can cover the stage or directory only when every result has the same provenance. */
+export function allDemo(benchmarks: BenchmarkSummary[]): boolean {
+  return benchmarks.length > 0 && benchmarks.every(benchmark => benchmark.demo && !benchmark.scorecard?.simulated);
+}
+
+/** On the home page and in the directory, label each covered stage with its benchmarks. */
 export function benchmarkStageLabels(stages: Stage[]): Record<string, StageLabel> {
   return Object.fromEntries(stages.filter(stage => stage.benchmarks.length > 0).map(stage => [
     stage.id, { primary: benchmarkNames(stage), secondary: stageName(stage) },

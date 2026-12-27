@@ -1,78 +1,29 @@
-import { useCallback, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
-import { useBenchmarks, useStages, type Stage } from '../../../api/client';
-import { LandingMotion } from '../../../components/landing/landingMotion';
-import { Closing as LoopEnd, Hero as Cover, LifecycleIntro, StagePanel } from '../../../components/landing/LandingSections';
-import { LoopBackdrop, StageChooser, StageRail, type StageChoice } from '../../../components/landing/LandingStage';
+import { type ReactNode, useState } from 'react';
+import { useBenchmarks, useStages } from '../../../api/client';
+import { LifecycleIntro, LoopContent, StagePanel } from '../../../components/landing/LandingSections';
 import { benchmarksAt } from '../../../components/lifecycle/stages';
-import { useLocalizedNavigate } from '../../../i18n/localeContext';
-import { benchmarkPath } from '../../../routes/site';
-import { SiteNav } from '../SiteLayout';
-import { FOOTER_LINKS } from '../siteNav';
-import styles from './LandingPage.module.css';
+import { SiteLayout } from '../SiteLayout';
 
-export { Panel, Pair } from '../../../components/landing/LandingSections';
+export { Hero, Panel, Pair, Closing } from '../../../components/landing/LandingSections';
 
-/** Only a document that imports this layout loads three.js and mounts the scroll story. */
 export function Layout({ children }: { children: ReactNode }) {
-  const stages = useStages();
-  const navigate = useLocalizedNavigate();
-  const root = useRef<HTMLDivElement>(null);
-  const motion = useRef<LandingMotion | null>(null);
-  const [currentStage, setCurrentStage] = useState<number | null>(null);
-  const [choice, setChoice] = useState<StageChoice | null>(null);
-  const closeChoice = useCallback(() => setChoice(null), []);
-  useLayoutEffect(() => {
-    if (!root.current) {
-      throw new Error('The landing page is not rendered');
-    }
-    const mounted = new LandingMotion(root.current, stages, setCurrentStage);
-    motion.current = mounted;
-    return () => {
-      mounted.unmount();
-      motion.current = null;
-    };
-  }, [stages]);
-  const openStage = (stage: Stage, anchor: HTMLElement) => {
-    if (stage.benchmarks.length === 1) {
-      navigate(benchmarkPath(stage.benchmarks[0].id));
-    } else {
-      setChoice({ stage, anchor });
-    }
-  };
-  const scrollToStage = (index: number) => {
-    if (!motion.current) {
-      throw new Error('The landing motion is not mounted');
-    }
-    motion.current.scrollToStage(index);
-  };
-  return (
-    <div ref={root}>
-      <LoopBackdrop stages={stages} onOpenStage={openStage} />
-      <SiteNav sections={null} />
-      <StageRail stages={stages} current={currentStage} onSelect={scrollToStage} />
-      <main className={styles.loop}>{children}</main>
-      <StageChooser choice={choice} onClose={closeChoice} />
-    </div>
-  );
+  return <SiteLayout><LoopContent>{children}</LoopContent></SiteLayout>;
 }
 
-export function Hero(props: Omit<ComponentProps<typeof Cover>, 'benchmarks'>) {
-  const benchmarks = useBenchmarks();
-  return <Cover {...props} benchmarks={benchmarks} />;
-}
-
-/** Keep the overview, stations and rail in the same order as the catalogue. */
-export function Lifecycle({ title }: { title: string }) {
+/** Start on a stage with published results. The tour still visits every stage in catalogue order. */
+export function Lifecycle({ title, edition }: { title: string; edition?: string }) {
   const stages = useStages();
   const benchmarks = useBenchmarks();
+  const [selected, setSelected] = useState<string>();
+  const current = stages.find(stage => stage.id === selected) ?? stages.find(stage => stage.benchmarks.length) ?? stages[0];
+  if (!current) {
+    return null;
+  }
+  const updatedOn = benchmarks.reduce<string | undefined>((latest, benchmark) => !latest || benchmark.updatedOn > latest ? benchmark.updatedOn : latest, undefined);
   return (
     <>
-      <LifecycleIntro title={title} />
-      {stages.map((stage, index) => <StagePanel key={stage.id} stage={stage} index={index} benchmarks={benchmarksAt(stage, benchmarks)} />)}
+      <LifecycleIntro title={title} stages={stages} current={current} onSelect={stage => setSelected(stage.id)} />
+      <StagePanel stage={current} benchmarks={benchmarksAt(current, benchmarks)} edition={edition} updatedOn={updatedOn} />
     </>
   );
-}
-
-export function Closing({ children }: { children?: ReactNode }) {
-  return <LoopEnd footerLinks={FOOTER_LINKS}>{children}</LoopEnd>;
 }

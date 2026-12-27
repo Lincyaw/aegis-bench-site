@@ -12,9 +12,6 @@ const PLURAL_FORMS = ['_one', '_other'];
 
 /** Keys whose Chinese and English texts are meant to read the same, each with the reason. */
 export const SAME_TEXT_ALLOWED = new Map<string, string>([
-  ['landing.stageEyebrow', 'only placeholders and a separator'],
-  ['landing.halfCode.dev', 'a code, set in Latin letters in every language'],
-  ['landing.halfCode.ops', 'a code, set in Latin letters in every language'],
   ['tasks.tag', 'only placeholders and a separator'],
   ['traffic.kind.passToPass', 'the SWE-bench term, kept in English in every language'],
   ['traffic.kind.failToPass', 'the SWE-bench term, kept in English in every language'],

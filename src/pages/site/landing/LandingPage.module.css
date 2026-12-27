@@ -4,7 +4,7 @@
 .page img { max-width: 100%; height: auto; }
 .board { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); margin-bottom: var(--space-10); }
 
-.loop { position: relative; z-index: 3; padding-inline: max(var(--space-4), env(safe-area-inset-left, 0rem)) max(var(--space-4), env(safe-area-inset-right, 0rem)); }
+.heading { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 
 @media (max-width: 760px) {
   .page { --section-gap: var(--space-10); padding-top: var(--space-8); }

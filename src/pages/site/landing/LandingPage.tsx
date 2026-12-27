@@ -7,6 +7,7 @@ import { siteLanding } from '../../../articles/library';
 import { Presentation } from '../../../articles/presentationBlock';
 import { RunCard, RunNumber } from '../../../articles/runBlocks';
 import { BenchmarkRow } from '../../../components/benchmark/BenchmarkList';
+import { DataNotice } from '../../../components/benchmark/DataNotice';
 import { ContactDetails, Institutions, Member, News, Paper, Team, Update } from '../../../components/landing/LandingContent';
 import { LeaderboardTable } from '../../../components/leaderboard/LeaderboardTable';
 import { useLocale } from '../../../i18n/localeContext';
@@ -22,7 +23,7 @@ export function LandingPage() {
   const Content = siteLanding(useLocale());
   useDocumentAnchor();
   return <ArticleContent Content={Content} blocks={{
-    wrapper: LandingLayout, ButtonLink, Presentation, Benchmarks, Leaderboard, Reports: ReportList, RunCard, RunNumber,
+    wrapper: LandingLayout, ButtonLink, TextLink, Presentation, Benchmarks, Leaderboard, Reports: ReportList, RunCard, RunNumber,
     Institutions, News, Update, Team, Member, Paper, Contact,
   }} />;
 }
@@ -56,7 +57,10 @@ export function Leaderboard({ benchmark }: { benchmark?: string }) {
   const links = catalogueLinks(selected.id);
   return (
     <section className={styles.board} data-half={selected.stage.half}>
-      <h2 className="t-bench"><TextLink to={links.leaderboard()}>{selected.name}</TextLink></h2>
+      <div className={styles.heading}>
+        <h2 className="t-bench"><TextLink to={links.leaderboard()}>{selected.name}</TextLink></h2>
+        <DataNotice benchmark={selected} />
+      </div>
       <LeaderboardTable links={links} entries={selected.topThree} metric={selected.metric} />
     </section>
   );

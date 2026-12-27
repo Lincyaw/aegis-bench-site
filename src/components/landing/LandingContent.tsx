@@ -6,12 +6,12 @@ import { CopyButton } from '../../ui/controls';
 import { Citation } from '../citation/Citation';
 import styles from './LandingSections.module.css';
 
-/** Editorial blocks have no dependency on the layout or its scroll animation. */
+/** Editorial blocks can also stand alone in an MDX document. */
 export function Institutions({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   return (
     <section>
-      <h2 className={styles.eyebrow}>{t('landing.institutions')}</h2>
+      <h2 className="t-heading">{t('landing.institutions')}</h2>
       <div className={clsx(styles.logos, 't-micro c-faint')}>{children}</div>
     </section>
   );
@@ -21,7 +21,7 @@ export function News({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   return (
     <section>
-      <h2 className={styles.eyebrow}>{t('landing.news')}</h2>
+      <h2 className="t-heading">{t('landing.news')}</h2>
       <ul className={styles.updates}>{children}</ul>
     </section>
   );
@@ -41,7 +41,7 @@ export function Team({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   return (
     <section>
-      <h2 className={styles.eyebrow}>{t('landing.team')}</h2>
+      <h2 className="t-heading">{t('landing.team')}</h2>
       <div className={styles.team}>{children}</div>
     </section>
   );

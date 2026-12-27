@@ -56,9 +56,9 @@ mock 的 service worker 只能在 HTTPS 或 localhost 下运行。从别的机�
 
 - `Leaderboard` 展示指定评测基准的前三名，点击名称进入完整排行榜。省略 `benchmark` 时采用目录中第一个已发布的评测基准。
 - `<Benchmarks />` 列出已发布的评测基准，`<Reports />` 按日期从新到旧列出当前语言的报告。两者都可用 `limit={3}` 限制条数。
-- `ButtonLink`、`Institutions`、`News` / `Update`、`Team` / `Member`、`Paper` 和 `Contact` 可单独使用。`Contact` 读取中台设置的对外联系邮箱。
+- `ButtonLink`、`TextLink`、`Institutions`、`News` / `Update`、`Team` / `Member`、`Paper` 和 `Contact` 可单独使用。`Contact` 读取中台设置的对外联系邮箱。
 
-无限循环是一个自选的整页布局。示例通过 `import * as Loop` 和 `export default Loop.Layout` 启用它。保留 `Loop.Lifecycle` 和末尾的 `Loop.Closing`，它们分别提供动画的环节和落点；首屏 `Loop.Hero` 和各屏 `Loop.Panel` 的内容可以自行编排。普通首页无需导入这个布局，也不会加载它的动画库。需要完全自定义页面时，可将自己的布局组件作为 MDX 的默认导出，在其中渲染 `children`。
+示例通过 `import * as Loop` 和 `export default Loop.Layout` 启用双环布局。`Loop.Hero` 放标题和入口，紧随其后的 `Loop.Lifecycle` 展示环节图和选中环节的成绩。版本可写在 `Loop.Lifecycle` 的 `edition` 属性中，更新日期取自评测基准目录。选择只有一个评测基准的已发布节点会直接打开该基准，多个时会列出可选项。用图下的箭头可逐个浏览所有环节。后续内容可用 `Loop.Panel`、`Loop.Pair` 和 `Loop.Closing` 组合。需要完全自定义页面时，可将自己的布局组件作为 MDX 的默认导出，在其中渲染 `children`。
 
 ## 一个评测基准一个仓库
 

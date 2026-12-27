@@ -6,7 +6,7 @@ import { benchmarkSites } from '../../../articles/library';
 import { BenchmarkRow } from '../../../components/benchmark/BenchmarkList';
 import { DataNotice } from '../../../components/benchmark/DataNotice';
 import { BuildingDot, HalfDot, LifecycleMap } from '../../../components/lifecycle/LifecycleMap';
-import { HALF_LABELS, benchmarkStageLabels, benchmarksAt } from '../../../components/lifecycle/stages';
+import { HALF_LABELS, allDemo, benchmarkStageLabels, benchmarksAt } from '../../../components/lifecycle/stages';
 import { stageName } from '../../../components/result/presentation';
 import { BrandMark } from '../../../components/shell/BrandMark';
 import { useLocale } from '../../../i18n/localeContext';
@@ -28,7 +28,7 @@ export function BenchmarksPage() {
   const narrow = useMediaQuery(NARROW_QUERY);
   const covered = stages.filter(stage => stage.benchmarks.length > 0);
   const building = stages.filter(stage => stage.benchmarks.length === 0);
-  const sharedNotice = benchmarks.length > 0 && benchmarks.every(benchmark => benchmark.demo && !benchmark.scorecard?.simulated);
+  const sharedNotice = allDemo(benchmarks);
   return (
     <div className={clsx('page', styles.page)}>
       <header className={styles.head}>
