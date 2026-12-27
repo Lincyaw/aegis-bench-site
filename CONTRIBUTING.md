@@ -87,7 +87,7 @@ mock 服务端的作用除了提供演示数据，还在于检验接口设计是
 - **快速失败**：
   - 不吞异常，不设兜底值；
   - 类型收窄用 `instanceof` 或判空，不满足就抛错。
-- **命令式代码与 React 的分工**：three.js、anime.js 这类命令式代码不直接写 DOM 结构。React 渲染全部元素；命令式代码通过 `data-part` 约定取得元素（见 `src/components/landing/landingMarkup.ts`）。
+- **命令式代码与 React 的分工**：React 渲染全部元素。需要命令式控制动画时，通过 ref 或约定的 `data-part` 取得元素，保持 DOM 结构由 React 管理。
 - **库优先**：有成熟库的就用库（Radix、i18next、MDX、zod、openapi-fetch、openapi-msw），不自己手写解析器。
 - **注释**只写代码表达不了的意图，不记录修改经过。
 
