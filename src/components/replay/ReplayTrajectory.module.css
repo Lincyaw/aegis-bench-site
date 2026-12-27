@@ -16,7 +16,7 @@
 .step { border-bottom: var(--rule-hairline); transition: opacity var(--duration-base) var(--ease-out); }
 .step[data-later] { opacity: .55; }
 .step:has([aria-current="step"]) { background: var(--bg-tint); }
-.step:has([aria-pressed="true"]) { background: linear-gradient(var(--replay-edit), var(--replay-edit)) left / var(--size-border-thick) 100% no-repeat, var(--bg-muted); }
+.step:has([aria-pressed="true"]) { background: var(--bg-muted); box-shadow: inset var(--size-border-thick) 0 var(--replay-edit); }
 .row {
   display: flex;
   align-items: center;

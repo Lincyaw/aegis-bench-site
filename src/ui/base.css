@@ -63,8 +63,6 @@
   --duration-fast: .15s;
   --duration-base: .25s;
   --duration-slow: .4s;
-  /* One lap of the gradient that runs round a hovered control's edge. */
-  --duration-sweep: 2.4s;
   --ease-out: cubic-bezier(.3, .8, .2, 1);
   --content-enter: content-enter var(--duration-base) var(--ease-out);
   /* A selection arriving at its choice: a damped spring (ω 14, ζ 0.75), 0.58s, overshooting 2.8% before it settles. */
@@ -74,19 +72,16 @@
   --reveal-text: steps(24, end);
   --reveal-lines: steps(10, end);
   --ease-spring: linear(0, .095, .305, .49, .633, .74, .817, .873, .914, .944, .967, .984, 1.002, 1.017, 1.025, 1.028, 1.027, 1.022, 1.015, 1.008, 1.004, 1.001, 1);
-  --control-transition: background-color var(--duration-base), border-color var(--duration-base), color var(--duration-base), box-shadow var(--duration-slow), transform var(--duration-spring) var(--ease-spring);
+  --control-transition: background-color var(--duration-base), border-color var(--duration-base), color var(--duration-base), transform var(--duration-spring) var(--ease-spring);
   --blur-glass: 14px;
   --saturate-glass: 180%;
   /* Glass edge: a line of light just inside the top, which clear glass catches more of than tinted glass (see tokens.css). */
   --shadow-glass-clear: inset 0 1px 0 var(--rim-glass-clear), var(--shadow-float);
   --shadow-glass-tinted: inset 0 1px 0 var(--rim-glass-tinted);
   --shadow-float: 0 14px 36px -16px var(--effect-shadow);
-  --shadow-glow: 0 8px 28px -10px var(--brand-dev), 0 8px 28px -12px var(--brand-ops);
   /* Keeps text legible where it lies over a drawing. */
   --shadow-text-halo: 0 0 6px var(--bg-page), 0 0 12px var(--bg-page);
-  --loop-gradient: linear-gradient(90deg, var(--brand-dev), var(--brand-ops));
-  /* The chosen row of a list: the hover shade, with a bar of the loop's two halves down its left edge. */
-  --row-chosen: linear-gradient(var(--brand-dev), var(--brand-ops)) left / var(--size-border-thick) 100% no-repeat, var(--bg-muted);
+  --row-chosen: var(--bg-brand-soft);
 }
 
 @media (max-width: 1280px) { :root { --page-gutter: 48px; } }
@@ -159,31 +154,6 @@ button { padding: 0; border: 0; background: none; font: inherit; color: inherit;
 }
 
 .visually-hidden { position: absolute; width: var(--size-hairline); height: var(--size-hairline); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-
-/*
- * A control's edge lights up in the ∞ gradient, development blue to operations orange: sweeping on hover, still
- * when selected. It is global because controls in every module carry it.
- */
-@property --loop-angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
-@keyframes loop-sweep { to { --loop-angle: 360deg; } }
-.loop-edge { position: relative; isolation: isolate; }
-.loop-edge::before {
-  content: "";
-  position: absolute;
-  inset: calc(-1 * var(--size-hairline));
-  z-index: -1;
-  padding: var(--size-hairline);
-  border-radius: inherit;
-  background: conic-gradient(from var(--loop-angle), var(--brand-dev), var(--brand-ops), var(--brand-dev));
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--duration-base);
-}
-.loop-edge:hover, .loop-edge:is([aria-pressed="true"], [aria-current="true"], [aria-expanded="true"]) { border-color: transparent; }
-.loop-edge:hover::before { opacity: 1; animation: loop-sweep var(--duration-sweep) linear infinite; }
-.loop-edge:is([aria-pressed="true"], [aria-current="true"], [aria-expanded="true"])::before { opacity: 1; }
-.loop-edge:active { transform: scale(.97); }
 
 /* A short arrival for replaced content. Leave the surrounding controls and scroll containers in place. */
 @keyframes content-enter {

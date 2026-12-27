@@ -92,7 +92,7 @@
 | 布局 | `--content-width` 1200px、`--page-gutter`（120 / 48 / 24px）、`--nav-height` 56px、`--anchor-gap` 56px |
 | 阅读宽度 | `--measure` 600px、`--measure-intro` 560px |
 
-标签和徽标用 `--radius-sm`（4px），面板和代码块用 `--radius-md`（6px），卡片和弹层用 `--radius-lg`（8px）。现有下拉面板用 `--radius-2xl` 与内部的胶囊选项同心。胶囊控件和圆点用 `--radius-full`。
+标签和徽标用 `--radius-sm`（4px），按钮、面板和代码块用 `--radius-md`（6px），卡片和弹层用 `--radius-lg`（8px）。多选、范围标签、圆形图标按钮和圆点用 `--radius-full`。
 
 ## 文字
 
@@ -161,9 +161,9 @@
 
 ## 控件
 
-现有控件仍使用 `.loop-edge`、`--loop-gradient` 和 `--shadow-glow`。这些旧效果与第 13 条冲突，新增样式不沿用。改动共用控件时，先在 Figma 中评审各交互状态。
+共用控件在 [Figma 交互状态稿](https://www.figma.com/design/tozbvKVPYuRZEWHUhoSthz/Aegis-Bench?node-id=3432-47) 中评审。悬停、聚焦和选中都要能单独辨认。
 
-- **形状**　复用现有胶囊按钮和分段选择。可点击的列表行、卡片和面板保留原有轮廓。控件有大（40）、中（34）、小（26）三档。圆形图标按钮直径为 36，紧凑的工具条里用 26 的小号。
+- **形状**　复用现有按钮和分段选择。控件有大（40）、中（34）、小（26）三档。圆形图标按钮直径为 36，紧凑的工具条里用 26 的小号。
 - **安静控件**　一排控件里最多一个带描边，其余用 `quiet`，弱化文字，悬停时文字变深、出现底色。对外站点页头只给「联系我们」描边，中台只给头像描边。语言、主题和「对外站点」都是安静控件。
   - 筛选栏也是一排：搜索框留描边，下拉都用安静的；没有搜索框时，留第一个下拉。安静的下拉保留下拉箭头，宽度随当前选项，打开时和悬停时一样出现底色。
   - 一排按钮留主操作的描边，其余安静，描边的排在最后，例如运行页的「查看任务」「回放」「与同一任务的运行对照」；表格里每行同理，只留这一行的主控件。
@@ -171,7 +171,7 @@
 - **选中态**　分段选择的底色滑到当前项，标签行的指示条跟随当前项。用纯色区分状态，保留键盘焦点环。
 - **文字链接**　`TextLink` 悬停时显示单色下划线，末尾的箭头图标随之右移。
 - **图标**：种类、操作、状态、链接用图标，不手打箭头、叉号、加减号这类字符（由 lint 和 stylelint 检查）。图标都在 `icons.tsx`：16px 的线条图，笔画 1.4，颜色随文字；小号控件（26 高的胶囊、小号图标按钮、文字链接、ⓘ）用 `--icon-small`（12px）画，笔画随之等比缩小。新增图标按同样的规格补进 `icons.tsx`。
-- **下拉选择**：基于 Radix Select。面板是玻璃材质，选项是胶囊；面板圆角与选项保持同心；当前选项带对勾。
+- **下拉选择**　基于 Radix Select。选项有小圆角，当前选项带对勾。
 
 ## 动效
 
@@ -197,20 +197,20 @@
 
 | 组件 | 说明 |
 |---|---|
-| `ButtonLink`、`Button` | 胶囊按钮，有实心（`solid`）、描边（`line`）和安静（`quiet`）三种，默认大号，`size="medium"` 是栏里的中号。`ButtonLink` 去站内页面（`to`，`locale` 指定别的语言）或给出生成的文件（`href` 加 `download`） |
+| `ButtonLink`、`Button` | 按钮有实心（`solid`）、描边（`line`）和安静（`quiet`）三种，默认大号，`size="medium"` 是栏里的中号。`ButtonLink` 去站内页面（`to`，`locale` 指定别的语言）或给出生成的文件（`href` 加 `download`） |
 | `TextLink` | 嵌在文字里的链接，末尾带箭头图标：去站内页面（`to`）、去别处（`href`，`external` 在新标签页打开）或执行一个动作（`onClick`，展开类的用 `expanded` 标出）；`className` 给文字样式 |
-| `SmallPill` | 小号胶囊按钮，代表几件事里的一件，例如任务的某次运行；用 `pressed` 或 `current` 标出选中，也可作 Radix 触发器 |
+| `SmallPill` | 小号按钮，用 `pressed` 或 `current` 标出选中，也可作 Radix 触发器 |
 | `BackButton` | 回到上一级的安静文字按钮，带向左的箭头图标 |
 | `SubmitButton` | 提交所在表单的按钮，与 `Button` 共用实心或线框样式。两者均用 `disabled` 标记条件未满足，用 `pending` 标记请求进行中 |
-| `TextField` | 带标签的胶囊输入框，标签在上；可给出格式，浏览器在格式不符时拦下表单，提示写在框下 |
+| `TextField` | 带标签的输入框，标签在上，可给出格式，浏览器在格式不符时拦下表单，提示写在框下 |
 | `TextArea` | 带标签的多行输入框；它是输入区而不是控件，所以用卡片的圆角 |
 | `ToggleChip` | 可单独开关的胶囊，用于多选；打开时带对勾 |
 | `CopyButton` | 复制一段文字，成功后在旁边画出对勾 |
 | `IconButton` | 圆形图标控件，执行操作（`onClick`）、打开站内页面（`to`）或在新标签页打开站外地址（`href`）；Radix 的触发器不给动作，由弹层接管。悬停时图标旋转半圈，箭头图标（`ArrowIcon`、`EdgeArrowIcon`、`LinkArrowIcon`）和播放（`PlayIcon`）则朝所指方向轻移，有正反之分的图标（`EditIcon`、`FileIcon`、`FullscreenIcon`、`MaximizeIcon`、`PauseIcon`、`ZoomIcon`、`FitIcon`、`LegendIcon`）不动；不可用时变淡、不动；`variant="quiet"` 时不带描边；`size="small"` 时与小号胶囊同高（26），用在紧凑的行里；开启后一直生效、直到关闭的操作（例如回放的「适合窗口」）用 `pressed` 标出开启，显示为按下的底色 |
 | `MoreButton` | 在列表末尾加载下一页，文字说明已显示多少，加载时变淡且不可点 |
 | `SegmentedControl` | 一条轨道内互斥的几个选项；选中项的底色从原来的选项滑过去，悬停的选项文字变亮。`captions` 给连续的几个选项加一行标题，例如评测基准所属的环节：标题在轨道上方，各自盖住自己的选项，标题比选项宽时选项随之加宽 |
-| `SearchField` | 胶囊形搜索框 |
-| `Select` | 胶囊触发器和玻璃面板组成的下拉选择；`variant="quiet"` 时不带描边，保留下拉箭头 |
+| `SearchField` | 带搜索图标的输入框 |
+| `Select` | 带触发器和面板的下拉选择，`variant="quiet"` 时不带描边，保留下拉箭头 |
 | `ScopeChip` | 页面限定的范围，例如从模型页带来的模型：名称加关闭图标的小胶囊，`to` 是去掉这一范围后的地址，点击即回到全部，并替换当前的历史记录；悬浮说明和读屏名称都取 `ui.clearScope`。排在一行末尾时靠到行尾，排在其他控件之前时留在它们旁边 |
 | `Breadcrumbs` | 当前位置 |
 | `TabRow`、`Tab` | 标签行的指示条滑到当前项。`Tab` 是它的标签项，链接式（`to`）用 `aria-current` 并替换历史记录，按钮式（`onSelect`）用 `role="tab"` 与 `aria-selected`，所在的行要写 `role="tablist"`。`count` 是标签里内容的数量 |

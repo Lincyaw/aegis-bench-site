@@ -14,7 +14,7 @@
   bottom: 0;
   height: var(--size-border-thick);
   border-radius: var(--size-hairline);
-  background: var(--loop-gradient);
+  background: var(--accent-brand);
   pointer-events: none;
   transition: transform var(--duration-spring) var(--ease-spring), width var(--duration-spring) var(--ease-spring), opacity var(--duration-base);
 }

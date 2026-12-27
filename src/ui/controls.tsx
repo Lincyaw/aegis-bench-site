@@ -12,10 +12,7 @@ import { ArrowIcon, CheckIcon, ChevronIcon, CloseIcon, CopyIcon, GoArrowIcon, Se
 // The icons the replay's controls take from here.
 export { ArrowIcon, ChevronIcon, FitIcon, FullscreenIcon, ZoomIcon } from './icons';
 
-/**
- * How a control stands in its bar: outlined with the ∞ edge, or quiet, its outline left out, so that the one outlined
- * control of the bar stands out.
- */
+/** A toolbar outlines its main control and keeps the other actions quiet. */
 export type ControlVariant = 'line' | 'quiet';
 
 /** A solid button leads the page forward and carries an arrow; a line or quiet button is any other action. */
@@ -25,7 +22,7 @@ type ButtonVariant = 'solid' | ControlVariant;
 type ButtonSize = 'large' | 'medium';
 
 function buttonClass(variant: ButtonVariant, size: ButtonSize, className?: string) {
-  return clsx(styles.pill, styles[size], variant === 'solid' && styles.solid, variant === 'quiet' ? styles.quiet : 'loop-edge', className);
+  return clsx(styles.pill, styles[size], variant === 'solid' && styles.solid, variant === 'quiet' && styles.quiet, className);
 }
 
 function ButtonContent({ variant, children }: { variant: ButtonVariant; children: ReactNode }) {
@@ -67,7 +64,7 @@ export function SubmitButton({ variant, pending, disabled, form, children }: { v
 }
 
 /**
- * A link set in the text of the page, which underlines in the ∞ gradient and sends its arrow ahead as the pointer
+ * A link set in the text of the page, which underlines and sends its arrow ahead as the pointer
  * arrives: to a page of the site, to an address elsewhere (`external` opens it in a new tab), or an action that
  * leads to another part of the page. `className` sets the text style.
  */
@@ -95,7 +92,7 @@ export function BackButton({ className, onClick, children }: { className?: strin
  * task's runs.
  */
 export function SmallPill({ pressed, current, className, ...button }: ComponentProps<'button'> & { pressed?: boolean; current?: boolean }) {
-  return <button type="button" className={clsx(styles.pill, styles.small, 'loop-edge', className)} aria-pressed={pressed} aria-current={current ? 'true' : undefined} {...button} />;
+  return <button type="button" className={clsx(styles.pill, styles.small, className)} aria-pressed={pressed} aria-current={current ? 'true' : undefined} {...button} />;
 }
 
 /**
@@ -130,7 +127,7 @@ export function TextArea({ label, value, onChange, rows }: { label: string; valu
 /** A pill that is on or off, such as one choice among many that can each be chosen; it carries a check while on. */
 export function ToggleChip({ pressed, onToggle, disabled = false, children }: { pressed: boolean; onToggle: () => void; disabled?: boolean; children: ReactNode }) {
   return (
-    <button type="button" className={clsx(styles.pill, styles.medium, styles.chip, 'loop-edge')} aria-pressed={pressed} disabled={disabled} onClick={onToggle}>
+    <button type="button" className={clsx(styles.pill, styles.medium, styles.chip)} aria-pressed={pressed} disabled={disabled} onClick={onToggle}>
       <span className={styles.chipCheck} aria-hidden="true">
         <CheckIcon />
       </span>
@@ -211,8 +208,7 @@ export type IconButtonSize = 'regular' | 'small';
 export function IconButton({ label, expanded, pressed, disabled, variant = 'line', size = 'regular', className: extraClass, children, ...action }: {
   label: string; expanded?: boolean; pressed?: boolean; disabled?: boolean; variant?: ControlVariant; size?: IconButtonSize; className?: string; children: ReactNode;
 } & ({ onClick?: () => void; ref?: Ref<HTMLButtonElement>; 'aria-controls'?: string; onKeyDown?: ComponentProps<'button'>['onKeyDown'] } | { to: string } | { href: string })) {
-  const quiet = variant === 'quiet';
-  const className = clsx(styles.pill, styles.icon, size === 'small' && styles.small, quiet && styles.quiet, !disabled && !quiet && 'loop-edge', extraClass);
+  const className = clsx(styles.pill, styles.icon, size === 'small' && styles.small, variant === 'quiet' && styles.quiet, extraClass);
   // A hint makes the control its trigger by handing it handlers and a ref as props, which the spread passes on.
   if ('to' in action) {
     return <LocaleLink {...action} className={className} aria-label={label}>{children}</LocaleLink>;
@@ -243,7 +239,7 @@ export interface ChoiceCaption {
 }
 
 /**
- * A row of mutually exclusive choices inside one track, which is the control and carries the ∞ edge. A thumb under the
+ * A row of mutually exclusive choices inside one track. A thumb under the
  * chosen choice slides to the next one chosen. Captions, when given, sit over the runs of choices they name.
  */
 export function SegmentedControl<T extends string>({ label, choices, value, onChange, captions }: {
@@ -265,7 +261,7 @@ export function SegmentedControl<T extends string>({ label, choices, value, onCh
     return () => observer.disconnect();
   }, [value]);
   const segmented = (
-    <div ref={track} className={clsx(styles.segmented, 'loop-edge')} role="group" aria-label={label}>
+    <div ref={track} className={styles.segmented} role="group" aria-label={label}>
       {/* The thumb mounts once it has a place, so it appears there instead of sliding in. */}
       {thumb && <span className={styles.thumb} style={{ width: thumb.width, transform: `translateX(${thumb.left}px)` }} aria-hidden="true" />}
       {choices.map(choice => (
@@ -308,7 +304,7 @@ export function Select<T extends string>({ label, choices, value, onChange, vari
 }) {
   return (
     <RadixSelect.Root value={value} onValueChange={next => onChange(next as T)}>
-      <RadixSelect.Trigger className={clsx(styles.pill, styles.medium, styles.trigger, variant === 'quiet' ? styles.quiet : 'loop-edge', className)} aria-label={label}>
+      <RadixSelect.Trigger className={clsx(styles.pill, styles.medium, styles.trigger, variant === 'quiet' && styles.quiet, className)} aria-label={label}>
         <RadixSelect.Value placeholder={placeholder} />
         <RadixSelect.Icon className={styles.chevron}><ChevronIcon /></RadixSelect.Icon>
       </RadixSelect.Trigger>
@@ -341,7 +337,7 @@ export function ScopeChip({ name, to }: { name: string; to: string }) {
   const clear = t('ui.clearScope', { name });
   return (
     <Hint content={clear}>
-      <LocaleLink className={clsx(styles.pill, styles.small, styles.scope, 'loop-edge')} aria-label={clear} to={to} replace preventScrollReset>
+      <LocaleLink className={clsx(styles.pill, styles.small, styles.scope)} aria-label={clear} to={to} replace preventScrollReset>
         {name}<CloseIcon />
       </LocaleLink>
     </Hint>

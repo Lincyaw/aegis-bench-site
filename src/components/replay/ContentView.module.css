@@ -10,7 +10,7 @@
 .history { color: color-mix(in srgb, var(--data-cat-4) 65%, var(--text-main)); font: var(--type-micro); white-space: nowrap; }
 .history[data-kind="write"] { color: color-mix(in srgb, var(--replay-edit) 65%, var(--text-main)); }
 .history[data-kind="read"][data-now] { color: color-mix(in srgb, var(--replay-tool) 75%, var(--text-main)); }
-.row[data-seen] { background: linear-gradient(var(--replay-tool), var(--replay-tool)) left / var(--size-border-thick) 100% no-repeat, color-mix(in srgb, var(--replay-tool) 12%, var(--bg-panel)); }
+.row[data-seen] { background: color-mix(in srgb, var(--replay-tool) 12%, var(--bg-panel)); box-shadow: inset var(--size-border-thick) 0 var(--replay-tool); }
 .row[data-change="add"] { background: color-mix(in srgb, var(--replay-edit) 16%, var(--bg-panel)); }
 .row[data-change="remove"] { color: var(--text-faint); text-decoration: line-through; }
 .sign { display: grid; place-items: center; }
